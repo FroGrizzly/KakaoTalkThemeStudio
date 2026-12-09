@@ -228,13 +228,28 @@ export async function buildKthemeUint8Array(theme: ThemeProject): Promise<Uint8A
     );
   }
 
-  // Passcode bullets (all 4 slots: empty hollow ring + filled accent dot)
-  for (const idx of [1, 2, 3, 4]) {
+  // Passcode bullets (all 4 slots: custom asset if present, else empty hollow ring + filled accent dot)
+  const bulletSlots = [
+    { idx: 1, slot: 'passcodeBullet1' as const },
+    { idx: 2, slot: 'passcodeBullet2' as const },
+    { idx: 3, slot: 'passcodeBullet3' as const },
+    { idx: 4, slot: 'passcodeBullet4' as const },
+  ];
+  for (const { idx, slot } of bulletSlots) {
     addIosRetinaPair(images, `passcodeImgCode${idx}`, (scale) =>
-      renderPasscodeBulletPng(theme.colors.passcodeBulletEmpty, scale, false),
+      getIosAssetBytes(theme.assets[slot], scale, () =>
+        renderPasscodeBulletPng(theme.colors.passcodeBulletEmpty, scale, false),
+      ),
     );
     addIosRetinaPair(images, `passcodeImgCode${idx}Selected`, (scale) =>
-      renderPasscodeBulletPng(theme.colors.passcodeBulletFilled, scale, true),
+      getIosSelectedAssetBytes(theme.assets[slot], scale, () =>
+        renderPasscodeBulletPng(theme.colors.passcodeBulletFilled, scale, true),
+      ),
+    );
+  }
+  if (theme.assets.passcodeKeypadPressed) {
+    addIosRetinaPair(images, 'passcodeKeypadPressed', (scale) =>
+      getIosAssetBytes(theme.assets.passcodeKeypadPressed, scale, () => new Uint8Array()),
     );
   }
 
@@ -477,6 +492,26 @@ ${
         getAndroidAssetBytes(theme.assets.passcodeBgImage, scale, () => new Uint8Array()),
       );
     }
+    const androidBulletSlots = [
+      { idx: '01', slot: 'passcodeBullet1' as const },
+      { idx: '02', slot: 'passcodeBullet2' as const },
+      { idx: '03', slot: 'passcodeBullet3' as const },
+      { idx: '04', slot: 'passcodeBullet4' as const },
+    ];
+    for (const { idx, slot } of androidBulletSlots) {
+      const asset = theme.assets[slot];
+      if (!asset) continue;
+      zip.file(
+        `${dir}/theme_passcode_${idx}_image.png`,
+        getAndroidAssetBytes(asset, scale, () => new Uint8Array()),
+      );
+      if (asset.dataUrlSelected || asset.dataUrlSelected2x) {
+        zip.file(
+          `${dir}/theme_passcode_${idx}_checked_image.png`,
+          getIosSelectedAssetBytes(asset, scale, () => new Uint8Array()),
+        );
+      }
+    }
     if (theme.assets.tabBarBgImage) {
       zip.file(
         `${dir}/theme_maintab_cell_image.png`,
@@ -613,6 +648,39 @@ export async function importKthemeFromBytes(bytes: Uint8Array): Promise<ThemePro
   await tryLoadTabAsset('tabOpenChats', 'maintabIcoOpenChats');
   await tryLoadTabAsset('tabShopping', 'maintabIcoShopping');
   await tryLoadTabAsset('tabMore', 'maintabIcoMore');
+
+  const tryLoadPasscodeBullet = async (
+    slot: 'passcodeBullet1' | 'passcodeBullet2' | 'passcodeBullet3' | 'passcodeBullet4',
+    baseName: string,
+  ) => {
+    await tryLoadAsset(
+      slot,
+      [new RegExp(`Images/${baseName}@3x\\.png$`, 'i'), new RegExp(`Images/${baseName}\\.png$`, 'i')],
+      [new RegExp(`Images/${baseName}@2x\\.png$`, 'i')],
+    );
+    const asset = project.assets[slot];
+    if (!asset) return;
+    const sel3 = paths.find((p) => new RegExp(`Images/${baseName}Selected@3x\\.png$`, 'i').test(p));
+    const sel2 = paths.find((p) => new RegExp(`Images/${baseName}Selected@2x\\.png$`, 'i').test(p));
+    if (sel3) {
+      const raw = await zip.files[sel3].async('uint8array');
+      if (inspectPngBytes(raw).isPng) asset.dataUrlSelected = bytesToDataUrl(raw, 'image/png');
+    }
+    if (sel2) {
+      const raw = await zip.files[sel2].async('uint8array');
+      if (inspectPngBytes(raw).isPng) asset.dataUrlSelected2x = bytesToDataUrl(raw, 'image/png');
+    }
+  };
+
+  await tryLoadPasscodeBullet('passcodeBullet1', 'passcodeImgCode1');
+  await tryLoadPasscodeBullet('passcodeBullet2', 'passcodeImgCode2');
+  await tryLoadPasscodeBullet('passcodeBullet3', 'passcodeImgCode3');
+  await tryLoadPasscodeBullet('passcodeBullet4', 'passcodeImgCode4');
+  await tryLoadAsset(
+    'passcodeKeypadPressed',
+    [/Images\/passcodeKeypadPressed@3x\.png$/i, /Images\/passcodeKeypadPressed\.png$/i],
+    [/Images\/passcodeKeypadPressed@2x\.png$/i],
+  );
 
   // Recover exact bubble fill colors from actual bubble PNGs rather than relying on CSS preset defaults
   const sampleBubbleColor = async (patterns: RegExp[]): Promise<string | null> => {

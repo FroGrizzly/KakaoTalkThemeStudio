@@ -16,6 +16,7 @@ import {
   User,
   Users,
 } from 'lucide-react';
+import { useState } from 'react';
 import { getContrastRatio } from '../core/colorUtils';
 import type { PlatformTarget, PreviewScreen, ThemeProject } from '../core/types';
 import { useStudioStore } from '../store/useStudioStore';
@@ -80,6 +81,8 @@ function PhoneMockup({
   showContrast: boolean;
 }) {
   const { colors, bubbles, meta, assets } = project;
+  const [enteredDigits, setEnteredDigits] = useState(2);
+  const [activeKey, setActiveKey] = useState<string | null>(null);
   const sendBg = pressed ? colors.sendBubblePressedBg : colors.sendBubbleBg;
   const recvBg = pressed ? colors.receiveBubblePressedBg : colors.receiveBubbleBg;
   const bubbleRadius = `${bubbles.cornerRadius}px`;
@@ -629,61 +632,134 @@ function PhoneMockup({
           </div>
         )}
 
-        {screen === 'passcode' && (
-          <div
-            className="flex min-h-0 flex-1 flex-col justify-between bg-cover bg-center"
-            style={{
-              backgroundColor: colors.passcodeBg,
-              backgroundImage: assets.passcodeBgImage
-                ? `url(${assets.passcodeBgImage.dataUrl})`
-                : undefined,
-            }}
-          >
-            <div className="flex flex-col items-center px-6 pt-12 text-center">
-              <Lock className="mb-3 h-6 w-6" style={{ color: colors.passcodeTitleText }} />
-              <div className="text-sm font-bold" style={{ color: colors.passcodeTitleText }}>
-                암호를 입력해 주세요
-              </div>
-              <div className="mt-5 flex items-center gap-3.5">
-                {[true, true, false, false].map((filled, idx) => (
-                  <span
-                    key={idx}
-                    className="h-3.5 w-3.5 rounded-full transition-colors"
-                    style={{
-                      backgroundColor: filled
-                        ? colors.passcodeBulletFilled
-                        : colors.passcodeBulletEmpty,
-                    }}
-                  />
-                ))}
-              </div>
-              {showContrast && (
-                <div className="mt-4">
-                  <ContrastPill
-                    fg={colors.passcodeTitleText}
-                    bg={colors.passcodeBg}
-                    label="암호 안내"
-                  />
-                </div>
-              )}
-            </div>
+        {screen === 'passcode' && (() => {
+          const bulletSlots = [
+            'passcodeBullet1',
+            'passcodeBullet2',
+            'passcodeBullet3',
+            'passcodeBullet4',
+          ] as const;
+          const hasCustomBullets = bulletSlots.some((slot) => Boolean(assets[slot]));
+          const keypadPressedImg = os === 'ios' ? assets.passcodeKeypadPressed?.dataUrl : undefined;
 
+          const handleKeypadClick = (k: string) => {
+            if (!k) return;
+            if (k === '⌫') {
+              setEnteredDigits((c) => Math.max(0, c - 1));
+            } else {
+              setEnteredDigits((c) => (c >= 4 ? 1 : c + 1));
+            }
+          };
+
+          return (
             <div
-              className="grid grid-cols-3 gap-y-1 px-4 py-5 text-center"
-              style={{ backgroundColor: colors.passcodeKeypadBg }}
+              className="flex min-h-0 flex-1 flex-col justify-between bg-cover bg-center"
+              style={{
+                backgroundColor: colors.passcodeBg,
+                backgroundImage: assets.passcodeBgImage
+                  ? `url(${assets.passcodeBgImage.dataUrl})`
+                  : undefined,
+              }}
             >
-              {['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', '⌫'].map((k, idx) => (
-                <div
-                  key={idx}
-                  className="flex h-11 items-center justify-center text-lg font-medium"
-                  style={{ color: colors.passcodeKeypadText }}
-                >
-                  {k}
+              <div
+                className={`flex flex-col items-center px-6 text-center ${
+                  assets.passcodeBgImage ? 'pt-6' : 'pt-12'
+                }`}
+              >
+                {!assets.passcodeBgImage && (
+                  <Lock className="mb-3 h-6 w-6" style={{ color: colors.passcodeTitleText }} />
+                )}
+                <div className="text-sm font-bold" style={{ color: colors.passcodeTitleText }}>
+                  암호를 입력해 주세요
                 </div>
-              ))}
+                <div
+                  className={`flex items-center ${hasCustomBullets ? 'mt-3 gap-3' : 'mt-5 gap-3.5'}`}
+                >
+                  {bulletSlots.map((slot, idx) => {
+                    const filled = idx < enteredDigits;
+                    const asset = assets[slot];
+                    if (asset) {
+                      const imgSrc = filled ? asset.dataUrlSelected || asset.dataUrl : asset.dataUrl;
+                      return (
+                        <img
+                          key={slot}
+                          src={imgSrc}
+                          alt={`암호 도트 ${idx + 1} (${filled ? '입력됨' : '미입력'})`}
+                          className={`h-9 w-9 object-contain transition-transform ${
+                            filled ? 'scale-105' : 'scale-100'
+                          }`}
+                        />
+                      );
+                    }
+                    return (
+                      <span
+                        key={slot}
+                        className="h-3.5 w-3.5 rounded-full transition-colors"
+                        style={{
+                          backgroundColor: filled
+                            ? colors.passcodeBulletFilled
+                            : colors.passcodeBulletEmpty,
+                        }}
+                      />
+                    );
+                  })}
+                </div>
+                {showContrast && (
+                  <div className="mt-3">
+                    <ContrastPill
+                      fg={colors.passcodeTitleText}
+                      bg={colors.passcodeBg}
+                      label="암호 안내"
+                    />
+                  </div>
+                )}
+              </div>
+
+              <div
+                className="grid grid-cols-3 gap-y-1 px-4 py-4 text-center"
+                style={{ backgroundColor: colors.passcodeKeypadBg }}
+              >
+                {['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', '⌫'].map((k, idx) => {
+                  if (!k) {
+                    return <div key={idx} className="h-11" />;
+                  }
+                  const isHighlighted =
+                    activeKey === k || (pressed && k === '5');
+                  return (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={() => handleKeypadClick(k)}
+                      onPointerDown={() => setActiveKey(k)}
+                      onPointerUp={() => setActiveKey(null)}
+                      onPointerLeave={() => setActiveKey(null)}
+                      onPointerCancel={() => setActiveKey(null)}
+                      className="relative flex h-11 cursor-pointer items-center justify-center rounded-full text-lg font-medium select-none"
+                      style={{ color: colors.passcodeKeypadText }}
+                      title="클릭해 암호 입력 도트와 키패드 눌림 효과를 확인하세요"
+                    >
+                      {isHighlighted && keypadPressedImg ? (
+                        <img
+                          src={keypadPressedImg}
+                          alt=""
+                          aria-hidden="true"
+                          className="pointer-events-none absolute h-11 w-11 object-contain"
+                        />
+                      ) : isHighlighted ? (
+                        <span
+                          aria-hidden="true"
+                          className="pointer-events-none absolute h-10 w-10 rounded-full opacity-20"
+                          style={{ backgroundColor: colors.passcodeBulletFilled }}
+                        />
+                      ) : null}
+                      <span className="relative z-10">{k}</span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-          </div>
-        )}
+          );
+        })()}
 
         {screen === 'themes' && (
           <div className="flex min-h-0 flex-1 flex-col" style={{ backgroundColor: colors.mainBg }}>

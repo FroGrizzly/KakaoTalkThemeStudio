@@ -542,4 +542,41 @@ MessageCellStyle-Send {
     }
     expect(await samplePngCenterHex(encodeRgbaToPng(solidRgba, 16, 16))).toBe('#253352');
   });
+
+  it('round-trips custom passcode bullets and keypad pressed highlight in .ktheme', async () => {
+    const theme = cloneThemeProject(THEME_PRESETS[0].project);
+    const makePngUrl = (w: number, h: number, fill: number) =>
+      bytesToDataUrl(encodeRgbaToPng(new Uint8ClampedArray(w * h * 4).fill(fill), w, h));
+
+    theme.assets.passcodeBullet1 = {
+      slot: 'passcodeBullet1',
+      fileName: 'passcodeImgCode1@3x.png',
+      dataUrl: makePngUrl(18, 18, 220),
+      width: 18,
+      height: 18,
+      byteSize: 512,
+      dataUrl2x: makePngUrl(12, 12, 220),
+      width2x: 12,
+      height2x: 12,
+      dataUrlSelected: makePngUrl(18, 18, 180),
+      dataUrlSelected2x: makePngUrl(12, 12, 180),
+    };
+    theme.assets.passcodeKeypadPressed = {
+      slot: 'passcodeKeypadPressed',
+      fileName: 'passcodeKeypadPressed@3x.png',
+      dataUrl: makePngUrl(24, 24, 240),
+      width: 24,
+      height: 24,
+      byteSize: 512,
+      dataUrl2x: makePngUrl(16, 16, 240),
+      width2x: 16,
+      height2x: 16,
+    };
+
+    const kthemeBytes = await buildKthemeUint8Array(theme);
+    const restored = await importKthemeFromBytes(kthemeBytes);
+    expect(restored.assets.passcodeBullet1?.width).toBe(18);
+    expect(restored.assets.passcodeBullet1?.dataUrlSelected).toBeTruthy();
+    expect(restored.assets.passcodeKeypadPressed?.width).toBe(24);
+  });
 });

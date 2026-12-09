@@ -7,7 +7,8 @@
 - If a requested real photo cannot be fetched directly (for example, YouTube anti-bot gate or login wall), stop and ask the owner to supply the real capture/file rather than generating an image.
 
 ## 2. Public vs Private Theme Policy
-- Public theme repositories and the `frogrizzly.github.io` gallery **MUST** only publish images with public redistribution rights (e.g., Wikimedia Commons CC BY / Public Domain) with full `CREDITS.md` attribution.
+- **Default Target (`기본 공개 원칙`)**: Unless the owner explicitly requests a private/personal theme, all theme edits and releases **MUST** target the **PUBLIC** theme repositories (`KakaoTalkTheme-RESCENE-*`) and be reflected in the public `frogrizzly.github.io` Gallery.
+- Public theme repositories MUST include full `CREDITS.md` attribution for every included image.
 - Private/personal theme repositories (`private: true` or `theme-manifest.json` `visibility: "private"` / `hidden: true`) **MUST** remain excluded from `public/gallery-index.json` and the public Gallery UI.
 
 ## 3. Mandatory Validation Zero-Warning Gate (`테마 검증 결과 필수 대응`)

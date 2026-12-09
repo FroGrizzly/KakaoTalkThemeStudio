@@ -10,7 +10,7 @@ export type MaskOverlayType =
   | 'bubble'
   | 'icon';
 
-export type AssetGroupId = 'identity' | 'backgrounds' | 'tabbar' | 'bubbles';
+export type AssetGroupId = 'identity' | 'backgrounds' | 'tabbar' | 'passcode' | 'bubbles';
 
 export interface NormalizedRect {
   x: number;
@@ -55,6 +55,7 @@ export const ASSET_GROUP_LABELS: Record<AssetGroupId, string> = {
   identity: '대표 아이콘 · 기본 프로필',
   backgrounds: '화면 배경 (안전 영역 지원)',
   tabbar: '하단 탭바 · 아이콘',
+  passcode: '잠금화면 암호 도트 · 키패드',
   bubbles: '대화방 말풍선',
 };
 
@@ -348,12 +349,97 @@ export const THEME_IMAGE_SPECS: Record<AssetSlotId, ThemeImageSpec> = {
     faceAnchor: { safeX: 0.5, safeEyeY: 0.48, targetFaceFill: 0.5 },
     androidNinePatch: true,
   },
+  passcodeBullet1: {
+    slot: 'passcodeBullet1',
+    group: 'passcode',
+    label: '암호 도트 1번',
+    shortSpec: '132×132 (@3x/xxhdpi) · 88×88 (@2x/xhdpi)',
+    guideNote: '잠금화면 1번째 암호 입력 표시 도트입니다. 투명 배경 PNG를 권장합니다.',
+    platforms: 'both',
+    previewScreen: 'passcode',
+    targetWidth: 132,
+    targetHeight: 132,
+    generate2x: true,
+    iosFileName: 'passcodeImgCode1.png',
+    androidFileName: 'theme_passcode_01_image.png',
+    maskOverlay: 'icon',
+    safeZone: { x: 0.1, y: 0.1, w: 0.8, h: 0.8 },
+    faceAnchor: { safeX: 0.5, safeEyeY: 0.45, targetFaceFill: 0.55 },
+  },
+  passcodeBullet2: {
+    slot: 'passcodeBullet2',
+    group: 'passcode',
+    label: '암호 도트 2번',
+    shortSpec: '132×132 (@3x/xxhdpi) · 88×88 (@2x/xhdpi)',
+    guideNote: '잠금화면 2번째 암호 입력 표시 도트입니다.',
+    platforms: 'both',
+    previewScreen: 'passcode',
+    targetWidth: 132,
+    targetHeight: 132,
+    generate2x: true,
+    iosFileName: 'passcodeImgCode2.png',
+    androidFileName: 'theme_passcode_02_image.png',
+    maskOverlay: 'icon',
+    safeZone: { x: 0.1, y: 0.1, w: 0.8, h: 0.8 },
+    faceAnchor: { safeX: 0.5, safeEyeY: 0.45, targetFaceFill: 0.55 },
+  },
+  passcodeBullet3: {
+    slot: 'passcodeBullet3',
+    group: 'passcode',
+    label: '암호 도트 3번',
+    shortSpec: '132×132 (@3x/xxhdpi) · 88×88 (@2x/xhdpi)',
+    guideNote: '잠금화면 3번째 암호 입력 표시 도트입니다.',
+    platforms: 'both',
+    previewScreen: 'passcode',
+    targetWidth: 132,
+    targetHeight: 132,
+    generate2x: true,
+    iosFileName: 'passcodeImgCode3.png',
+    androidFileName: 'theme_passcode_03_image.png',
+    maskOverlay: 'icon',
+    safeZone: { x: 0.1, y: 0.1, w: 0.8, h: 0.8 },
+    faceAnchor: { safeX: 0.5, safeEyeY: 0.45, targetFaceFill: 0.55 },
+  },
+  passcodeBullet4: {
+    slot: 'passcodeBullet4',
+    group: 'passcode',
+    label: '암호 도트 4번',
+    shortSpec: '132×132 (@3x/xxhdpi) · 88×88 (@2x/xhdpi)',
+    guideNote: '잠금화면 4번째 암호 입력 표시 도트입니다.',
+    platforms: 'both',
+    previewScreen: 'passcode',
+    targetWidth: 132,
+    targetHeight: 132,
+    generate2x: true,
+    iosFileName: 'passcodeImgCode4.png',
+    androidFileName: 'theme_passcode_04_image.png',
+    maskOverlay: 'icon',
+    safeZone: { x: 0.1, y: 0.1, w: 0.8, h: 0.8 },
+    faceAnchor: { safeX: 0.5, safeEyeY: 0.45, targetFaceFill: 0.55 },
+  },
+  passcodeKeypadPressed: {
+    slot: 'passcodeKeypadPressed',
+    group: 'passcode',
+    label: '키패드 눌림 하이라이트',
+    shortSpec: '180×180 (@3x) · 120×120 (@2x) · iOS',
+    guideNote: 'iOS 암호 키패드 숫자를 눌렀을 때 표시되는 배경 하이라이트입니다.',
+    platforms: 'ios',
+    previewScreen: 'passcode',
+    targetWidth: 180,
+    targetHeight: 180,
+    generate2x: true,
+    iosFileName: 'passcodeKeypadPressed.png',
+    maskOverlay: 'icon',
+    safeZone: { x: 0.1, y: 0.1, w: 0.8, h: 0.8 },
+    faceAnchor: { safeX: 0.5, safeEyeY: 0.5, targetFaceFill: 0.5 },
+  },
 };
 
 export const ORDERED_ASSET_GROUPS: AssetGroupId[] = [
   'identity',
   'backgrounds',
   'tabbar',
+  'passcode',
   'bubbles',
 ];
 

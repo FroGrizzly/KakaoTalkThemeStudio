@@ -19,7 +19,12 @@ export type AssetSlotId =
   | 'tabChats'
   | 'tabOpenChats'
   | 'tabShopping'
-  | 'tabMore';
+  | 'tabMore'
+  | 'passcodeBullet1'
+  | 'passcodeBullet2'
+  | 'passcodeBullet3'
+  | 'passcodeBullet4'
+  | 'passcodeKeypadPressed';
 
 export type CropAlignMode = 'safe-zone' | 'geometric';
 
