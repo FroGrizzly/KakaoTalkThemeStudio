@@ -116,9 +116,13 @@ function PhoneMockup({
     screen === 'more' ||
     screen === 'banners';
   const isLandscape = screen === 'tablet';
+  // Guide 26.9.0: only the friends & chats tabs take the background image.
+  // The 더보기 and 지금 tabs list a background color only.
+  const showsMainBgImage = screen !== 'now' && screen !== 'more';
   const mainBackground: CSSProperties = {
     backgroundColor: colors.mainBg,
-    backgroundImage: assets.mainBgImage ? `url(${assets.mainBgImage.dataUrl})` : undefined,
+    backgroundImage:
+      assets.mainBgImage && showsMainBgImage ? `url(${assets.mainBgImage.dataUrl})` : undefined,
     backgroundSize: 'cover',
     backgroundPosition: 'top center',
   };
