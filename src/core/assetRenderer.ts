@@ -139,13 +139,14 @@ export const BUBBLE_CAP_Y_1X = Math.floor(BUBBLE_BASE_HEIGHT_1X / 2); // 19pt (d
  */
 export function renderBubblePng(options: {
   bgColor: string;
+  borderColor?: string;
   bubbles: BubbleConfig;
   side: 'send' | 'receive';
   withTail: boolean;
   scale: 2 | 3;
   ninePatch?: boolean;
 }): Uint8Array {
-  const { bgColor, bubbles, side, withTail, scale, ninePatch = false } = options;
+  const { bgColor, borderColor, bubbles, side, withTail, scale, ninePatch = false } = options;
   const contentW = BUBBLE_BASE_WIDTH_1X * scale;
   const contentH = BUBBLE_BASE_HEIGHT_1X * scale;
   const width = ninePatch ? contentW + 2 : contentW;
@@ -160,17 +161,44 @@ export function renderBubblePng(options: {
   // Clamp radius <= 14pt so flat middle band is at least 14pt wide x 6pt tall around (capX=26, capY=19)
   const radius = Math.min(Math.min(bubbles.cornerRadius, 14) * scale, Math.floor(bodyH / 2) - 2);
 
-  drawRoundedRectRgba(
-    rgba,
-    width,
-    height,
-    offset + padX,
-    offset + padY,
-    bodyW,
-    bodyH,
-    radius,
-    bgColor,
-  );
+  // Optional crisp 1pt outer border rim for dark-theme bubble legibility
+  if (borderColor) {
+    drawRoundedRectRgba(
+      rgba,
+      width,
+      height,
+      offset + padX,
+      offset + padY,
+      bodyW,
+      bodyH,
+      radius,
+      borderColor,
+    );
+    const stroke = Math.max(1, Math.round(scale * 0.75));
+    drawRoundedRectRgba(
+      rgba,
+      width,
+      height,
+      offset + padX + stroke,
+      offset + padY + stroke,
+      bodyW - stroke * 2,
+      bodyH - stroke * 2,
+      Math.max(1, radius - stroke),
+      bgColor,
+    );
+  } else {
+    drawRoundedRectRgba(
+      rgba,
+      width,
+      height,
+      offset + padX,
+      offset + padY,
+      bodyW,
+      bodyH,
+      radius,
+      bgColor,
+    );
+  }
 
   // Draw sleek curved speech-bubble tail strictly inside outer corner cap region (y < 14pt, never crossing capX/capY)
   if (withTail && bubbles.tailStyle !== 'none') {
@@ -358,12 +386,33 @@ export function renderTabIconPng(
 }
 
 /**
- * Renders passcode bullet PNG (empty or filled).
+ * Renders passcode bullet PNG (crisp hollow ring when empty, solid dot when filled).
  */
-export function renderPasscodeBulletPng(colorHex: string, scale: 2 | 3): Uint8Array {
-  const size = 18 * scale;
+export function renderPasscodeBulletPng(
+  colorHex: string,
+  scale: 2 | 3,
+  filled = true,
+): Uint8Array {
+  const size = 20 * scale;
   const rgba = new Uint8ClampedArray(size * size * 4);
-  drawCircleRgba(rgba, size, size, size / 2, size / 2, 7 * scale, colorHex);
+  const cx = size / 2;
+  const cy = size / 2;
+  const outerR = 7.5 * scale;
+  if (filled) {
+    drawCircleRgba(rgba, size, size, cx, cy, outerR, colorHex);
+  } else {
+    const innerR = 5.4 * scale;
+    const c = parseCssHex(colorHex) ?? { r: 148, g: 163, b: 184, a: 1 };
+    const alpha = Math.round(c.a * 255);
+    for (let y = 0; y < size; y += 1) {
+      for (let x = 0; x < size; x += 1) {
+        const d = Math.hypot(x - cx, y - cy);
+        if (d <= outerR && d >= innerR) {
+          setPixel(rgba, size, size, x, y, c.r, c.g, c.b, alpha);
+        }
+      }
+    }
+  }
   return encodeRgbaToPng(rgba, size, size);
 }
 

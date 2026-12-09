@@ -121,10 +121,13 @@ export async function buildKthemeUint8Array(theme: ThemeProject): Promise<Uint8A
     ),
   );
 
+  const receiveBorder = theme.meta.styleMode === 'dark' ? theme.colors.divider : undefined;
+
   addIosRetinaPair(images, 'chatroomBubbleReceive01', (scale) =>
     getIosAssetBytes(theme.assets.receiveBubble1, scale, () =>
       renderBubblePng({
         bgColor: theme.colors.receiveBubbleBg,
+        borderColor: receiveBorder,
         bubbles: theme.bubbles,
         side: 'receive',
         withTail: true,
@@ -136,6 +139,7 @@ export async function buildKthemeUint8Array(theme: ThemeProject): Promise<Uint8A
     getIosAssetBytes(theme.assets.receiveBubble1, scale, () =>
       renderBubblePng({
         bgColor: theme.colors.receiveBubblePressedBg,
+        borderColor: receiveBorder,
         bubbles: theme.bubbles,
         side: 'receive',
         withTail: true,
@@ -147,6 +151,7 @@ export async function buildKthemeUint8Array(theme: ThemeProject): Promise<Uint8A
     getIosAssetBytes(theme.assets.receiveBubble2, scale, () =>
       renderBubblePng({
         bgColor: theme.colors.receiveBubbleBg,
+        borderColor: receiveBorder,
         bubbles: theme.bubbles,
         side: 'receive',
         withTail: false,
@@ -158,6 +163,7 @@ export async function buildKthemeUint8Array(theme: ThemeProject): Promise<Uint8A
     getIosAssetBytes(theme.assets.receiveBubble2, scale, () =>
       renderBubblePng({
         bgColor: theme.colors.receiveBubblePressedBg,
+        borderColor: receiveBorder,
         bubbles: theme.bubbles,
         side: 'receive',
         withTail: false,
@@ -192,13 +198,15 @@ export async function buildKthemeUint8Array(theme: ThemeProject): Promise<Uint8A
     );
   }
 
-  // Passcode bullets
-  addIosRetinaPair(images, 'passcodeImgCode1', (scale) =>
-    renderPasscodeBulletPng(theme.colors.passcodeBulletEmpty, scale),
-  );
-  addIosRetinaPair(images, 'passcodeImgCode1Selected', (scale) =>
-    renderPasscodeBulletPng(theme.colors.passcodeBulletFilled, scale),
-  );
+  // Passcode bullets (all 4 slots: empty hollow ring + filled accent dot)
+  for (const idx of [1, 2, 3, 4]) {
+    addIosRetinaPair(images, `passcodeImgCode${idx}`, (scale) =>
+      renderPasscodeBulletPng(theme.colors.passcodeBulletEmpty, scale, false),
+    );
+    addIosRetinaPair(images, `passcodeImgCode${idx}Selected`, (scale) =>
+      renderPasscodeBulletPng(theme.colors.passcodeBulletFilled, scale, true),
+    );
+  }
 
   // Optional custom backgrounds (exact @2x/@3x pairing)
   if (theme.assets.mainBgImage) {
@@ -362,6 +370,7 @@ ${
       getAndroidAssetBytes(theme.assets.receiveBubble1, scale, () =>
         renderBubblePng({
           bgColor: theme.colors.receiveBubbleBg,
+          borderColor: theme.meta.styleMode === 'dark' ? theme.colors.divider : undefined,
           bubbles: theme.bubbles,
           side: 'receive',
           withTail: true,
@@ -375,6 +384,7 @@ ${
       getAndroidAssetBytes(theme.assets.receiveBubble2, scale, () =>
         renderBubblePng({
           bgColor: theme.colors.receiveBubbleBg,
+          borderColor: theme.meta.styleMode === 'dark' ? theme.colors.divider : undefined,
           bubbles: theme.bubbles,
           side: 'receive',
           withTail: false,
@@ -544,6 +554,31 @@ export async function importKthemeFromBytes(bytes: Uint8Array): Promise<ThemePro
     'passcodeBgImage',
     [/Images\/passcodeBgImage@3x\.png$/i, /Images\/passcodeBgImage\.png$/i],
     [/Images\/passcodeBgImage@2x\.png$/i],
+  );
+  await tryLoadAsset(
+    'tabFriends',
+    [/Images\/maintabIcoFriends@3x\.png$/i, /Images\/maintabIcoFriends\.png$/i],
+    [/Images\/maintabIcoFriends@2x\.png$/i],
+  );
+  await tryLoadAsset(
+    'tabChats',
+    [/Images\/maintabIcoChats@3x\.png$/i, /Images\/maintabIcoChats\.png$/i],
+    [/Images\/maintabIcoChats@2x\.png$/i],
+  );
+  await tryLoadAsset(
+    'tabOpenChats',
+    [/Images\/maintabIcoOpenChats@3x\.png$/i, /Images\/maintabIcoOpenChats\.png$/i],
+    [/Images\/maintabIcoOpenChats@2x\.png$/i],
+  );
+  await tryLoadAsset(
+    'tabShopping',
+    [/Images\/maintabIcoShopping@3x\.png$/i, /Images\/maintabIcoShopping\.png$/i],
+    [/Images\/maintabIcoShopping@2x\.png$/i],
+  );
+  await tryLoadAsset(
+    'tabMore',
+    [/Images\/maintabIcoMore@3x\.png$/i, /Images\/maintabIcoMore\.png$/i],
+    [/Images\/maintabIcoMore@2x\.png$/i],
   );
 
   return project;

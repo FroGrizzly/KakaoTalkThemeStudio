@@ -395,6 +395,14 @@ BackgroundStyle-ChatRoom {
     background-color: ${normalizeHex(colors.chatBg)};${chatBgImageDecl}
 }
 
+BackgroundStyle-MessageNotificationBar {
+    background-color: ${normalizeHex(colors.headerBg)};
+}
+
+MessageCellStyle-System {
+    -ios-text-color: ${normalizeHex(colors.dateText)};
+}
+
 MessageCellStyle-Send {
     -ios-background-image: 'chatroomBubbleSend01.png' ${capFor('sendBubble1')};
     -ios-selected-background-image: 'chatroomBubbleSend01Selected.png' ${capFor('sendBubble1')};
@@ -430,6 +438,10 @@ InputBarStyle-Chat {
     -ios-button-text-color: ${normalizeHex(colors.inputAccent)};
 }
 
+ButtonStyle-AddFriend {
+    -ios-text-color: ${normalizeHex(colors.headerIcon)};
+}
+
 BackgroundStyle-Passcode {
     background-color: ${normalizeHex(colors.passcodeBg)};${passcodeBgImageDecl}
 }
@@ -443,9 +455,19 @@ PasscodeStyle {
     -ios-title-text-color: ${normalizeHex(colors.passcodeTitleText)};
     -ios-bullet-first-image: 'passcodeImgCode1.png';
     -ios-bullet-selected-first-image: 'passcodeImgCode1Selected.png';
+    -ios-bullet-second-image: 'passcodeImgCode2.png';
+    -ios-bullet-selected-second-image: 'passcodeImgCode2Selected.png';
+    -ios-bullet-third-image: 'passcodeImgCode3.png';
+    -ios-bullet-selected-third-image: 'passcodeImgCode3Selected.png';
+    -ios-bullet-fourth-image: 'passcodeImgCode4.png';
+    -ios-bullet-selected-fourth-image: 'passcodeImgCode4Selected.png';
     -ios-keypad-background-color: ${normalizeHex(colors.passcodeKeypadBg)};
     -ios-keypad-text-color: ${normalizeHex(colors.passcodeKeypadText)};
     -ios-keypad-text-normal-color: ${normalizeHex(colors.passcodeKeypadText)};
+}
+
+BottomBannerStyle-${meta.styleMode === 'dark' ? 'Dark' : 'Light'} {
+    background-color: ${normalizeHex(colors.headerBg)};
 }
 `;
 }
