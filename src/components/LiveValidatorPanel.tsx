@@ -19,7 +19,7 @@ export function LiveValidatorPanel() {
   return (
     <aside
       aria-label="실시간 검증 패널"
-      className="flex min-h-0 w-full flex-1 flex-col bg-white xl:w-[320px] xl:flex-none xl:shrink-0 xl:border-l xl:border-border"
+      className="flex min-h-0 w-full flex-1 flex-col bg-white xl:w-[320px] xl:border-l xl:border-border"
     >
       <div className="border-b border-slate-200 px-4 py-3">
         <div className="flex items-center justify-between">

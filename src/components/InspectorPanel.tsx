@@ -222,7 +222,7 @@ export function InspectorPanel() {
   return (
     <aside
       aria-label="테마 속성 편집기"
-      className="flex min-h-0 w-full flex-1 flex-col bg-white lg:w-[360px] lg:flex-none lg:shrink-0 lg:border-r lg:border-border"
+      className="flex min-h-0 w-full flex-1 flex-col bg-white lg:w-[360px] lg:border-r lg:border-border"
     >
       {/* Tab navigation */}
       <div
