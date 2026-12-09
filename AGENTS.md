@@ -9,3 +9,10 @@
 ## 2. Public vs Private Theme Policy
 - Public theme repositories and the `frogrizzly.github.io` gallery **MUST** only publish images with public redistribution rights (e.g., Wikimedia Commons CC BY / Public Domain) with full `CREDITS.md` attribution.
 - Private/personal theme repositories (`private: true` or `theme-manifest.json` `visibility: "private"` / `hidden: true`) **MUST** remain excluded from `public/gallery-index.json` and the public Gallery UI.
+
+## 3. Mandatory Validation Zero-Warning Gate (`테마 검증 결과 필수 대응`)
+- Every theme release **MUST** pass ALL three checks with **`errors: 0` AND `warnings: 0`** before pushing:
+  1. `validateArchiveBytes` on iOS `.ktheme`
+  2. `validateArchiveBytes` on Android Gradle project
+  3. `validateThemeProject` on the Studio project restored via `importKthemeFromBytes`
+- Never ignore or ship a theme with a contrast, bubble-separation, cap-inset, or asset warning. Fix the underlying palette/asset and re-verify.

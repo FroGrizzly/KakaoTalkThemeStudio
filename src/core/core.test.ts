@@ -26,7 +26,13 @@ import {
   buildKthemeUint8Array,
   importKthemeFromBytes,
 } from './packagers';
-import { bytesToDataUrl, encodeRgbaToPng, inspectNinePatchRgba, inspectPngBytes } from './pngUtils';
+import {
+  bytesToDataUrl,
+  encodeRgbaToPng,
+  inspectNinePatchRgba,
+  inspectPngBytes,
+  samplePngCenterHex,
+} from './pngUtils';
 import { cloneThemeProject, THEME_PRESETS } from './presets';
 import { THEME_IMAGE_SPECS } from './themeImageSpecs';
 import { formatReportMarkdown, validateArchiveBytes, validateThemeProject } from './validator';
@@ -515,5 +521,25 @@ MessageCellStyle-Send {
     expect(isPublicGalleryEntry({ visibility: 'private' })).toBe(false);
     expect(isPublicGalleryEntry({ visibility: 'public', hidden: true })).toBe(false);
     expect(isPublicGalleryEntry(null)).toBe(false);
+  });
+
+  it('recovers true send/receive bubble fill colors from PNGs when importing .ktheme', async () => {
+    const theme = cloneThemeProject(THEME_PRESETS[0].project);
+    theme.colors.sendBubbleBg = '#ECD25B';
+    theme.colors.receiveBubbleBg = '#253352';
+    const kthemeBytes = await buildKthemeUint8Array(theme);
+    const restored = await importKthemeFromBytes(kthemeBytes);
+    expect(restored.colors.sendBubbleBg).toBe('#ECD25B');
+    expect(restored.colors.receiveBubbleBg).toBe('#253352');
+
+    // Direct samplePngCenterHex check
+    const solidRgba = new Uint8ClampedArray(16 * 16 * 4);
+    for (let i = 0; i < 16 * 16; i += 1) {
+      solidRgba[i * 4] = 0x25;
+      solidRgba[i * 4 + 1] = 0x33;
+      solidRgba[i * 4 + 2] = 0x52;
+      solidRgba[i * 4 + 3] = 0xff;
+    }
+    expect(await samplePngCenterHex(encodeRgbaToPng(solidRgba, 16, 16))).toBe('#253352');
   });
 });

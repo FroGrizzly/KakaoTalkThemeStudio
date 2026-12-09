@@ -82,7 +82,7 @@ const server = await createServer({
 try {
   const { validateRegistryList } = await server.ssrLoadModule('/src/core/galleryTypes.ts');
   const { importKthemeFromBytes } = await server.ssrLoadModule('/src/core/packagers.ts');
-  const { validateArchiveBytes } = await server.ssrLoadModule('/src/core/validator.ts');
+  const { validateArchiveBytes, validateThemeProject } = await server.ssrLoadModule('/src/core/validator.ts');
 
   // 1. Validate registry/themes.json formatting, sorting, uniqueness (SPI PackageList rules)
   const listCheck = validateRegistryList(rawRegistry);
@@ -150,17 +150,22 @@ try {
       validateArchiveBytes(fileName, kthemeBytes),
       importKthemeFromBytes(kthemeBytes),
     ]);
+    const liveReport = validateThemeProject(parsedProject);
+    const totalErrors = report.summary.errors + liveReport.summary.errors;
+    const totalWarnings = report.summary.warnings + liveReport.summary.warnings;
 
     console.log(
-      `  ✓ iOS .ktheme 검증: 오류 ${report.summary.errors} / 경고 ${report.summary.warnings} / 통과 ${report.summary.passedChecks} (${(
+      `  ✓ iOS .ktheme 검증: 아카이브(오류 ${report.summary.errors}/경고 ${report.summary.warnings}/통과 ${report.summary.passedChecks}) · 스튜디오(오류 ${liveReport.summary.errors}/경고 ${liveReport.summary.warnings}/통과 ${liveReport.summary.passedChecks}) (${(
         kthemeBytes.byteLength / 1024 / 1024
       ).toFixed(2)} MB)`,
     );
 
-    if (report.summary.errors > 0) {
-      console.error(`  ❌ ${fullName}: .ktheme 검증 오류 ${report.summary.errors}건`);
-      for (const issue of report.issues.filter((i) => i.severity === 'error')) {
-        console.error(`     - ${issue.title}: ${issue.detail}`);
+    if (totalErrors > 0 || (strict && totalWarnings > 0)) {
+      console.error(`  ❌ ${fullName}: 검증 오류 ${totalErrors}건 / 경고 ${totalWarnings}건`);
+      for (const issue of [...report.issues, ...liveReport.issues].filter(
+        (i) => i.severity === 'error' || (strict && i.severity === 'warning'),
+      )) {
+        console.error(`     - [${issue.severity.toUpperCase()}] ${issue.title}: ${issue.detail}`);
       }
       fatalErrors += 1;
       continue;
@@ -219,10 +224,10 @@ try {
         splashPreview: rawPreview(manifest?.previews?.splash),
       },
       validation: {
-        errors: report.summary.errors,
-        warnings: report.summary.warnings,
+        errors: totalErrors,
+        warnings: totalWarnings,
         infos: report.summary.infos,
-        passedChecks: report.summary.passedChecks,
+        passedChecks: report.summary.passedChecks + liveReport.summary.passedChecks,
         kthemeBytes: kthemeBytes.byteLength,
       },
       updatedAt: repoMeta?.pushed_at || repoMeta?.updated_at || new Date().toISOString(),

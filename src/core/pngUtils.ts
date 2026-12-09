@@ -299,3 +299,140 @@ export function bytesToDataUrl(bytes: Uint8Array, mime = 'image/png'): string {
   }
   return `data:${mime};base64,${Buffer.from(bytes).toString('base64')}`;
 }
+
+function paethPredictor(a: number, b: number, c: number): number {
+  const p = a + b - c;
+  const pa = Math.abs(p - a);
+  const pb = Math.abs(p - b);
+  const pc = Math.abs(p - c);
+  if (pa <= pb && pa <= pc) return a;
+  if (pb <= pc) return b;
+  return c;
+}
+
+async function inflateZlib(zlibData: Uint8Array): Promise<Uint8Array> {
+  if (typeof DecompressionStream !== 'undefined') {
+    const stream = new Blob([
+      zlibData.buffer.slice(zlibData.byteOffset, zlibData.byteOffset + zlibData.byteLength) as ArrayBuffer,
+    ])
+      .stream()
+      .pipeThrough(new DecompressionStream('deflate'));
+    const ab = await new Response(stream).arrayBuffer();
+    return new Uint8Array(ab);
+  }
+  throw new Error('DecompressionStream unavailable');
+}
+
+/**
+ * Decodes an 8-bit RGB/RGBA/indexed PNG in pure JS/Web Streams and returns the center pixel as #RRGGBB.
+ * Used when importing `.ktheme` archives so Studio recovers the true bubble fill colors from bubble PNGs.
+ */
+export async function samplePngCenterHex(bytes: Uint8Array): Promise<string | null> {
+  if (!isPngBytes(bytes)) return null;
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  let offset = 8;
+  let width = 0;
+  let height = 0;
+  let bitDepth = 0;
+  let colorType = 0;
+  let interlace = 0;
+  let palette: Uint8Array | null = null;
+  const idatChunks: Uint8Array[] = [];
+
+  while (offset + 12 <= bytes.length) {
+    const length = view.getUint32(offset, false);
+    const type = String.fromCharCode(
+      bytes[offset + 4],
+      bytes[offset + 5],
+      bytes[offset + 6],
+      bytes[offset + 7],
+    );
+    const dataStart = offset + 8;
+    if (dataStart + length > bytes.length) break;
+
+    if (type === 'IHDR' && length >= 13) {
+      width = view.getUint32(dataStart, false);
+      height = view.getUint32(dataStart + 4, false);
+      bitDepth = bytes[dataStart + 8];
+      colorType = bytes[dataStart + 9];
+      interlace = bytes[dataStart + 12];
+    } else if (type === 'PLTE') {
+      palette = bytes.subarray(dataStart, dataStart + length);
+    } else if (type === 'IDAT') {
+      idatChunks.push(bytes.subarray(dataStart, dataStart + length));
+    } else if (type === 'IEND') {
+      break;
+    }
+    offset = dataStart + length + 4;
+  }
+
+  if (!width || !height || bitDepth !== 8 || interlace !== 0 || idatChunks.length === 0) {
+    return null;
+  }
+
+  const bpp = colorType === 6 ? 4 : colorType === 2 ? 3 : colorType === 3 ? 1 : 0;
+  if (bpp === 0) return null;
+
+  const totalLen = idatChunks.reduce((acc, c) => acc + c.length, 0);
+  const merged = new Uint8Array(totalLen);
+  let pos = 0;
+  for (const c of idatChunks) {
+    merged.set(c, pos);
+    pos += c.length;
+  }
+
+  let raw: Uint8Array;
+  try {
+    raw = await inflateZlib(merged);
+  } catch {
+    return null;
+  }
+
+  const stride = width * bpp;
+  const cy = Math.floor(height / 2);
+  const cx = Math.floor(width / 2);
+  if (raw.length < (cy + 1) * (stride + 1)) return null;
+
+  let prevRow = new Uint8Array(stride);
+  let currRow = new Uint8Array(stride);
+
+  for (let y = 0; y <= cy; y += 1) {
+    const rowStart = y * (stride + 1);
+    const filter = raw[rowStart];
+    currRow = new Uint8Array(stride);
+    for (let i = 0; i < stride; i += 1) {
+      const xByte = raw[rowStart + 1 + i];
+      const a = i >= bpp ? currRow[i - bpp] : 0;
+      const b = prevRow[i];
+      const c = i >= bpp ? prevRow[i - bpp] : 0;
+      let val = xByte;
+      if (filter === 1) val = (xByte + a) & 0xff;
+      else if (filter === 2) val = (xByte + b) & 0xff;
+      else if (filter === 3) val = (xByte + ((a + b) >> 1)) & 0xff;
+      else if (filter === 4) val = (xByte + paethPredictor(a, b, c)) & 0xff;
+      currRow[i] = val;
+    }
+    prevRow = currRow;
+  }
+
+  let r = 0;
+  let g = 0;
+  let b = 0;
+  if (colorType === 3) {
+    if (!palette) return null;
+    const idx = currRow[cx] * 3;
+    if (idx + 2 >= palette.length) return null;
+    r = palette[idx];
+    g = palette[idx + 1];
+    b = palette[idx + 2];
+  } else {
+    const off = cx * bpp;
+    if (colorType === 6 && currRow[off + 3] < 200) return null;
+    r = currRow[off];
+    g = currRow[off + 1];
+    b = currRow[off + 2];
+  }
+
+  const hex = (n: number) => n.toString(16).padStart(2, '0').toUpperCase();
+  return `#${hex(r)}${hex(g)}${hex(b)}`;
+}

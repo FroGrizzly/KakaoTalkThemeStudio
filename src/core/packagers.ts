@@ -14,7 +14,7 @@ import {
   renderThemeIconPng,
 } from './assetRenderer';
 import { extractThemeFromIosCss, generateIosCss } from './iosCssParser';
-import { bytesToDataUrl, dataUrlToBytes, inspectPngBytes } from './pngUtils';
+import { bytesToDataUrl, dataUrlToBytes, inspectPngBytes, samplePngCenterHex } from './pngUtils';
 import type { AssetSlotId, CustomAsset, ThemeProject } from './types';
 
 function addIosRetinaPair(
@@ -613,6 +613,38 @@ export async function importKthemeFromBytes(bytes: Uint8Array): Promise<ThemePro
   await tryLoadTabAsset('tabOpenChats', 'maintabIcoOpenChats');
   await tryLoadTabAsset('tabShopping', 'maintabIcoShopping');
   await tryLoadTabAsset('tabMore', 'maintabIcoMore');
+
+  // Recover exact bubble fill colors from actual bubble PNGs rather than relying on CSS preset defaults
+  const sampleBubbleColor = async (patterns: RegExp[]): Promise<string | null> => {
+    const matchPath = paths.find((p) => patterns.some((re) => re.test(p)));
+    if (!matchPath) return null;
+    const raw = await zip.files[matchPath].async('uint8array');
+    return samplePngCenterHex(raw);
+  };
+
+  const sendHex = await sampleBubbleColor([
+    /Images\/chatroomBubbleSend01@3x\.png$/i,
+    /Images\/chatroomBubbleSend01@2x\.png$/i,
+    /Images\/chatroomBubbleSend01\.png$/i,
+  ]);
+  const sendSelHex = await sampleBubbleColor([
+    /Images\/chatroomBubbleSend01Selected@3x\.png$/i,
+    /Images\/chatroomBubbleSend01Selected@2x\.png$/i,
+  ]);
+  const recvHex = await sampleBubbleColor([
+    /Images\/chatroomBubbleReceive01@3x\.png$/i,
+    /Images\/chatroomBubbleReceive01@2x\.png$/i,
+    /Images\/chatroomBubbleReceive01\.png$/i,
+  ]);
+  const recvSelHex = await sampleBubbleColor([
+    /Images\/chatroomBubbleReceive01Selected@3x\.png$/i,
+    /Images\/chatroomBubbleReceive01Selected@2x\.png$/i,
+  ]);
+
+  if (sendHex) project.colors.sendBubbleBg = sendHex;
+  if (sendSelHex) project.colors.sendBubblePressedBg = sendSelHex;
+  if (recvHex) project.colors.receiveBubbleBg = recvHex;
+  if (recvSelHex) project.colors.receiveBubblePressedBg = recvSelHex;
 
   return project;
 }
