@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-09T09:53:35.451Z",
+  "generatedAt": "2026-12-09T12:09:18.684Z",
   "registryUrl": "https://github.com/FroGrizzly/KakaoTalkThemeStudio/blob/main/registry/themes.json",
   "themes": [
     {
@@ -13,7 +13,7 @@
       "summary": "리센느(RESCENE) 리브의 상징색(블랙)과 상징향(레드 로즈)을 바탕으로 제작한 다크 카카오톡 테마",
       "author": "FroGrizzly (KakaoTalk Theme Studio)",
       "themeId": "com.kakao.talk.theme.resceneliv",
-      "version": "1.2.3",
+      "version": "1.2.4",
       "styleMode": "dark",
       "tags": [
         "RESCENE",
@@ -36,23 +36,23 @@
         "android": true
       },
       "urls": {
-        "kthemeRaw": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Liv/8a5c616608b8acc2336ca8f71c408dd052b3d2dc/ios/rescene-liv.ktheme",
-        "androidSplashRaw": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Liv/8a5c616608b8acc2336ca8f71c408dd052b3d2dc/android/app/src/main/theme/drawable-xxhdpi/theme_splash_image.png",
+        "kthemeRaw": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Liv/7a5fe7335ce4074d1a2ba8edd5b28fe96309a87c/ios/rescene-liv.ktheme",
+        "androidSplashRaw": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Liv/7a5fe7335ce4074d1a2ba8edd5b28fe96309a87c/android/app/src/main/theme/drawable-xxhdpi/theme_splash_image.png",
         "creditsUrl": "https://github.com/FroGrizzly/KakaoTalkTheme-RESCENE-Liv/blob/main/CREDITS.md",
-        "iconPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Liv/8a5c616608b8acc2336ca8f71c408dd052b3d2dc/previews/theme-icon.png",
-        "profilePreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Liv/8a5c616608b8acc2336ca8f71c408dd052b3d2dc/previews/default-profile.png",
-        "chatPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Liv/8a5c616608b8acc2336ca8f71c408dd052b3d2dc/previews/chat-bg.jpg",
-        "passcodePreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Liv/8a5c616608b8acc2336ca8f71c408dd052b3d2dc/previews/passcode-bg.jpg",
-        "splashPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Liv/8a5c616608b8acc2336ca8f71c408dd052b3d2dc/previews/splash-android.jpg"
+        "iconPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Liv/7a5fe7335ce4074d1a2ba8edd5b28fe96309a87c/previews/theme-icon.png",
+        "profilePreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Liv/7a5fe7335ce4074d1a2ba8edd5b28fe96309a87c/previews/default-profile.png",
+        "chatPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Liv/7a5fe7335ce4074d1a2ba8edd5b28fe96309a87c/previews/chat-bg.jpg",
+        "passcodePreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Liv/7a5fe7335ce4074d1a2ba8edd5b28fe96309a87c/previews/passcode-bg.jpg",
+        "splashPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Liv/7a5fe7335ce4074d1a2ba8edd5b28fe96309a87c/previews/splash-android.jpg"
       },
       "validation": {
         "errors": 0,
         "warnings": 0,
         "infos": 4,
-        "passedChecks": 83,
-        "kthemeBytes": 5680833
+        "passedChecks": 84,
+        "kthemeBytes": 5730562
       },
-      "updatedAt": "2026-12-09T09:53:12Z"
+      "updatedAt": "2026-12-09T12:09:11Z"
     },
     {
       "slug": "frogrizzly-kakaotalktheme-rescene-may",
