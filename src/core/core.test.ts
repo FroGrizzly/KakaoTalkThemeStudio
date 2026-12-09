@@ -318,8 +318,11 @@ describe('cropMath & face-centering geometry', () => {
       normOffsetX: safeRes.normOffsetX,
       normOffsetY: safeRes.normOffsetY,
     });
-    // Passcode safeEyeY is 0.29 (above keypad); eye should land cleanly in upper half
-    expect(mappedEye.y).toBeLessThan(0.45);
+    // iOS passcodeBgImage covers only the upper panel above the keypad (1170x1440, ratio ~1.23);
+    // safeEyeY is 0.56 (below title & 4 bullets), keeping eyes cleanly in middle-lower safe zone
+    expect(spec.targetHeight / spec.targetWidth).toBeLessThan(1.5);
+    expect(mappedEye.y).toBeGreaterThan(0.42);
+    expect(mappedEye.y).toBeLessThan(0.72);
     expect(mappedEye.x).toBeGreaterThan(0.35);
     expect(mappedEye.x).toBeLessThan(0.65);
   });

@@ -461,17 +461,18 @@ export function ImageCropModal({
       ctx.arc(width / 2, height / 2, width * 0.4, 0, Math.PI * 2);
       ctx.stroke();
     } else if (spec.maskOverlay === 'phone-passcode') {
-      // Top status bar + bottom 44% keypad occlusion shade
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.48)';
-      const keypadTop = height * 0.56;
-      ctx.fillRect(0, keypadTop, width, height - keypadTop);
+      // iOS passcodeBgImage covers only the upper panel above the keypad;
+      // top 34% is occupied by status bar, title text, and 4 passcode bullets
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.42)';
+      const headerBottom = height * 0.34;
+      ctx.fillRect(0, 0, width, headerBottom);
 
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
       ctx.font = '600 10px -apple-system, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('키패드 영역 (하단 44% 가림)', width / 2, keypadTop + (height - keypadTop) / 2);
+      ctx.fillText('제목 · 암호 도트 영역 (상단 34%)', width / 2, headerBottom / 2 + 4);
 
-      // Upper safe-zone frame
+      // Lower-center unobstructed subject safe-zone frame (above keypad)
       ctx.setLineDash([5, 4]);
       ctx.strokeStyle = 'rgba(254, 229, 0, 0.95)';
       ctx.lineWidth = 1.5;

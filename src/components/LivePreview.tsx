@@ -651,20 +651,31 @@ function PhoneMockup({
             }
           };
 
+          const bgUrl = assets.passcodeBgImage
+            ? `url(${assets.passcodeBgImage.dataUrl})`
+            : undefined;
+          // Real iOS KakaoTalk renders BackgroundStyle-Passcode image ONLY inside the upper panel
+          // above the numeric keypad (~58% height, centered AspectFill). Android uses full-screen bg.
+          const iosUpperOnly = os === 'ios';
+
           return (
             <div
-              className="flex min-h-0 flex-1 flex-col justify-between bg-cover bg-center"
+              className={`flex min-h-0 flex-1 flex-col justify-between ${
+                !iosUpperOnly ? 'bg-cover bg-center' : ''
+              }`}
               style={{
                 backgroundColor: colors.passcodeBg,
-                backgroundImage: assets.passcodeBgImage
-                  ? `url(${assets.passcodeBgImage.dataUrl})`
-                  : undefined,
+                backgroundImage: !iosUpperOnly ? bgUrl : undefined,
               }}
             >
               <div
-                className={`flex flex-col items-center px-6 text-center ${
-                  assets.passcodeBgImage ? 'pt-6' : 'pt-12'
-                }`}
+                className={`flex min-h-0 flex-1 flex-col items-center px-6 text-center ${
+                  iosUpperOnly ? 'bg-cover bg-center' : ''
+                } ${assets.passcodeBgImage ? 'pt-6' : 'pt-12'}`}
+                style={{
+                  backgroundColor: iosUpperOnly ? colors.passcodeBg : undefined,
+                  backgroundImage: iosUpperOnly ? bgUrl : undefined,
+                }}
               >
                 {!assets.passcodeBgImage && (
                   <Lock className="mb-3 h-6 w-6" style={{ color: colors.passcodeTitleText }} />
