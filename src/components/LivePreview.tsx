@@ -112,9 +112,11 @@ function PhoneMockup({
             <div key={item.label} className="relative flex flex-col items-center gap-0.5">
               {customIcon ? (
                 <img
-                  src={customIcon.dataUrl}
+                  src={active && customIcon.dataUrlSelected ? customIcon.dataUrlSelected : customIcon.dataUrl}
                   alt={item.label}
-                  className={`h-6 w-6 object-contain ${active ? 'opacity-100' : 'opacity-60'}`}
+                  className={`h-7 w-7 object-contain ${
+                    active || customIcon.dataUrlSelected ? 'opacity-100' : 'opacity-65'
+                  }`}
                 />
               ) : (
                 <Icon

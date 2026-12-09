@@ -55,6 +55,9 @@ export interface CustomAsset {
   dataUrlAndroidXhdpi?: string;
   widthAndroidXhdpi?: number;
   heightAndroidXhdpi?: number;
+  /** Optional selected/focused state variant (e.g. active tab bar icon) */
+  dataUrlSelected?: string;
+  dataUrlSelected2x?: string;
   /** Saved crop parameters for re-editing */
   cropMeta?: CropMetadata;
   /** Indicates original source blob is cached in IndexedDB for lossless re-crop */

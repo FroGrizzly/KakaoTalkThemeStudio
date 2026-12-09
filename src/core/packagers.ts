@@ -38,6 +38,36 @@ function getIosAssetBytes(
   return dataUrlToBytes(asset.dataUrl);
 }
 
+function getIosSelectedAssetBytes(
+  asset: CustomAsset | undefined,
+  scale: 2 | 3,
+  fallback: () => Uint8Array,
+): Uint8Array {
+  if (!asset) return fallback();
+  if (scale === 2 && asset.dataUrlSelected2x) {
+    return dataUrlToBytes(asset.dataUrlSelected2x);
+  }
+  if (asset.dataUrlSelected) {
+    return dataUrlToBytes(asset.dataUrlSelected);
+  }
+  return getIosAssetBytes(asset, scale, fallback);
+}
+
+function getAndroidSelectedAssetBytes(
+  asset: CustomAsset | undefined,
+  scale: 2 | 3,
+  fallback: () => Uint8Array,
+): Uint8Array {
+  if (!asset) return fallback();
+  if (scale === 3 && asset.dataUrlSelected) {
+    return dataUrlToBytes(asset.dataUrlSelected);
+  }
+  if (scale === 2 && asset.dataUrlSelected2x) {
+    return dataUrlToBytes(asset.dataUrlSelected2x);
+  }
+  return getAndroidAssetBytes(asset, scale, fallback);
+}
+
 function getAndroidAssetBytes(
   asset: CustomAsset | undefined,
   scale: 2 | 3,
@@ -192,7 +222,7 @@ export async function buildKthemeUint8Array(theme: ThemeProject): Promise<Uint8A
       ),
     );
     addIosRetinaPair(images, `${tab.base}Selected`, (scale) =>
-      getIosAssetBytes(theme.assets[tab.slot], scale, () =>
+      getIosSelectedAssetBytes(theme.assets[tab.slot], scale, () =>
         renderTabIconPng(tab.kind, theme.colors.tabIconSelected, scale),
       ),
     );
@@ -416,7 +446,7 @@ ${
       );
       zip.file(
         `${dir}/${t.fileBase}_focused_image.png`,
-        getAndroidAssetBytes(theme.assets[t.slot], scale, () =>
+        getAndroidSelectedAssetBytes(theme.assets[t.slot], scale, () =>
           renderTabIconPng(t.kind, theme.colors.tabIconSelected, scale),
         ),
       );
@@ -555,31 +585,34 @@ export async function importKthemeFromBytes(bytes: Uint8Array): Promise<ThemePro
     [/Images\/passcodeBgImage@3x\.png$/i, /Images\/passcodeBgImage\.png$/i],
     [/Images\/passcodeBgImage@2x\.png$/i],
   );
-  await tryLoadAsset(
-    'tabFriends',
-    [/Images\/maintabIcoFriends@3x\.png$/i, /Images\/maintabIcoFriends\.png$/i],
-    [/Images\/maintabIcoFriends@2x\.png$/i],
-  );
-  await tryLoadAsset(
-    'tabChats',
-    [/Images\/maintabIcoChats@3x\.png$/i, /Images\/maintabIcoChats\.png$/i],
-    [/Images\/maintabIcoChats@2x\.png$/i],
-  );
-  await tryLoadAsset(
-    'tabOpenChats',
-    [/Images\/maintabIcoOpenChats@3x\.png$/i, /Images\/maintabIcoOpenChats\.png$/i],
-    [/Images\/maintabIcoOpenChats@2x\.png$/i],
-  );
-  await tryLoadAsset(
-    'tabShopping',
-    [/Images\/maintabIcoShopping@3x\.png$/i, /Images\/maintabIcoShopping\.png$/i],
-    [/Images\/maintabIcoShopping@2x\.png$/i],
-  );
-  await tryLoadAsset(
-    'tabMore',
-    [/Images\/maintabIcoMore@3x\.png$/i, /Images\/maintabIcoMore\.png$/i],
-    [/Images\/maintabIcoMore@2x\.png$/i],
-  );
+  const tryLoadTabAsset = async (
+    slot: 'tabFriends' | 'tabChats' | 'tabOpenChats' | 'tabShopping' | 'tabMore',
+    baseName: string,
+  ) => {
+    await tryLoadAsset(
+      slot,
+      [new RegExp(`Images/${baseName}@3x\\.png$`, 'i'), new RegExp(`Images/${baseName}\\.png$`, 'i')],
+      [new RegExp(`Images/${baseName}@2x\\.png$`, 'i')],
+    );
+    const asset = project.assets[slot];
+    if (!asset) return;
+    const sel3 = paths.find((p) => new RegExp(`Images/${baseName}Selected@3x\\.png$`, 'i').test(p));
+    const sel2 = paths.find((p) => new RegExp(`Images/${baseName}Selected@2x\\.png$`, 'i').test(p));
+    if (sel3) {
+      const raw = await zip.files[sel3].async('uint8array');
+      if (inspectPngBytes(raw).isPng) asset.dataUrlSelected = bytesToDataUrl(raw, 'image/png');
+    }
+    if (sel2) {
+      const raw = await zip.files[sel2].async('uint8array');
+      if (inspectPngBytes(raw).isPng) asset.dataUrlSelected2x = bytesToDataUrl(raw, 'image/png');
+    }
+  };
+
+  await tryLoadTabAsset('tabFriends', 'maintabIcoFriends');
+  await tryLoadTabAsset('tabChats', 'maintabIcoChats');
+  await tryLoadTabAsset('tabOpenChats', 'maintabIcoOpenChats');
+  await tryLoadTabAsset('tabShopping', 'maintabIcoShopping');
+  await tryLoadTabAsset('tabMore', 'maintabIcoMore');
 
   return project;
 }

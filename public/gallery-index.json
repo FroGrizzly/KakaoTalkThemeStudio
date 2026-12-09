@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-09T06:39:43.339Z",
+  "generatedAt": "2026-12-09T07:00:33.218Z",
   "registryUrl": "https://github.com/FroGrizzly/KakaoTalkThemeStudio/blob/main/registry/themes.json",
   "themes": [
     {
@@ -12,7 +12,7 @@
       "summary": "리센느(RESCENE) 리브의 상징색(블랙)과 상징향(레드 로즈)을 바탕으로 제작한 다크 카카오톡 테마",
       "author": "FroGrizzly (KakaoTalk Theme Studio)",
       "themeId": "com.kakao.talk.theme.resceneliv",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "styleMode": "dark",
       "tags": [
         "RESCENE",
@@ -49,9 +49,9 @@
         "warnings": 0,
         "infos": 4,
         "passedChecks": 63,
-        "kthemeBytes": 5606145
+        "kthemeBytes": 5792377
       },
-      "updatedAt": "2026-12-09T06:38:44Z"
+      "updatedAt": "2026-12-09T06:57:03Z"
     }
   ]
 }
