@@ -1,0 +1,21 @@
+name: 공개 테마 갤러리 등록 신청
+description: PR이나 JSON 편집 없이 공개 GitHub 테마 저장소를 갤러리에 등록 신청합니다.
+title: "[테마 등록] "
+labels: ["theme-submission"]
+body:
+  - type: input
+    id: repo
+    attributes:
+      label: 테마 저장소 주소
+      description: 공개 GitHub 저장소 주소(https://github.com/owner/repo) 또는 owner/repo 형식으로 입력해 주세요.
+      placeholder: https://github.com/FroGrizzly/KakaoTalkTheme-RESCENE-Liv
+    validations:
+      required: true
+  - type: textarea
+    id: note
+    attributes:
+      label: 한 줄 소개 (선택)
+      description: 테마 스타일이나 특이사항이 있다면 짧게 적어 주세요.
+      placeholder: 라이트 크림 톤 · 커스텀 암호 도트 적용
+    validations:
+      required: false

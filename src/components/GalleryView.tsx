@@ -4,13 +4,14 @@ import {
   Download,
   ExternalLink,
   FileSearch,
-  GitPullRequest,
   Link2,
   Loader2,
   Palette,
+  Plus,
   RefreshCw,
   Search,
   Share,
+  Trash2,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
@@ -20,6 +21,12 @@ import {
   type GalleryThemeEntry,
 } from '../core/galleryTypes';
 import { shareOrDownloadKtheme, supportsNativeFileShare } from '../core/iosShare';
+import {
+  loadLocalGalleryEntries,
+  removeLocalGalleryEntry,
+  saveLocalGalleryEntry,
+  type LocalGalleryThemeEntry,
+} from '../core/localGallery';
 import { importKthemeFromBytes } from '../core/packagers';
 import {
   fetchGalleryIndex,
@@ -28,6 +35,7 @@ import {
   loadProjectFromGithubRepo,
 } from '../core/remoteThemeLoader';
 import { useStudioStore } from '../store/useStudioStore';
+import { ThemeSubmitModal } from './ThemeSubmitModal';
 
 function formatBytes(bytes: number): string {
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
@@ -48,7 +56,10 @@ export function GalleryView() {
 
   const [directInput, setDirectInput] = useState('');
   const [directBusy, setDirectBusy] = useState<'studio' | 'validator' | null>(null);
-  const [showRegisterGuide, setShowRegisterGuide] = useState(false);
+  const [submitOpen, setSubmitOpen] = useState(false);
+  const [localThemes, setLocalThemes] = useState<LocalGalleryThemeEntry[]>(() =>
+    loadLocalGalleryEntries(),
+  );
   const canNativeShare = useMemo(() => supportsNativeFileShare(), []);
 
   const reloadIndex = useCallback(async () => {
@@ -68,10 +79,19 @@ export function GalleryView() {
     void reloadIndex();
   }, [reloadIndex]);
 
+  const publicThemes = useMemo(
+    () => (index?.themes ?? []).filter((t) => isPublicGalleryEntry(t)),
+    [index],
+  );
+
   const filteredThemes = useMemo(() => {
-    const list = (index?.themes ?? []).filter((t) => isPublicGalleryEntry(t));
+    const publicReposLower = new Set(publicThemes.map((t) => t.repo.toLowerCase()));
+    const merged: Array<GalleryThemeEntry & { source?: 'local-device' }> = [
+      ...localThemes.filter((lt) => !publicReposLower.has(lt.repo.toLowerCase())),
+      ...publicThemes,
+    ];
     const q = query.trim().toLowerCase();
-    return list.filter((t) => {
+    return merged.filter((t) => {
       if (styleFilter !== 'all' && t.styleMode !== styleFilter) return false;
       if (!q) return true;
       return (
@@ -82,7 +102,23 @@ export function GalleryView() {
         t.tags.some((tag) => tag.toLowerCase().includes(q))
       );
     });
-  }, [index, query, styleFilter]);
+  }, [localThemes, publicThemes, query, styleFilter]);
+
+  const handleAddLocalTheme = (entry: LocalGalleryThemeEntry) => {
+    setLocalThemes(saveLocalGalleryEntry(entry));
+    setStatusMessage({
+      kind: 'success',
+      text: `${entry.name} 테마를 내 기기 갤러리에 추가했어요.`,
+    });
+  };
+
+  const handleRemoveLocalTheme = (entry: GalleryThemeEntry) => {
+    setLocalThemes(removeLocalGalleryEntry(entry.slug));
+    setStatusMessage({
+      kind: 'info',
+      text: `${entry.name} 테마를 내 기기 갤러리에서 뺐어요.`,
+    });
+  };
 
   const handleOpenInStudio = async (entry: GalleryThemeEntry) => {
     setBusyKey(`${entry.slug}:studio`);
@@ -187,67 +223,30 @@ export function GalleryView() {
   return (
     <main className="min-h-0 flex-1 overflow-y-auto bg-canvas p-3 sm:p-6">
       <div className="mx-auto max-w-6xl space-y-4 sm:space-y-5">
-        {/* Header + SPI-style registry controls */}
+        {/* Gallery Header + Direct Registration Action */}
         <div className="rounded-2xl border border-border bg-white p-4 shadow-2xs sm:p-5">
-          <div className="flex flex-wrap items-start justify-between gap-3 sm:gap-4">
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-base font-extrabold text-text-primary">테마 갤러리</h1>
-                <span className="rounded-full bg-canvas px-2.5 py-0.5 text-[11px] font-semibold text-text-secondary">
-                  공개 {filteredThemes.length}개 · CI 자동 검증
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="text-base font-extrabold text-text-primary">테마 갤러리</h1>
+              <span className="rounded-full bg-canvas px-2.5 py-0.5 text-[11px] font-semibold text-text-secondary">
+                공개 {publicThemes.length}개
+              </span>
+              {localThemes.length > 0 && (
+                <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-900 ring-1 ring-amber-200">
+                  내 기기 {localThemes.length}개
                 </span>
-              </div>
-              <p className="mt-1 text-xs text-text-secondary">
-                <code>registry/themes.json</code>의 공개 테마 리포를 GitHub Actions CI가
-                검증·색인해 제공합니다.
-              </p>
+              )}
             </div>
 
-            <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-              <button
-                type="button"
-                onClick={() => setShowRegisterGuide((v) => !v)}
-                aria-expanded={showRegisterGuide}
-                className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-border bg-white px-3 py-2 text-xs font-semibold text-text-primary hover:bg-canvas sm:min-h-0 sm:flex-none sm:rounded-lg"
-              >
-                <GitPullRequest className="h-3.5 w-3.5" />
-                <span>등록 방법</span>
-              </button>
-              <a
-                href="https://github.com/FroGrizzly/KakaoTalkThemeStudio/edit/main/registry/themes.json"
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-accent px-3 py-2 text-xs font-bold text-accent-foreground hover:bg-black sm:min-h-0 sm:flex-none sm:rounded-lg"
-              >
-                <GitPullRequest className="h-3.5 w-3.5" />
-                <span>PR로 테마 등록</span>
-              </a>
-            </div>
+            <button
+              type="button"
+              onClick={() => setSubmitOpen(true)}
+              className="inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl bg-accent px-3.5 py-2 text-xs font-bold text-accent-foreground hover:bg-black sm:min-h-0 sm:w-auto sm:rounded-lg"
+            >
+              <Plus className="h-4 w-4" />
+              <span>테마 등록</span>
+            </button>
           </div>
-
-          {/* Collapsible SPI-style PR registration guide */}
-          {showRegisterGuide && (
-            <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs text-slate-700">
-              <div className="font-bold text-slate-900">
-                Swift Package Index 방식의 정적 테마 등록 절차 (GitHub Pages + CI)
-              </div>
-              <ol className="mt-2 list-decimal space-y-1 pl-4 leading-relaxed">
-                <li>
-                  테마 리포에 <code>ios/*.ktheme</code> (권장: 루트에{' '}
-                  <code>theme-manifest.json</code> 포함)를 공개 저장소로 푸시합니다.
-                </li>
-                <li>
-                  <code>registry/themes.json</code> 배열에{' '}
-                  <code>https://github.com/&lt;owner&gt;/&lt;repo&gt;.git</code> 주소를 알파벳
-                  순으로 추가해 Pull Request를 엽니다.
-                </li>
-                <li>
-                  PR CI가 JSON 정렬·중복 검사와 <code>.ktheme</code> 자동 검증(오류 0건)을
-                  통과하면, 머지 시 GitHub Pages 갤러리에 자동 반영됩니다.
-                </li>
-              </ol>
-            </div>
-          )}
 
           {/* Search + Direct repo open bar */}
           <div className="mt-4 grid grid-cols-1 gap-2.5 lg:grid-cols-[1fr_auto_1.2fr]">
@@ -354,10 +353,26 @@ export function GalleryView() {
             </button>
           </div>
         ) : filteredThemes.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-slate-300 bg-white py-12 text-center text-xs text-slate-600">
-            {(index?.themes.length ?? 0) === 0
-              ? '아직 등록된 테마가 없습니다. PR로 첫 테마 리포를 등록해 보세요.'
-              : '검색 조건에 맞는 테마가 없습니다.'}
+          <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-slate-300 bg-white py-12 text-center text-xs text-slate-600">
+            <div>
+              {publicThemes.length + localThemes.length === 0
+                ? '아직 등록된 테마가 없습니다.'
+                : '검색 조건에 맞는 테마가 없습니다.'}
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                if (query || styleFilter !== 'all') {
+                  setQuery('');
+                  setStyleFilter('all');
+                } else {
+                  setSubmitOpen(true);
+                }
+              }}
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-accent px-3.5 py-1.5 text-xs font-bold text-accent-foreground hover:bg-black"
+            >
+              <span>{query || styleFilter !== 'all' ? '전체 테마 보기' : '첫 테마 등록하기'}</span>
+            </button>
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
@@ -466,10 +481,15 @@ export function GalleryView() {
 
                       {/* Badges */}
                       <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                        {theme.source === 'local-device' && (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 font-semibold text-amber-900 ring-1 ring-amber-200">
+                            내 기기 저장
+                          </span>
+                        )}
                         <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-800 ring-1 ring-emerald-200">
                           <CheckCircle2 className="h-3 w-3" />
                           <span>
-                            CI 검증 통과 · 오류 {theme.validation.errors} · 통과{' '}
+                            검증 통과 · 오류 {theme.validation.errors} · 통과{' '}
                             {theme.validation.passedChecks}
                           </span>
                         </span>
@@ -562,6 +582,16 @@ export function GalleryView() {
                       </div>
 
                       <div className="flex items-center justify-end gap-3 text-[11px] font-semibold text-text-secondary">
+                        {theme.source === 'local-device' && (
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveLocalTheme(theme)}
+                            className="inline-flex items-center gap-1 py-1 text-rose-700 hover:underline"
+                          >
+                            <Trash2 className="h-3 w-3" />
+                            <span>빼기</span>
+                          </button>
+                        )}
                         {theme.urls.creditsUrl && (
                           <a
                             href={theme.urls.creditsUrl}
@@ -596,6 +626,14 @@ export function GalleryView() {
           </div>
         )}
       </div>
+
+      {submitOpen && (
+        <ThemeSubmitModal
+          publicRepos={publicThemes.map((t) => t.repo)}
+          onAddLocalEntry={handleAddLocalTheme}
+          onClose={() => setSubmitOpen(false)}
+        />
+      )}
     </main>
   );
 }

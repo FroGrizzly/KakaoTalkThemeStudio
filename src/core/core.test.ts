@@ -23,6 +23,10 @@ import {
 } from './galleryTypes';
 import { extractThemeFromIosCss, generateIosCss, parseKakaoCss } from './iosCssParser';
 import {
+  buildShareableRepoUrl,
+  buildThemeRegistrationIssueUrl,
+} from './localGallery';
+import {
   buildAndroidProjectUint8Array,
   buildKthemeUint8Array,
   importKthemeFromBytes,
@@ -608,6 +612,23 @@ MessageCellStyle-Send {
     expect(
       computePreviewFitScale({ availW: 0, availH: 0, contentW: 294, contentH: 584 }),
     ).toBe(1);
+  });
+
+  it('builds pre-filled issue registration and shareable Studio URLs cleanly', () => {
+    const issueUrl = buildThemeRegistrationIssueUrl(
+      'FroGrizzly/KakaoTalkTheme-RESCENE-Liv',
+      'RESCENE Liv',
+    );
+    expect(issueUrl).toContain('template=register-theme.yml');
+    expect(issueUrl).toContain('repo=https%3A%2F%2Fgithub.com%2FFroGrizzly%2FKakaoTalkTheme-RESCENE-Liv');
+
+    const shareUrl = buildShareableRepoUrl(
+      'https://github.com/FroGrizzly/KakaoTalkTheme-RESCENE-May.git',
+      'https://frogrizzly.github.io/KakaoTalkThemeStudio/',
+    );
+    expect(shareUrl).toBe(
+      'https://frogrizzly.github.io/KakaoTalkThemeStudio/?repo=FroGrizzly%2FKakaoTalkTheme-RESCENE-May',
+    );
   });
 });
 

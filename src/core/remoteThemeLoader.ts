@@ -83,6 +83,10 @@ export async function loadProjectFromGithubRepo(
   kthemeBytes: Uint8Array;
   fileName: string;
   repoFullName: string;
+  kthemeUrl: string;
+  rawBase: string;
+  branch: string;
+  manifest?: ThemeRepoManifest;
 }> {
   const parsed = parseGithubRepoSpec(repoInput);
   if (!parsed) {
@@ -92,12 +96,13 @@ export async function loadProjectFromGithubRepo(
   const rawBase = `https://raw.githubusercontent.com/${parsed.fullName}/${branch}`;
   let kthemePath: string | undefined;
   let splashPath: string | undefined;
+  let manifest: ThemeRepoManifest | undefined;
 
   // 1. Try theme-manifest.json first (zero GitHub API quota cost)
   try {
     const mRes = await fetch(`${rawBase}/theme-manifest.json`);
     if (mRes.ok) {
-      const manifest = (await mRes.json()) as ThemeRepoManifest;
+      manifest = (await mRes.json()) as ThemeRepoManifest;
       kthemePath = manifest.kthemePath;
       splashPath = manifest.androidSplashPath;
     }
@@ -156,5 +161,9 @@ export async function loadProjectFromGithubRepo(
     kthemeBytes,
     fileName: cleanPath.split('/').pop() || `${parsed.repo}.ktheme`,
     repoFullName: parsed.fullName,
+    kthemeUrl,
+    rawBase,
+    branch,
+    manifest,
   };
 }

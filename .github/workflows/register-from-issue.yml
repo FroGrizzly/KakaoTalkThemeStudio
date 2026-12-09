@@ -1,0 +1,108 @@
+name: Register Theme Without Manual PR
+
+on:
+  issues:
+    types: [opened, edited]
+  workflow_dispatch:
+    inputs:
+      repo:
+        description: '공개 GitHub 테마 저장소 (owner/repo 또는 https://github.com/owner/repo)'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+jobs:
+  register-theme:
+    if: >
+      github.event_name == 'workflow_dispatch' ||
+      contains(github.event.issue.labels.*.name, 'theme-submission')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Parse submission and update registry/themes.json
+        id: parse
+        env:
+          REPO_INPUT: ${{ inputs.repo }}
+          ISSUE_BODY: ${{ github.event.issue.body }}
+        run: |
+          RESULT=$(node scripts/register-theme-from-issue.mjs)
+          echo "$RESULT"
+          echo "full_name=$(echo "$RESULT" | node -e "console.log(JSON.parse(require('fs').readFileSync(0,'utf8')).fullName)")" >> "$GITHUB_OUTPUT"
+          echo "already_exists=$(echo "$RESULT" | node -e "console.log(JSON.parse(require('fs').readFileSync(0,'utf8')).alreadyExists)")" >> "$GITHUB_OUTPUT"
+          echo "branch_slug=$(echo "$RESULT" | node -e "const d=JSON.parse(require('fs').readFileSync(0,'utf8')); console.log((d.owner+'-'+d.repo).toLowerCase().replace(/[^a-z0-9-]+/g,'-'))")" >> "$GITHUB_OUTPUT"
+
+      - name: Notify if already registered
+        if: steps.parse.outputs.already_exists == 'true' && github.event_name == 'issues'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ISSUE_NUM: ${{ github.event.issue.number }}
+          FULL_NAME: ${{ steps.parse.outputs.full_name }}
+        run: |
+          gh issue comment "$ISSUE_NUM" --body "✅ \`$FULL_NAME\` 저장소는 이미 공개 테마 갤러리에 등록되어 있습니다."
+
+      - name: Validate submitted theme (.ktheme + Studio strict check)
+        if: steps.parse.outputs.already_exists == 'false'
+        id: validate
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          pnpm run gallery:validate > /tmp/validate-output.txt 2>&1
+          cat /tmp/validate-output.txt
+
+      - name: Report validation failure on issue
+        if: steps.parse.outputs.already_exists == 'false' && steps.validate.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ISSUE_NUM: ${{ github.event.issue.number }}
+          FULL_NAME: ${{ steps.parse.outputs.full_name }}
+        run: |
+          if [ -n "$ISSUE_NUM" ]; then
+            BODY="❌ \`$FULL_NAME\` 자동 검증에서 오류 또는 경고가 발견되었습니다.\n\n\`\`\`\n$(tail -n 40 /tmp/validate-output.txt)\n\`\`\`\n\n수정 후 저장소에 푸시한 뒤 이슈 본문을 수정해 다시 검증할 수 있습니다."
+            gh issue comment "$ISSUE_NUM" --body "$(printf '%b' "$BODY")"
+          fi
+          exit 1
+
+      - name: Create automated Pull Request for verified theme
+        if: steps.parse.outputs.already_exists == 'false' && steps.validate.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ISSUE_NUM: ${{ github.event.issue.number }}
+          FULL_NAME: ${{ steps.parse.outputs.full_name }}
+          BRANCH: register/${{ steps.parse.outputs.branch_slug }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$BRANCH"
+          git add registry/themes.json
+          git commit -m "Register public theme: $FULL_NAME"
+          git push -f origin "$BRANCH"
+          PR_BODY="자동 검증(오류 0 / 경고 0)을 통과한 공개 테마 등록 요청입니다.\n\n- 저장소: https://github.com/$FULL_NAME"
+          if [ -n "$ISSUE_NUM" ]; then
+            PR_BODY="$PR_BODY\n- 신청 이슈: Closes #$ISSUE_NUM"
+          fi
+          PR_URL=$(gh pr create --base main --head "$BRANCH" --title "테마 등록: $FULL_NAME" --body "$(printf '%b' "$PR_BODY")" 2>/dev/null || gh pr view "$BRANCH" --json url -q .url)
+          echo "Created/updated PR: $PR_URL"
+          if [ -n "$ISSUE_NUM" ]; then
+            gh issue comment "$ISSUE_NUM" --body "✅ \`$FULL_NAME\` 자동 검증을 통과해 등록 PR을 자동으로 생성했습니다: $PR_URL"
+          fi
