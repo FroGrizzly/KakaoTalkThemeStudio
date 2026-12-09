@@ -1,0 +1,11 @@
+# Project Agent Rules (`KakaoTalkThemeStudio`)
+
+## 1. Absolute Rule — NO Image Generation (`이미지 생성 금지`)
+- Agents **MUST NOT** generate, synthesize, or AI-edit any images or photographs (including `image-generator`, `generate_image`, Gemini image editing, diffusion models, or any AI inpainting/retouching).
+- Theme photos **MUST** be genuine original photographs (either public-licensed CC BY / Public Domain originals or owner-provided real photos/captures).
+- Allowed processing is strictly deterministic non-generative engineering only: cropping, face-landmark centering, resizing (`@2x`/`@3x`, `xhdpi`/`xxhdpi`), readability gradient scrims, and geometric UI elements (bubbles, hairline bars, flat icons/badges).
+- If a requested real photo cannot be fetched directly (for example, YouTube anti-bot gate or login wall), stop and ask the owner to supply the real capture/file rather than generating an image.
+
+## 2. Public vs Private Theme Policy
+- Public theme repositories and the `frogrizzly.github.io` gallery **MUST** only publish images with public redistribution rights (e.g., Wikimedia Commons CC BY / Public Domain) with full `CREDITS.md` attribution.
+- Private/personal theme repositories (`private: true` or `theme-manifest.json` `visibility: "private"` / `hidden: true`) **MUST** remain excluded from `public/gallery-index.json` and the public Gallery UI.

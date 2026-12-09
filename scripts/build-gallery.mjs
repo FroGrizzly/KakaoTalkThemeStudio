@@ -107,7 +107,13 @@ try {
       continue;
     }
     const branch = repoMeta?.default_branch || 'main';
-    const rawBase = `https://raw.githubusercontent.com/${fullName}/${branch}`;
+    // Resolve latest commit SHA so raw.githubusercontent.com never serves stale branch CDN cache
+    const latestCommit = await fetchJsonOrNull(
+      `https://api.github.com/repos/${fullName}/commits/${encodeURIComponent(branch)}`,
+      true,
+    );
+    const rawRef = latestCommit?.sha || branch;
+    const rawBase = `https://raw.githubusercontent.com/${fullName}/${rawRef}`;
 
     // Read theme-manifest.json if provided
     const manifest = await fetchJsonOrNull(`${rawBase}/theme-manifest.json`, false);
