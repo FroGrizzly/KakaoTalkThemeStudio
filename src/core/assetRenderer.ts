@@ -127,8 +127,15 @@ export function renderThemeIconPng(theme: ThemeProject): Uint8Array {
   return encodeRgbaToPng(rgba, size, size);
 }
 
+export const BUBBLE_BASE_WIDTH_1X = 52;
+export const BUBBLE_BASE_HEIGHT_1X = 38;
+export const BUBBLE_CAP_X_1X = Math.floor(BUBBLE_BASE_WIDTH_1X / 2); // 26pt (dead-center of flat top/bottom)
+export const BUBBLE_CAP_Y_1X = Math.floor(BUBBLE_BASE_HEIGHT_1X / 2); // 19pt (dead-center of flat left/right)
+
 /**
- * Renders a chat bubble PNG for iOS (@2x/@3x) or Android (.9.png with exact 1px border patch lines).
+ * Renders a crisp KakaoTalk chat bubble PNG for iOS (@2x/@3x) or Android (.9.png with exact 1px border patch lines).
+ * Geometry guarantees a wide flat stretchable band at (BUBBLE_CAP_X_1X, BUBBLE_CAP_Y_1X) so UIImage
+ * stretchableImage(withLeftCapWidth:topCapHeight:) and Android 9-patch NEVER distort rounded corners or tail.
  */
 export function renderBubblePng(options: {
   bgColor: string;
@@ -139,18 +146,19 @@ export function renderBubblePng(options: {
   ninePatch?: boolean;
 }): Uint8Array {
   const { bgColor, bubbles, side, withTail, scale, ninePatch = false } = options;
-  const contentW = 42 * scale;
-  const contentH = 36 * scale;
+  const contentW = BUBBLE_BASE_WIDTH_1X * scale;
+  const contentH = BUBBLE_BASE_HEIGHT_1X * scale;
   const width = ninePatch ? contentW + 2 : contentW;
   const height = ninePatch ? contentH + 2 : contentH;
   const offset = ninePatch ? 1 : 0;
 
   const rgba = new Uint8ClampedArray(width * height * 4);
-  const padX = 4 * scale;
+  const padX = 5 * scale;
   const padY = 2 * scale;
-  const bodyW = contentW - padX * 2;
-  const bodyH = contentH - padY * 2;
-  const radius = Math.min(bubbles.cornerRadius * scale, Math.floor(bodyH / 2) - 1);
+  const bodyW = contentW - padX * 2; // 42pt * scale
+  const bodyH = contentH - padY * 2; // 34pt * scale
+  // Clamp radius <= 14pt so flat middle band is at least 14pt wide x 6pt tall around (capX=26, capY=19)
+  const radius = Math.min(Math.min(bubbles.cornerRadius, 14) * scale, Math.floor(bodyH / 2) - 2);
 
   drawRoundedRectRgba(
     rgba,
@@ -164,25 +172,47 @@ export function renderBubblePng(options: {
     bgColor,
   );
 
-  // Draw subtle tail notch if requested
+  // Draw sleek curved speech-bubble tail strictly inside outer corner cap region (y < 14pt, never crossing capX/capY)
   if (withTail && bubbles.tailStyle !== 'none') {
-    const tailW = 5 * scale;
-    const tailH = 7 * scale;
-    const tailY = offset + padY + 4 * scale;
-    const tailX =
-      side === 'send'
-        ? offset + padX + bodyW - 2 * scale
-        : offset + padX - tailW + 2 * scale;
-    const tailRadius = bubbles.tailStyle === 'rounded' ? 2 * scale : 0;
-    drawRoundedRectRgba(rgba, width, height, tailX, tailY, tailW, tailH, tailRadius, bgColor);
+    const c = parseCssHex(bgColor) ?? { r: 254, g: 229, b: 0, a: 1 };
+    const alpha = Math.round(c.a * 255);
+    const tailTopY = offset + padY + 1 * scale;
+    const tailH = 10 * scale;
+    const tailExtend = 5 * scale;
+
+    for (let dy = 0; dy < tailH; dy += 1) {
+      const t = dy / Math.max(1, tailH - 1); // 0 at top tip -> 1 at lower join
+      // Tapered curve: extends farthest near top (t ~ 0.15) then curves cleanly back into body
+      const reach =
+        bubbles.tailStyle === 'sharp'
+          ? Math.round(tailExtend * (1 - t))
+          : Math.round(tailExtend * Math.pow(1 - t, 1.35));
+      if (reach <= 0) continue;
+      const py = tailTopY + dy;
+
+      if (side === 'send') {
+        // Connect smoothly from inside the rounded top-right arc out to right tip
+        const startX = offset + padX + bodyW - Math.round(radius * 0.45);
+        const endX = Math.min(offset + contentW - 1, offset + padX + bodyW + reach - 1);
+        for (let px = startX; px <= endX; px += 1) {
+          setPixel(rgba, width, height, px, py, c.r, c.g, c.b, alpha);
+        }
+      } else {
+        const startX = Math.max(offset, offset + padX - reach);
+        const endX = offset + padX + Math.round(radius * 0.45);
+        for (let px = startX; px <= endX; px += 1) {
+          setPixel(rgba, width, height, px, py, c.r, c.g, c.b, alpha);
+        }
+      }
+    }
   }
 
-  // Draw Android 9-patch 1px black border lines
+  // Draw Android 9-patch 1px black border lines strictly inside the flat middle band
   if (ninePatch) {
-    const stretchXStart = Math.max(2, Math.floor(width * 0.42));
-    const stretchXEnd = Math.min(width - 3, Math.ceil(width * 0.58));
-    const stretchYStart = Math.max(2, Math.floor(height * 0.42));
-    const stretchYEnd = Math.min(height - 3, Math.ceil(height * 0.58));
+    const stretchXStart = offset + (BUBBLE_CAP_X_1X - 3) * scale;
+    const stretchXEnd = offset + (BUBBLE_CAP_X_1X + 3) * scale;
+    const stretchYStart = offset + (BUBBLE_CAP_Y_1X - 2) * scale;
+    const stretchYEnd = offset + (BUBBLE_CAP_Y_1X + 2) * scale;
 
     // Top edge: stretchable X
     for (let x = stretchXStart; x <= stretchXEnd; x += 1) {
@@ -194,16 +224,25 @@ export function renderBubblePng(options: {
     }
 
     // Bottom edge: content padding X
-    const padLeft = Math.max(2, Math.min(Math.floor(width / 2) - 2, bubbles.insets.left * scale));
-    const padRight = Math.max(2, Math.min(Math.floor(width / 2) - 2, bubbles.insets.right * scale));
+    const padLeft = Math.max(
+      offset + padX + 4 * scale,
+      Math.min(Math.floor(width / 2) - 2, (bubbles.insets.left + 4) * scale),
+    );
+    const padRight = Math.max(
+      offset + padX + 4 * scale,
+      Math.min(Math.floor(width / 2) - 2, (bubbles.insets.right + 4) * scale),
+    );
     for (let x = padLeft; x <= width - 1 - padRight; x += 1) {
       setPixel(rgba, width, height, x, height - 1, 0, 0, 0, 255);
     }
 
     // Right edge: content padding Y
-    const padTop = Math.max(2, Math.min(Math.floor(height / 2) - 2, bubbles.insets.top * scale));
+    const padTop = Math.max(
+      offset + padY + 4 * scale,
+      Math.min(Math.floor(height / 2) - 2, bubbles.insets.top * scale),
+    );
     const padBottom = Math.max(
-      2,
+      offset + padY + 4 * scale,
       Math.min(Math.floor(height / 2) - 2, bubbles.insets.bottom * scale),
     );
     for (let y = padTop; y <= height - 1 - padBottom; y += 1) {

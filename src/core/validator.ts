@@ -264,21 +264,43 @@ export function validateThemeProject(theme: ThemeProject): ValidationReport {
   }
   if (!invalidHexFound) passedChecks += 1;
 
-  // 3. Bubble insets sanity
+  // 3. Bubble insets & geometry sanity
   const { top, left, bottom, right } = theme.bubbles.insets;
-  if (top < 2 || left < 4 || bottom < 2 || right < 4 || top > 20 || left > 24) {
+  if (top < 6 || left < 8 || bottom < 6 || right < 8 || top > 20 || left > 24) {
     issues.push({
       id: 'bubble-insets-range',
       severity: 'warning',
       category: 'assets',
       title: '말풍선 여백(Inset)이 권장 범위를 벗어났습니다',
-      detail: '1x 기준 상하 4~14px, 좌우 8~18px 범위를 벗어나면 짧은 메시지나 연속 말풍선이 잘릴 수 있습니다.',
+      detail: '1x 기준 상하 6~16px, 좌우 8~20px 범위를 벗어나면 텍스트가 말풍선 밖으로 넘치거나 잘릴 수 있습니다.',
       platform: 'both',
       focusScreen: 'chatroom',
       autoFix: { type: 'fix-insets' },
     });
   } else {
     passedChecks += 1;
+  }
+
+  // Bubble vs chatroom background separation (prevents invisible receive/send bubbles on dark themes)
+  for (const pair of [
+    { key: 'sendBubbleBg' as const, label: '내 말풍선 배경' },
+    { key: 'receiveBubbleBg' as const, label: '상대 말풍선 배경' },
+  ]) {
+    const sep = getContrastRatio(theme.colors[pair.key], theme.colors.chatBg);
+    if (sep !== null && sep < 1.25) {
+      issues.push({
+        id: `contrast-bubble-sep-${pair.key}`,
+        severity: 'warning',
+        category: 'contrast',
+        title: `${pair.label}이 대화방 배경과 거의 구분되지 않습니다 (${sep.toFixed(2)}:1)`,
+        detail: '대화방 배경과 말풍선 배경의 명암비가 1.25:1 미만이면 말풍선 윤곽이 흐려집니다.',
+        platform: 'both',
+        focusScreen: 'chatroom',
+        focusColorKey: pair.key,
+      });
+    } else if (sep !== null) {
+      passedChecks += 1;
+    }
   }
 
   // 4. Custom asset checks
@@ -654,6 +676,27 @@ export async function validateArchiveBytes(
       }
     }
 
+    const BG_IMAGE_SELECTORS = new Set([
+      'BackgroundStyle-ChatRoom',
+      'BackgroundStyle-Passcode',
+      'MainViewStyle-Primary',
+      'TabBarStyle-Main',
+    ]);
+    const BUBBLE_SELECTORS = new Set(['MessageCellStyle-Send', 'MessageCellStyle-Receive']);
+    const BUBBLE_IMAGE_PROPS = new Set([
+      '-ios-background-image',
+      '-ios-selected-background-image',
+      '-ios-group-background-image',
+      '-ios-group-selected-background-image',
+    ]);
+    const bubbleCapDeclarations: Array<{
+      selector: string;
+      property: string;
+      fileName: string;
+      caps: number[];
+      line: number;
+    }> = [];
+
     // Selector/HEX validation & color+image precedence info
     for (const block of parsedCss.blocks) {
       if (!IOS_KNOWN_SELECTORS.has(block.selector)) {
@@ -686,6 +729,85 @@ export async function validateArchiveBytes(
       }
 
       for (const decl of block.declarations) {
+        // Real-device iOS rule: bare `background-image:` is ignored by KakaoTalk iOS — must be `-ios-background-image:`
+        if (BG_IMAGE_SELECTORS.has(block.selector) && decl.property === 'background-image') {
+          issues.push({
+            id: `ios-bg-image-property-${block.selector}-${decl.line}`,
+            severity: 'error',
+            category: 'syntax',
+            title: `${block.selector}: background-image 대신 -ios-background-image를 사용해야 합니다`,
+            detail:
+              'iOS 카카오톡은 일반 CSS background-image 속성을 무시하므로 배경 이미지가 표시되지 않습니다.',
+            location: `${cssPath}:${decl.line}`,
+            platform: 'ios',
+          });
+        }
+
+        // Real-device iOS rule: bubble background-image MUST specify exact 2 cap coordinates (<capX>px <capY>px)
+        if (BUBBLE_SELECTORS.has(block.selector) && BUBBLE_IMAGE_PROPS.has(decl.property)) {
+          const imgMatch = /['"]([A-Za-z0-9_@.-]+\.png)['"]/.exec(decl.value);
+          const trailing = imgMatch
+            ? decl.value.slice(imgMatch.index + imgMatch[0].length).trim()
+            : '';
+          const pxNums = Array.from(trailing.matchAll(/(-?\d+(?:\.\d+)?)px/gi)).map((m) =>
+            Number(m[1]),
+          );
+          if (pxNums.length !== 2) {
+            issues.push({
+              id: `ios-bubble-cap-count-${block.selector}-${decl.property}-${decl.line}`,
+              severity: 'error',
+              category: 'syntax',
+              title: `${block.selector} ${decl.property}: 늘림 기준점(cap)은 2개 값(<X>px <Y>px)이어야 합니다`,
+              detail: `현재 ${pxNums.length}개 값이 지정되어 있습니다('${decl.value}'). 4개 CSS 인셋 등을 넣으면 iOS에서 말풍선이 타원형으로 찌그러집니다.`,
+              location: `${cssPath}:${decl.line}`,
+              platform: 'ios',
+            });
+          } else if (imgMatch) {
+            passedChecks += 1;
+            bubbleCapDeclarations.push({
+              selector: block.selector,
+              property: decl.property,
+              fileName: imgMatch[1],
+              caps: pxNums,
+              line: decl.line,
+            });
+          }
+        }
+
+        // Validate -ios-title-edgeinsets / -ios-group-title-edgeinsets
+        if (
+          BUBBLE_SELECTORS.has(block.selector) &&
+          (decl.property === '-ios-title-edgeinsets' ||
+            decl.property === '-ios-group-title-edgeinsets')
+        ) {
+          const pxNums = Array.from(decl.value.matchAll(/(-?\d+(?:\.\d+)?)px/gi)).map((m) =>
+            Number(m[1]),
+          );
+          if (pxNums.length !== 4) {
+            issues.push({
+              id: `ios-edgeinsets-count-${block.selector}-${decl.property}-${decl.line}`,
+              severity: 'error',
+              category: 'syntax',
+              title: `${decl.property}는 4개 px 값이어야 합니다`,
+              detail: `현재 값 '${decl.value}'에서 ${pxNums.length}개만 감지되었습니다.`,
+              location: `${cssPath}:${decl.line}`,
+              platform: 'ios',
+            });
+          } else if (pxNums.some((n) => n < 6)) {
+            issues.push({
+              id: `ios-edgeinsets-clip-${block.selector}-${decl.property}-${decl.line}`,
+              severity: 'warning',
+              category: 'assets',
+              title: `${block.selector} ${decl.property} 여백이 너무 작습니다`,
+              detail: `6px 미만 여백(${decl.value})은 한글 텍스트나 링크가 말풍선 테두리 밖으로 넘칠 수 있습니다.`,
+              location: `${cssPath}:${decl.line}`,
+              platform: 'ios',
+            });
+          } else {
+            passedChecks += 1;
+          }
+        }
+
         if (decl.property.endsWith('color') && decl.value.startsWith('#')) {
           if (!isValidCssHex(decl.value)) {
             issues.push({
@@ -832,6 +954,57 @@ export async function validateArchiveBytes(
         } else {
           passedChecks += 1;
         }
+      }
+    }
+
+    // Cross-check bubble cap-insets against actual decoded PNG 1x dimensions (prevents oval corner stretching)
+    for (const capDecl of bubbleCapDeclarations) {
+      const base = capDecl.fileName.replace(/(@2x|@3x)?\.png$/i, '');
+      const x3 = fileMap.get(`${base}@3x.png`);
+      const x2 = fileMap.get(`${base}@2x.png`);
+      const x1 = fileMap.get(`${base}.png`);
+      let w1x: number | undefined;
+      let h1x: number | undefined;
+      if (x3?.width && x3?.height) {
+        w1x = x3.width / 3;
+        h1x = x3.height / 3;
+      } else if (x2?.width && x2?.height) {
+        w1x = x2.width / 2;
+        h1x = x2.height / 2;
+      } else if (x1?.width && x1?.height) {
+        w1x = x1.width;
+        h1x = x1.height;
+      }
+      if (!w1x || !h1x) continue;
+
+      const [capX, capY] = capDecl.caps;
+      if (capX <= 0 || capY <= 0 || capX >= w1x - 1 || capY >= h1x - 1) {
+        issues.push({
+          id: `ios-bubble-cap-oob-${capDecl.fileName}-${capDecl.line}`,
+          severity: 'error',
+          category: 'assets',
+          title: `말풍선 늘림 기준점(cap)이 이미지 범위를 벗어났습니다: ${capDecl.fileName}`,
+          detail: `지정값(${capX}px, ${capY}px)이 1x 이미지 크기(${w1x.toFixed(1)}×${h1x.toFixed(1)}pt)를 초과합니다.`,
+          location: `${cssPath}:${capDecl.line}`,
+          platform: 'ios',
+        });
+      } else if (
+        capX < w1x * 0.35 ||
+        capX > w1x * 0.65 ||
+        capY < h1x * 0.35 ||
+        capY > h1x * 0.65
+      ) {
+        issues.push({
+          id: `ios-bubble-cap-corner-${capDecl.fileName}-${capDecl.line}`,
+          severity: 'error',
+          category: 'assets',
+          title: `말풍선 늘림 기준점(cap)이 모서리 곡률 영역을 침범합니다: ${capDecl.fileName}`,
+          detail: `지정값(${capX}px, ${capY}px)이 중앙 평탄 구간(권장 ${Math.round(w1x / 2)}px ${Math.round(h1x / 2)}px)에서 벗어나 말풍선이 타원형으로 찌그러집니다.`,
+          location: `${cssPath}:${capDecl.line}`,
+          platform: 'ios',
+        });
+      } else {
+        passedChecks += 1;
       }
     }
 

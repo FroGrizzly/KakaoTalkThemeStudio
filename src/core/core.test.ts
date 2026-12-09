@@ -468,4 +468,43 @@ describe('SPI-style theme registry validator & remote URL helpers', () => {
     );
     expect(isTrustedThemeUrl('http://evil.example.com/theme.ktheme')).toBe(false);
   });
+
+  it('flags 4-value bubble cap syntax, corner-slicing cap coords, and bare background-image as iOS errors', async () => {
+    const badZip = new JSZip();
+    badZip.file(
+      'KakaoTalkTheme.css',
+      `ManifestStyle {
+  -kakaotalk-theme-name: 'BrokenCap';
+  -kakaotalk-theme-version: '1.0.0';
+  -kakaotalk-theme-id: 'com.kakao.talk.theme.brokencap';
+}
+BackgroundStyle-ChatRoom {
+  background-color: #0F1526;
+  background-image: 'chatroomBgImage.png';
+}
+MessageCellStyle-Send {
+  -ios-background-image: 'chatroomBubbleSend01.png' 8px 12px 8px 12px;
+  -ios-group-background-image: 'chatroomBubbleSend02.png' 6px 8px;
+  -ios-title-edgeinsets: 2px 4px 2px 4px;
+}`,
+    );
+    const bubble3x = encodeRgbaToPng(new Uint8ClampedArray(156 * 114 * 4).fill(255), 156, 114);
+    const bubble2x = encodeRgbaToPng(new Uint8ClampedArray(104 * 76 * 4).fill(255), 104, 76);
+    const icon162 = encodeRgbaToPng(new Uint8ClampedArray(162 * 162 * 4).fill(255), 162, 162);
+    badZip.file('Images/commonIcoTheme.png', icon162);
+    badZip.file('Images/chatroomBgImage@3x.png', bubble3x);
+    badZip.file('Images/chatroomBgImage@2x.png', bubble2x);
+    badZip.file('Images/chatroomBubbleSend01@3x.png', bubble3x);
+    badZip.file('Images/chatroomBubbleSend01@2x.png', bubble2x);
+    badZip.file('Images/chatroomBubbleSend02@3x.png', bubble3x);
+    badZip.file('Images/chatroomBubbleSend02@2x.png', bubble2x);
+    const badReport = await validateArchiveBytes(
+      'broken-bubble.ktheme',
+      await badZip.generateAsync({ type: 'uint8array' }),
+    );
+    expect(badReport.issues.some((i) => i.id.startsWith('ios-bg-image-property-'))).toBe(true);
+    expect(badReport.issues.some((i) => i.id.startsWith('ios-bubble-cap-count-'))).toBe(true);
+    expect(badReport.issues.some((i) => i.id.startsWith('ios-bubble-cap-corner-'))).toBe(true);
+    expect(badReport.issues.some((i) => i.id.startsWith('ios-edgeinsets-clip-'))).toBe(true);
+  });
 });

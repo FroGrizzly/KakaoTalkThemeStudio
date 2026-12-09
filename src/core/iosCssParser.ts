@@ -1,3 +1,4 @@
+import { BUBBLE_CAP_X_1X, BUBBLE_CAP_Y_1X } from './assetRenderer';
 import { isValidCssHex, normalizeHex } from './colorUtils';
 import { cloneThemeProject, THEME_PRESETS } from './presets';
 import type { ThemeProject } from './types';
@@ -298,7 +299,23 @@ function escapeCssSingleQuote(text: string): string {
  */
 export function generateIosCss(theme: ThemeProject): string {
   const { meta, colors, bubbles, assets } = theme;
-  const insetText = `${bubbles.insets.top}px ${bubbles.insets.right}px ${bubbles.insets.bottom}px ${bubbles.insets.left}px`;
+  // iOS -ios-background-image uses 2 cap-inset coordinates: <leftCapWidth>px <topCapHeight>px (1x pt)
+  const capFor = (slot: 'sendBubble1' | 'sendBubble2' | 'receiveBubble1' | 'receiveBubble2') => {
+    const custom = assets[slot];
+    if (custom && custom.width > 0 && custom.height > 0) {
+      const w1x = Math.max(12, Math.round(custom.width / 3));
+      const h1x = Math.max(12, Math.round(custom.height / 3));
+      return `${Math.floor(w1x / 2)}px ${Math.floor(h1x / 2)}px`;
+    }
+    return `${BUBBLE_CAP_X_1X}px ${BUBBLE_CAP_Y_1X}px`;
+  };
+  // Include 5pt outer bubble image margin into title edgeinsets so text sits safely inside the bubble body
+  const padTop = Math.max(9, bubbles.insets.top + 1);
+  const padBottom = Math.max(9, bubbles.insets.bottom + 1);
+  const padHoriz = Math.max(15, Math.max(bubbles.insets.left, bubbles.insets.right) + 4);
+  const edgeInsetsText = `${padTop}px ${padHoriz}px ${padBottom}px ${padHoriz}px`;
+  const groupEdgeInsetsText = `${padTop}px ${Math.max(13, padHoriz - 1)}px ${padBottom}px ${Math.max(13, padHoriz - 1)}px`;
+
   const defaultProfileBlock = assets.defaultProfile
     ? `\nDefaultProfileStyle {\n    -ios-profile-images: 'profileImg01.png';\n}\n`
     : '';
@@ -309,10 +326,10 @@ export function generateIosCss(theme: ThemeProject): string {
     ? `\n    -ios-background-image: 'maintabBgImage.png';`
     : '';
   const chatBgImageDecl = assets.chatBgImage
-    ? `\n    background-image: 'chatroomBgImage.png';`
+    ? `\n    -ios-background-image: 'chatroomBgImage.png';`
     : '';
   const passcodeBgImageDecl = assets.passcodeBgImage
-    ? `\n    background-image: 'passcodeBgImage.png';`
+    ? `\n    -ios-background-image: 'passcodeBgImage.png';`
     : '';
 
   return `/*
@@ -379,12 +396,12 @@ BackgroundStyle-ChatRoom {
 }
 
 MessageCellStyle-Send {
-    -ios-background-image: 'chatroomBubbleSend01.png' ${insetText};
-    -ios-selected-background-image: 'chatroomBubbleSend01Selected.png' ${insetText};
-    -ios-group-background-image: 'chatroomBubbleSend02.png' ${insetText};
-    -ios-group-selected-background-image: 'chatroomBubbleSend02Selected.png' ${insetText};
-    -ios-title-edgeinsets: ${insetText};
-    -ios-group-title-edgeinsets: ${insetText};
+    -ios-background-image: 'chatroomBubbleSend01.png' ${capFor('sendBubble1')};
+    -ios-selected-background-image: 'chatroomBubbleSend01Selected.png' ${capFor('sendBubble1')};
+    -ios-group-background-image: 'chatroomBubbleSend02.png' ${capFor('sendBubble2')};
+    -ios-group-selected-background-image: 'chatroomBubbleSend02Selected.png' ${capFor('sendBubble2')};
+    -ios-title-edgeinsets: ${edgeInsetsText};
+    -ios-group-title-edgeinsets: ${groupEdgeInsetsText};
     -ios-text-color: ${normalizeHex(colors.sendBubbleText)};
     -ios-selected-text-color: ${normalizeHex(colors.sendBubbleText)};
     -ios-unread-text-color: ${normalizeHex(colors.unreadCountText)};
@@ -392,12 +409,12 @@ MessageCellStyle-Send {
 }
 
 MessageCellStyle-Receive {
-    -ios-background-image: 'chatroomBubbleReceive01.png' ${insetText};
-    -ios-selected-background-image: 'chatroomBubbleReceive01Selected.png' ${insetText};
-    -ios-group-background-image: 'chatroomBubbleReceive02.png' ${insetText};
-    -ios-group-selected-background-image: 'chatroomBubbleReceive02Selected.png' ${insetText};
-    -ios-title-edgeinsets: ${insetText};
-    -ios-group-title-edgeinsets: ${insetText};
+    -ios-background-image: 'chatroomBubbleReceive01.png' ${capFor('receiveBubble1')};
+    -ios-selected-background-image: 'chatroomBubbleReceive01Selected.png' ${capFor('receiveBubble1')};
+    -ios-group-background-image: 'chatroomBubbleReceive02.png' ${capFor('receiveBubble2')};
+    -ios-group-selected-background-image: 'chatroomBubbleReceive02Selected.png' ${capFor('receiveBubble2')};
+    -ios-title-edgeinsets: ${edgeInsetsText};
+    -ios-group-title-edgeinsets: ${groupEdgeInsetsText};
     -ios-text-color: ${normalizeHex(colors.receiveBubbleText)};
     -ios-selected-text-color: ${normalizeHex(colors.receiveBubbleText)};
     -ios-unread-text-color: ${normalizeHex(colors.unreadCountText)};
@@ -417,6 +434,10 @@ BackgroundStyle-Passcode {
     background-color: ${normalizeHex(colors.passcodeBg)};${passcodeBgImageDecl}
 }
 
+LabelStyle-PasscodeTitle {
+    -ios-text-color: ${normalizeHex(colors.passcodeTitleText)};
+}
+
 PasscodeStyle {
     background-color: ${normalizeHex(colors.passcodeBg)};
     -ios-title-text-color: ${normalizeHex(colors.passcodeTitleText)};
@@ -424,6 +445,7 @@ PasscodeStyle {
     -ios-bullet-selected-first-image: 'passcodeImgCode1Selected.png';
     -ios-keypad-background-color: ${normalizeHex(colors.passcodeKeypadBg)};
     -ios-keypad-text-color: ${normalizeHex(colors.passcodeKeypadText)};
+    -ios-keypad-text-normal-color: ${normalizeHex(colors.passcodeKeypadText)};
 }
 `;
 }

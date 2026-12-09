@@ -151,7 +151,7 @@ export const THEME_PRESETS: ThemePreset[] = [
         tabIconSelected: '#1F5137',
         tabBadgeBg: '#C2410C',
         tabBadgeText: '#FFFFFF',
-        chatBg: '#E6EFE6',
+        chatBg: '#D4E4D4',
         dateText: '#2A3F32',
         unreadCountText: '#1F5137',
         sendBubbleBg: '#2F6849',
