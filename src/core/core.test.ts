@@ -15,6 +15,7 @@ import {
   mergeFaceBoxes,
 } from './cropMath';
 import {
+  isPublicGalleryEntry,
   isTrustedThemeUrl,
   parseGithubRepoSpec,
   validateRegistryList,
@@ -506,5 +507,13 @@ MessageCellStyle-Send {
     expect(badReport.issues.some((i) => i.id.startsWith('ios-bubble-cap-count-'))).toBe(true);
     expect(badReport.issues.some((i) => i.id.startsWith('ios-bubble-cap-corner-'))).toBe(true);
     expect(badReport.issues.some((i) => i.id.startsWith('ios-edgeinsets-clip-'))).toBe(true);
+  });
+
+  it('hides private or explicitly hidden gallery entries from public listing', () => {
+    expect(isPublicGalleryEntry({ visibility: 'public', hidden: false })).toBe(true);
+    expect(isPublicGalleryEntry({})).toBe(true);
+    expect(isPublicGalleryEntry({ visibility: 'private' })).toBe(false);
+    expect(isPublicGalleryEntry({ visibility: 'public', hidden: true })).toBe(false);
+    expect(isPublicGalleryEntry(null)).toBe(false);
   });
 });

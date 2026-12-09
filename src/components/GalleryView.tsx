@@ -12,7 +12,12 @@ import {
   Search,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { isTrustedThemeUrl, type GalleryIndex, type GalleryThemeEntry } from '../core/galleryTypes';
+import {
+  isPublicGalleryEntry,
+  isTrustedThemeUrl,
+  type GalleryIndex,
+  type GalleryThemeEntry,
+} from '../core/galleryTypes';
 import { importKthemeFromBytes } from '../core/packagers';
 import {
   fetchGalleryIndex,
@@ -61,7 +66,7 @@ export function GalleryView() {
   }, [reloadIndex]);
 
   const filteredThemes = useMemo(() => {
-    const list = index?.themes ?? [];
+    const list = (index?.themes ?? []).filter((t) => isPublicGalleryEntry(t));
     const q = query.trim().toLowerCase();
     return list.filter((t) => {
       if (styleFilter !== 'all' && t.styleMode !== styleFilter) return false;

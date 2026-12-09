@@ -124,7 +124,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
   };
 
   return {
-    mode: 'studio',
+    mode: 'gallery',
     inspectorTab: 'colors',
     previewScreen: 'chatroom',
     previewPlatform: 'ios',

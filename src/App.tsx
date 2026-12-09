@@ -165,19 +165,6 @@ export function App() {
           >
             <button
               type="button"
-              aria-current={mode === 'studio' ? 'page' : undefined}
-              onClick={() => setMode('studio')}
-              className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
-                mode === 'studio'
-                  ? 'bg-white text-slate-950 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <Palette className="h-3.5 w-3.5" />
-              <span>스튜디오</span>
-            </button>
-            <button
-              type="button"
               aria-current={mode === 'gallery' ? 'page' : undefined}
               onClick={() => setMode('gallery')}
               className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
@@ -188,6 +175,19 @@ export function App() {
             >
               <LayoutGrid className="h-3.5 w-3.5" />
               <span>갤러리</span>
+            </button>
+            <button
+              type="button"
+              aria-current={mode === 'studio' ? 'page' : undefined}
+              onClick={() => setMode('studio')}
+              className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
+                mode === 'studio'
+                  ? 'bg-white text-slate-950 shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <Palette className="h-3.5 w-3.5" />
+              <span>스튜디오</span>
             </button>
             <button
               type="button"

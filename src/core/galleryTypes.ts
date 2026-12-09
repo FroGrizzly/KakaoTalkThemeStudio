@@ -1,5 +1,7 @@
 export interface ThemeRepoManifest {
   schemaVersion: number;
+  visibility?: 'public' | 'private';
+  hidden?: boolean;
   name?: string;
   summary?: string;
   tags?: string[];
@@ -21,6 +23,8 @@ export interface GalleryThemeEntry {
   repo: string; // "owner/repo"
   repoUrl: string; // "https://github.com/owner/repo"
   branch: string;
+  visibility?: 'public' | 'private';
+  hidden?: boolean;
   name: string;
   summary: string;
   author: string;
@@ -142,6 +146,15 @@ export function validateRegistryList(raw: unknown): RegistryValidationResult {
   });
 
   return { valid: errors.length === 0, errors, entries };
+}
+
+export function isPublicGalleryEntry(
+  entry: Pick<GalleryThemeEntry, 'visibility' | 'hidden'> | null | undefined,
+): boolean {
+  if (!entry) return false;
+  if (entry.hidden === true) return false;
+  if (entry.visibility && entry.visibility !== 'public') return false;
+  return true;
 }
 
 const TRUSTED_REMOTE_HOSTS = new Set([

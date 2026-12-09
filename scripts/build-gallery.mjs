@@ -100,13 +100,25 @@ try {
     const { owner, repo, fullName } = entry;
     console.log(`\n→ 처리 중: ${fullName}`);
 
-    // Fetch GitHub repo info (default branch, updated_at, description)
+    // Fetch GitHub repo info (default branch, updated_at, description, private flag)
     const repoMeta = await fetchJsonOrNull(`https://api.github.com/repos/${fullName}`, true);
+    if (repoMeta?.private === true) {
+      console.log(`  🔒 비공개(private) 저장소이므로 공개 갤러리에서 숨김 처리합니다: ${fullName}`);
+      continue;
+    }
     const branch = repoMeta?.default_branch || 'main';
     const rawBase = `https://raw.githubusercontent.com/${fullName}/${branch}`;
 
     // Read theme-manifest.json if provided
     const manifest = await fetchJsonOrNull(`${rawBase}/theme-manifest.json`, false);
+    if (manifest?.visibility === 'private' || manifest?.hidden === true) {
+      console.log(`  🔒 매니페스트 비공개/숨김 설정으로 공개 갤러리에서 제외합니다: ${fullName}`);
+      continue;
+    }
+    if (!repoMeta && !manifest) {
+      console.log(`  🔒 공개 접근 불가 저장소(비공개 추정)이므로 갤러리에서 숨김 처리합니다: ${fullName}`);
+      continue;
+    }
     const kthemePath = manifest?.kthemePath || (await discoverKthemePath(fullName, branch));
 
     if (!kthemePath) {
@@ -170,6 +182,7 @@ try {
       repo: fullName,
       repoUrl: `https://github.com/${fullName}`,
       branch,
+      visibility: 'public',
       name: manifest?.name || parsedProject.meta.name || repo,
       summary: manifest?.summary || repoMeta?.description || `${parsedProject.meta.name} 카카오톡 테마`,
       author: parsedProject.meta.author || owner,
