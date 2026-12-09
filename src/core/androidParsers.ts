@@ -11,6 +11,11 @@ function escapeXmlText(text: string): string {
     .replace(/'/g, "\\'");
 }
 
+/** Intent action KakaoTalk uses to discover installed theme APKs (official guide 26.9.0). */
+export const ANDROID_THEME_ACTION = 'com.kakao.talk.theme.action.MAIN';
+/** Action that earlier versions of this studio emitted; still accepted when validating older themes. */
+export const LEGACY_ANDROID_THEME_ACTION = 'com.kakao.talk.theme.intent.action.THEME_BUNDLE';
+
 export function generateAndroidColorsXml(theme: ThemeProject): string {
   const c = theme.colors;
   const entries: Array<[string, string]> = [
@@ -25,6 +30,9 @@ export function generateAndroidColorsXml(theme: ThemeProject): string {
     ['theme_description_pressed_color', c.secondaryText],
     ['theme_body_cell_border_color', c.divider],
     ['theme_body_cell_pressed_color', c.pressedCellBg],
+    // 26.9.0: main tab bar background moved from theme_maintab_cell_image to this color.
+    ['theme_navigationbar_background_color', c.tabBarBg],
+    // Short-form tab bar background (app switches to #111113 while short-form is selected).
     ['theme_maintab_cell_color', c.tabBarBg],
     ['theme_maintab_icon_normal_color', c.tabIconNormal],
     ['theme_maintab_icon_selected_color', c.tabIconSelected],
@@ -33,16 +41,22 @@ export function generateAndroidColorsXml(theme: ThemeProject): string {
     ['theme_chatroom_background_color', c.chatBg],
     ['theme_chatroom_date_color', c.dateText],
     ['theme_chatroom_unread_count_color', c.unreadCountText],
-    ['theme_chatroom_bubble_me_color', c.sendBubbleBg],
+    // Guide: bubble_me/you_color are bubble TEXT colors (bubble fill comes from the 9-patch images).
+    ['theme_chatroom_bubble_me_color', c.sendBubbleText],
     ['theme_chatroom_bubble_me_text_color', c.sendBubbleText],
-    ['theme_chatroom_bubble_you_color', c.receiveBubbleBg],
+    ['theme_chatroom_bubble_you_color', c.receiveBubbleText],
     ['theme_chatroom_bubble_you_text_color', c.receiveBubbleText],
-    ['theme_chatroom_input_bar_color', c.inputBarBg],
+    // Guide: input_bar_color is the input bar TEXT color; background has its own key.
+    ['theme_chatroom_input_bar_color', c.inputText],
+    ['theme_chatroom_input_bar_background_color', c.inputBarBg],
     ['theme_chatroom_input_field_color', c.inputFieldBg],
     ['theme_chatroom_input_text_color', c.inputText],
     ['theme_passcode_background_color', c.passcodeBg],
+    ['theme_passcode_color', c.passcodeTitleText],
     ['theme_passcode_title_color', c.passcodeTitleText],
-    ['theme_passcode_keypad_color', c.passcodeKeypadBg],
+    // Guide: passcode_keypad_color is the keypad NUMBER color; background has its own key.
+    ['theme_passcode_keypad_color', c.passcodeKeypadText],
+    ['theme_passcode_keypad_background_color', c.passcodeKeypadBg],
     ['theme_passcode_keypad_text_color', c.passcodeKeypadText],
   ];
 
@@ -71,14 +85,34 @@ export function generateAndroidStringsXml(theme: ThemeProject): string {
 }
 
 export function generateAndroidManifestXml(theme: ThemeProject): string {
+  // Follows the official Android user-theme guide (KakaoTalk 26.9.0).
+  // Without the theme_style meta-data the app treats the theme as Light.
+  const styleMeta =
+    theme.meta.styleMode === 'dark'
+      ? `
+        <meta-data
+            android:name="com.kakao.talk.theme_style"
+            android:value="dark" />
+`
+      : '';
   return `<?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="com.kakao.talk.v2.theme" />
+
+    <queries>
+        <package android:name="com.kakao.talk" />
+    </queries>
 
     <application
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:supportsRtl="true">
+${styleMeta}
+        <meta-data
+            android:name="android.max_aspect"
+            android:value="2.1" />
 
         <activity
             android:name=".MainActivity"
@@ -89,14 +123,9 @@ export function generateAndroidManifestXml(theme: ThemeProject): string {
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
             <intent-filter>
-                <action android:name="com.kakao.talk.theme.intent.action.THEME_BUNDLE" />
-                <category android:name="android.intent.category.DEFAULT" />
+                <action android:name="${ANDROID_THEME_ACTION}" />
             </intent-filter>
         </activity>
-
-        <meta-data
-            android:name="com.kakao.talk.theme.style"
-            android:value="${theme.meta.styleMode}" />
     </application>
 </manifest>
 `;
@@ -306,7 +335,8 @@ export function parseBinaryAxml(bytes: Uint8Array): ParsedBinaryManifest {
 
   const hasThemeAction = strings.some(
     (s) =>
-      s === 'com.kakao.talk.theme.intent.action.THEME_BUNDLE' ||
+      s === ANDROID_THEME_ACTION ||
+      s === LEGACY_ANDROID_THEME_ACTION ||
       s === 'kakaotalk' ||
       s.includes('kakao.talk.theme'),
   );

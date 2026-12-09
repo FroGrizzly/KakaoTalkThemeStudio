@@ -384,8 +384,8 @@ TabBarStyle-Main {
     -ios-friends-selected-icon-image: 'maintabIcoFriendsSelected.png';
     -ios-chats-normal-icon-image: 'maintabIcoChats.png';
     -ios-chats-selected-icon-image: 'maintabIcoChatsSelected.png';
-    -ios-openchats-normal-icon-image: 'maintabIcoOpenChats.png';
-    -ios-openchats-selected-icon-image: 'maintabIcoOpenChatsSelected.png';
+    -ios-openchats-normal-icon-image: 'maintabIcoNow.png';
+    -ios-openchats-selected-icon-image: 'maintabIcoNowSelected.png';
     -ios-shopping-normal-icon-image: 'maintabIcoShopping.png';
     -ios-shopping-selected-icon-image: 'maintabIcoShoppingSelected.png';
     -ios-more-normal-icon-image: 'maintabIcoMore.png';
@@ -456,14 +456,14 @@ LabelStyle-PasscodeTitle {
 PasscodeStyle {
     background-color: ${normalizeHex(colors.passcodeBg)};
     -ios-title-text-color: ${normalizeHex(colors.passcodeTitleText)};
-    -ios-bullet-first-image: 'passcodeImgCode1.png';
-    -ios-bullet-selected-first-image: 'passcodeImgCode1Selected.png';
-    -ios-bullet-second-image: 'passcodeImgCode2.png';
-    -ios-bullet-selected-second-image: 'passcodeImgCode2Selected.png';
-    -ios-bullet-third-image: 'passcodeImgCode3.png';
-    -ios-bullet-selected-third-image: 'passcodeImgCode3Selected.png';
-    -ios-bullet-fourth-image: 'passcodeImgCode4.png';
-    -ios-bullet-selected-fourth-image: 'passcodeImgCode4Selected.png';
+    -ios-bullet-first-image: 'passcodeImgCode01.png';
+    -ios-bullet-selected-first-image: 'passcodeImgCode01Selected.png';
+    -ios-bullet-second-image: 'passcodeImgCode02.png';
+    -ios-bullet-selected-second-image: 'passcodeImgCode02Selected.png';
+    -ios-bullet-third-image: 'passcodeImgCode03.png';
+    -ios-bullet-selected-third-image: 'passcodeImgCode03Selected.png';
+    -ios-bullet-fourth-image: 'passcodeImgCode04.png';
+    -ios-bullet-selected-fourth-image: 'passcodeImgCode04Selected.png';
     -ios-keypad-background-color: ${normalizeHex(colors.passcodeKeypadBg)};
     -ios-keypad-text-color: ${normalizeHex(colors.passcodeKeypadText)};
     -ios-keypad-text-normal-color: ${normalizeHex(colors.passcodeKeypadText)};${passcodeKeypadHighlightDecl}
@@ -570,11 +570,12 @@ export function extractThemeFromIosCss(cssText: string): ThemeProject {
   if (insetDecl) {
     const nums = insetDecl.value.match(/\d+/g)?.map(Number);
     if (nums && nums.length === 4) {
+      // Guide: edge insets are in top, left, bottom, right order (1x pt)
       project.bubbles.insets = {
         top: nums[0],
-        right: nums[1],
+        left: nums[1],
         bottom: nums[2],
-        left: nums[3],
+        right: nums[3],
       };
     }
   }

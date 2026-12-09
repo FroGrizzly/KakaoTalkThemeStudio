@@ -1,5 +1,6 @@
 import JSZip from 'jszip';
 import { describe, expect, it } from 'vitest';
+import { generateAndroidColorsXml, generateAndroidManifestXml } from './androidParsers';
 import {
   cssHexToAndroidHex,
   getContrastRatio,
@@ -417,9 +418,10 @@ describe('Multi-scale cropped assets & platform-specific packaging', () => {
     expect(
       androidZip.files['app/src/main/theme/drawable-xxhdpi/theme_profile_01_image.png'],
     ).toBeDefined();
+    // Android has no tab bar background image since the 26.9.0 guide (color only)
     expect(
       androidZip.files['app/src/main/theme/drawable-xxhdpi/theme_maintab_cell_image.png'],
-    ).toBeDefined();
+    ).toBeUndefined();
     expect(
       androidZip.files['app/src/main/theme/drawable-xxhdpi/theme_splash_image.png'],
     ).toBeDefined();
@@ -606,5 +608,134 @@ MessageCellStyle-Send {
     expect(
       computePreviewFitScale({ availW: 0, availH: 0, contentW: 294, contentH: 584 }),
     ).toBe(1);
+  });
+});
+
+describe('Official user-theme guide 26.9.0 compliance', () => {
+  const colorValue = (xml: string, name: string) =>
+    new RegExp(`<color name="${name}">([^<]+)</color>`).exec(xml)?.[1];
+
+  it('writes bubble, input bar and keypad TEXT colors into the guide keys (Android)', () => {
+    const theme = cloneThemeProject(THEME_PRESETS[0].project);
+    theme.colors.sendBubbleBg = '#112233';
+    theme.colors.sendBubbleText = '#AABBCC';
+    theme.colors.receiveBubbleBg = '#223344';
+    theme.colors.receiveBubbleText = '#BBCCDD';
+    theme.colors.inputBarBg = '#334455';
+    theme.colors.inputText = '#CCDDEE';
+    theme.colors.passcodeKeypadBg = '#445566';
+    theme.colors.passcodeKeypadText = '#DDEEFF';
+    theme.colors.tabBarBg = '#556677';
+    const xml = generateAndroidColorsXml(theme);
+    expect(colorValue(xml, 'theme_chatroom_bubble_me_color')).toBe('#AABBCC');
+    expect(colorValue(xml, 'theme_chatroom_bubble_you_color')).toBe('#BBCCDD');
+    expect(colorValue(xml, 'theme_chatroom_input_bar_color')).toBe('#CCDDEE');
+    expect(colorValue(xml, 'theme_chatroom_input_bar_background_color')).toBe('#334455');
+    expect(colorValue(xml, 'theme_passcode_keypad_color')).toBe('#DDEEFF');
+    expect(colorValue(xml, 'theme_passcode_keypad_background_color')).toBe('#445566');
+    expect(colorValue(xml, 'theme_navigationbar_background_color')).toBe('#556677');
+  });
+
+  it('emits the guide manifest: theme action, permission, queries and dark-only theme_style', () => {
+    const light = cloneThemeProject(THEME_PRESETS[0].project);
+    light.meta.styleMode = 'light';
+    const lightXml = generateAndroidManifestXml(light);
+    expect(lightXml).toContain('<action android:name="com.kakao.talk.theme.action.MAIN" />');
+    expect(lightXml).not.toContain('THEME_BUNDLE');
+    expect(lightXml).toContain('<uses-permission android:name="com.kakao.talk.v2.theme" />');
+    expect(lightXml).toContain('<package android:name="com.kakao.talk" />');
+    expect(lightXml).toContain('android:name="android.max_aspect"');
+    expect(lightXml).not.toContain('theme_style');
+
+    const dark = cloneThemeProject(light);
+    dark.meta.styleMode = 'dark';
+    const darkXml = generateAndroidManifestXml(dark);
+    expect(darkXml).toMatch(/android:name="com\.kakao\.talk\.theme_style"\s+android:value="dark"/);
+    expect(darkXml).not.toContain('com.kakao.talk.theme.style');
+  });
+
+  it('warns when an Android project still uses the legacy THEME_BUNDLE action', async () => {
+    const theme = THEME_PRESETS[2].project;
+    const bytes = await buildAndroidProjectUint8Array(theme);
+    const zip = await JSZip.loadAsync(bytes);
+    const manifestPath = 'app/src/main/AndroidManifest.xml';
+    const manifest = await zip.files[manifestPath].async('string');
+    zip.file(
+      manifestPath,
+      manifest.replace('com.kakao.talk.theme.action.MAIN', 'com.kakao.talk.theme.intent.action.THEME_BUNDLE'),
+    );
+    const legacyBytes = await zip.generateAsync({ type: 'uint8array' });
+    const report = await validateArchiveBytes('legacy-android.zip', legacyBytes);
+    expect(report.detectedMeta?.hasThemeIntentFilter).toBe(true);
+    expect(report.issues.map((i) => i.id)).toContain('android-theme-action-legacy');
+  });
+
+  it('uses guide file names for the 지금 tab and passcode bullets', async () => {
+    const theme = cloneThemeProject(THEME_PRESETS[0].project);
+    const css = generateIosCss(theme);
+    expect(css).toContain("-ios-openchats-normal-icon-image: 'maintabIcoNow.png';");
+    expect(css).toContain("-ios-bullet-first-image: 'passcodeImgCode01.png';");
+    expect(css).toContain("-ios-bullet-selected-fourth-image: 'passcodeImgCode04Selected.png';");
+
+    const iosZip = await JSZip.loadAsync(await buildKthemeUint8Array(theme));
+    expect(iosZip.files['Images/maintabIcoNow@3x.png']).toBeDefined();
+    expect(iosZip.files['Images/passcodeImgCode01@3x.png']).toBeDefined();
+    expect(iosZip.files['Images/passcodeImgCode1@3x.png']).toBeUndefined();
+
+    const androidZip = await JSZip.loadAsync(await buildAndroidProjectUint8Array(theme));
+    expect(
+      androidZip.files['app/src/main/theme/drawable-xxhdpi/theme_maintab_ico_now_image.png'],
+    ).toBeDefined();
+    expect(
+      androidZip.files['app/src/main/theme/drawable-xxhdpi/theme_maintab_ico_openchats_image.png'],
+    ).toBeUndefined();
+  });
+
+  it('still imports .ktheme files that use the earlier bullet and 3rd-tab file names', async () => {
+    const theme = cloneThemeProject(THEME_PRESETS[0].project);
+    const makePngUrl = (w: number, h: number, fill: number) =>
+      bytesToDataUrl(encodeRgbaToPng(new Uint8ClampedArray(w * h * 4).fill(fill), w, h));
+    theme.assets.passcodeBullet2 = {
+      slot: 'passcodeBullet2',
+      fileName: 'bullet@3x.png',
+      dataUrl: makePngUrl(18, 18, 200),
+      width: 18,
+      height: 18,
+      byteSize: 512,
+      dataUrl2x: makePngUrl(12, 12, 200),
+      width2x: 12,
+      height2x: 12,
+    };
+    theme.assets.tabOpenChats = {
+      slot: 'tabOpenChats',
+      fileName: 'now@3x.png',
+      dataUrl: makePngUrl(21, 21, 120),
+      width: 21,
+      height: 21,
+      byteSize: 512,
+      dataUrl2x: makePngUrl(14, 14, 120),
+      width2x: 14,
+      height2x: 14,
+    };
+    const zip = await JSZip.loadAsync(await buildKthemeUint8Array(theme));
+    const legacy = new JSZip();
+    for (const [path, entry] of Object.entries(zip.files)) {
+      if (entry.dir) continue;
+      const renamed = path
+        .replace(/passcodeImgCode0([1-4])/, 'passcodeImgCode$1')
+        .replace('maintabIcoNow', 'maintabIcoOpenChats');
+      legacy.file(renamed, await entry.async('uint8array'));
+    }
+    const restored = await importKthemeFromBytes(await legacy.generateAsync({ type: 'uint8array' }));
+    expect(restored.assets.passcodeBullet2?.width).toBe(18);
+    expect(restored.assets.tabOpenChats?.width).toBe(21);
+  });
+
+  it('reads -ios-title-edgeinsets in top, left, bottom, right order', () => {
+    const css = `MessageCellStyle-Send {
+    -ios-title-edgeinsets: 10px 16px 7px 12px;
+}`;
+    const project = extractThemeFromIosCss(css);
+    expect(project.bubbles.insets).toEqual({ top: 10, left: 16, bottom: 7, right: 12 });
   });
 });

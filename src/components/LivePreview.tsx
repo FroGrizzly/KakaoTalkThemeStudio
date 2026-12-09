@@ -1,26 +1,28 @@
 import {
+  ArrowUp,
   Bell,
+  Check,
   ChevronLeft,
   Eye,
   EyeOff,
+  Gift,
   Grid,
-  Hash,
   Lock,
   Maximize2,
   MessageCircle,
   MoreHorizontal,
   Plus,
   Search,
-  Send,
   Settings,
   ShoppingBag,
   Smile,
   User,
+  UserPlus,
   Users,
   X,
 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
-import { getContrastRatio } from '../core/colorUtils';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { getContrastRatio, getRelativeLuminance, parseCssHex } from '../core/colorUtils';
 import { computePreviewFitScale } from '../core/previewFit';
 import type { PlatformTarget, PreviewScreen, ThemeProject } from '../core/types';
 import { useStudioStore } from '../store/useStudioStore';
@@ -95,12 +97,85 @@ function PhoneMockup({
   const recvBg = pressed ? colors.receiveBubblePressedBg : colors.receiveBubbleBg;
   const bubbleRadius = `${bubbles.cornerRadius}px`;
   const bubblePad = `${bubbles.insets.top}px ${bubbles.insets.right}px ${bubbles.insets.bottom}px ${bubbles.insets.left}px`;
+  const [typed, setTyped] = useState(false);
+
+  // Friends & chats tabs: the main background (color + image) runs behind the status bar and header.
+  // Guide: "헤더 배경: 상단/센터 기준 크롭" (iOS), "이미지 상단기준 크롭" (Android).
+  const isMainScreen = screen === 'friends' || screen === 'chats';
+  const mainBackground: CSSProperties = {
+    backgroundColor: colors.mainBg,
+    backgroundImage: assets.mainBgImage ? `url(${assets.mainBgImage.dataUrl})` : undefined,
+    backgroundSize: 'cover',
+    backgroundPosition: 'top center',
+  };
+
+  const isLightColor = (hex: string) => {
+    const c = parseCssHex(hex);
+    return c ? getRelativeLuminance(c) > 0.4 : true;
+  };
+  const tint = (hex: string, percent: number) =>
+    `color-mix(in srgb, ${hex} ${percent}%, transparent)`;
+
+  // Chips (친구/소식, 전체/안읽음…). The guide's chip keys are not editable in the studio yet, so the
+  // preview follows the guide's fallbacks: selected chip text = main background color.
+  const renderChips = (labels: string[], activeIndex: number) => (
+    <div className="flex shrink-0 items-center gap-1.5 px-4 pt-1 pb-2">
+      {labels.map((label, idx) => {
+        const active = idx === activeIndex;
+        return (
+          <span
+            key={label}
+            className="rounded-full px-3 py-1 text-[11px] font-semibold"
+            style={{
+              backgroundColor: active ? colors.primaryText : tint(colors.primaryText, 8),
+              color: active ? colors.mainBg : colors.primaryText,
+            }}
+          >
+            {label}
+          </span>
+        );
+      })}
+    </div>
+  );
+
+  // Guide 26.5.0 input bar: menu/emoticon buttons default to Gray070A (#000 6% on light, #FFF 10% on dark).
+  const inputButtonBg = isLightColor(colors.inputBarBg)
+    ? 'rgba(0, 0, 0, 0.06)'
+    : 'rgba(255, 255, 255, 0.10)';
+
+  const renderAvatar = (initial: string, sizeClass: string, radiusClass: string, alt: string) =>
+    assets.defaultProfile ? (
+      <img
+        src={assets.defaultProfile.dataUrl}
+        alt={alt}
+        className={`${sizeClass} ${radiusClass} shrink-0 object-cover`}
+      />
+    ) : (
+      <div
+        className={`flex ${sizeClass} ${radiusClass} shrink-0 items-center justify-center text-xs font-semibold`}
+        style={{ backgroundColor: tint(colors.primaryText, 10), color: colors.primaryText }}
+      >
+        {initial}
+      </div>
+    );
+
+  const renderSectionTitle = (title: string, extra?: ReactNode) => (
+    <div
+      className="flex items-center justify-between px-4 pt-3 pb-1.5"
+      style={{ borderTop: `1px solid ${colors.divider}` }}
+    >
+      <span className="text-[11px] font-medium" style={{ color: colors.sectionTitle }}>
+        {title}
+      </span>
+      {extra}
+    </div>
+  );
 
   const renderTabBar = (activeIndex: number) => {
     const items = [
       { icon: User, label: '친구', slot: 'tabFriends' as const },
       { icon: MessageCircle, label: '채팅', badge: '3', slot: 'tabChats' as const },
-      { icon: Users, label: '오픈채팅', slot: 'tabOpenChats' as const },
+      { icon: Users, label: '지금', slot: 'tabOpenChats' as const },
       { icon: ShoppingBag, label: '쇼핑', slot: 'tabShopping' as const },
       { icon: MoreHorizontal, label: '더보기', slot: 'tabMore' as const },
     ];
@@ -109,7 +184,8 @@ function PhoneMockup({
         className="relative flex h-13 shrink-0 items-center justify-around border-t bg-cover bg-center px-1"
         style={{
           backgroundColor: colors.tabBarBg,
-          backgroundImage: assets.tabBarBgImage
+          // Android dropped the tab bar background image in 26.9.0 (color only)
+          backgroundImage: os === 'ios' && assets.tabBarBgImage
             ? `url(${assets.tabBarBgImage.dataUrl})`
             : undefined,
           borderColor: colors.divider,
@@ -182,13 +258,15 @@ function PhoneMockup({
         className={`relative flex flex-col overflow-hidden border-[6px] border-slate-900 bg-slate-900 shadow-xl ${
           fixedFullSize ? 'h-[584px] w-[294px]' : 'h-[548px] w-[276px] sm:h-[584px] sm:w-[294px]'
         } ${os === 'ios' ? 'rounded-[38px]' : 'rounded-[28px]'}`}
+        style={isMainScreen ? mainBackground : undefined}
       >
         {/* Status Bar */}
         <div
           className="flex h-8 shrink-0 items-center justify-between px-5 text-[11px] font-semibold"
           style={{
-            backgroundColor:
-              screen === 'chatroom'
+            backgroundColor: isMainScreen
+              ? 'transparent'
+              : screen === 'chatroom'
                 ? colors.chatBg
                 : screen === 'passcode'
                   ? colors.passcodeBg
@@ -212,118 +290,108 @@ function PhoneMockup({
 
         {/* Screen Body */}
         {screen === 'friends' && (
-          <div
-            className="flex min-h-0 flex-1 flex-col bg-cover bg-center"
-            style={{
-              backgroundColor: colors.mainBg,
-              backgroundImage: assets.mainBgImage ? `url(${assets.mainBgImage.dataUrl})` : undefined,
-            }}
-          >
-            <div
-              className="relative flex h-11 shrink-0 items-center justify-between px-4"
-              style={{ backgroundColor: assets.mainBgImage ? 'transparent' : colors.headerBg }}
-            >
-              <span className="text-base font-bold" style={{ color: colors.headerText }}>
-                친구
-              </span>
+          <div className="flex min-h-0 flex-1 flex-col">
+            {/* Friends tab navigation: my profile on the left, actions on the right */}
+            <div className="relative flex h-11 shrink-0 items-center justify-between px-4">
+              <div className="flex min-w-0 items-center gap-2">
+                {renderAvatar('나', 'h-7 w-7', 'rounded-[11px]', '내 프로필')}
+                <span className="truncate text-[15px] font-bold" style={{ color: colors.headerText }}>
+                  {meta.author || '내 프로필'}
+                </span>
+              </div>
               <div className="flex items-center gap-3" style={{ color: colors.headerIcon }}>
                 <Search className="h-4 w-4" />
+                <UserPlus className="h-4 w-4" />
                 <Settings className="h-4 w-4" />
               </div>
               {showContrast && (
-                <div className="pointer-events-none absolute top-1 right-16">
-                  <ContrastPill fg={colors.headerText} bg={colors.headerBg} label="헤더" />
+                <div className="pointer-events-none absolute top-1 right-24">
+                  <ContrastPill fg={colors.headerText} bg={colors.mainBg} label="헤더" />
                 </div>
               )}
             </div>
 
-            <div className="flex-1 overflow-y-auto">
-              {/* My profile */}
-              <div
-                className="flex items-center gap-3 px-4 py-3"
-                style={{
-                  backgroundColor: pressed ? colors.pressedCellBg : 'transparent',
-                  borderBottom: `1px solid ${colors.divider}`,
-                }}
-              >
-                {assets.defaultProfile ? (
-                  <img
-                    src={assets.defaultProfile.dataUrl}
-                    alt="내 기본 프로필"
-                    className="h-11 w-11 shrink-0 rounded-2xl object-cover"
-                  />
-                ) : (
-                  <div
-                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-sm font-bold"
-                    style={{ backgroundColor: colors.sendBubbleBg, color: colors.sendBubbleText }}
-                  >
-                    나
+            {renderChips(['친구', '소식'], 0)}
+
+            <div className="min-h-0 flex-1 overflow-y-auto">
+              {/* Updated profiles rail */}
+              {renderSectionTitle(
+                '업데이트한 프로필',
+                showContrast ? (
+                  <ContrastPill fg={colors.primaryText} bg={colors.mainBg} label="본문" />
+                ) : undefined,
+              )}
+              <div className="flex gap-3 overflow-hidden px-4 pb-3">
+                {['민지', '도윤', '서연', '현우'].map((name) => (
+                  <div key={name} className="flex w-12 shrink-0 flex-col items-center gap-1">
+                    <div
+                      className="rounded-[16px] p-0.5"
+                      style={{ boxShadow: `0 0 0 1.5px ${colors.tabIconSelected}` }}
+                    >
+                      {renderAvatar(name[0], 'h-10 w-10', 'rounded-[14px]', `${name} 프로필`)}
+                    </div>
+                    <span className="w-full truncate text-center text-[10px]" style={{ color: colors.primaryText }}>
+                      {name}
+                    </span>
                   </div>
-                )}
+                ))}
+              </div>
+
+              {renderSectionTitle('생일인 친구')}
+              <div className="flex items-center gap-3 px-4 py-2">
+                <div
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[14px]"
+                  style={{ backgroundColor: tint(colors.primaryText, 10), color: colors.primaryText }}
+                >
+                  <Gift className="h-4 w-4" />
+                </div>
                 <div className="min-w-0 flex-1">
-                  <div className="truncate text-sm font-bold" style={{ color: colors.primaryText }}>
-                    {meta.author || '내 프로필'}
+                  <div className="truncate text-[13px] font-semibold" style={{ color: colors.primaryText }}>
+                    오늘 생일인 친구 1명
                   </div>
-                  <div className="truncate text-xs" style={{ color: colors.secondaryText }}>
-                    {meta.name} 테마 작업 중
+                  <div className="truncate text-[11px]" style={{ color: colors.secondaryText }}>
+                    축하 메시지를 보내 보세요
                   </div>
                 </div>
               </div>
 
-              {/* Section title */}
-              <div className="flex items-center justify-between px-4 pt-3 pb-1.5">
-                <span className="text-[11px] font-medium" style={{ color: colors.sectionTitle }}>
-                  즐겨찾기 3
-                </span>
-                {showContrast && (
-                  <ContrastPill fg={colors.primaryText} bg={colors.mainBg} label="본문" />
-                )}
-              </div>
-
               {[
-                { name: '민지', status: '주말에 카페 갈 사람 ☕', initial: '민' },
-                { name: '도윤', status: '새 iOS 테마 적용해봤다', initial: '도' },
-                { name: '서연', status: '점심 메뉴 추천 받아요', initial: '서' },
-                { name: '현우', status: '회의 10분 전', initial: '현' },
-              ].map((friend, i) => (
-                <div
-                  key={friend.name}
-                  className="flex items-center gap-3 px-4 py-2.5"
-                  style={{
-                    backgroundColor: pressed && i === 0 ? colors.pressedCellBg : 'transparent',
-                  }}
-                >
-                  {assets.defaultProfile ? (
-                    <img
-                      src={assets.defaultProfile.dataUrl}
-                      alt={`${friend.name} 기본 프로필`}
-                      className="h-9 w-9 shrink-0 rounded-[14px] object-cover"
-                    />
-                  ) : (
+                { title: '즐겨찾기 2', friends: [
+                  { name: '민지', status: '주말에 카페 갈 사람 ☕' },
+                  { name: '도윤', status: '새 테마 적용해봤다' },
+                ] },
+                { title: '친구 24', friends: [
+                  { name: '서연', status: '점심 메뉴 추천 받아요' },
+                  { name: '현우', status: '회의 10분 전' },
+                  { name: '지아', status: '' },
+                ] },
+              ].map((section) => (
+                <div key={section.title}>
+                  {renderSectionTitle(section.title)}
+                  {section.friends.map((friend, i) => (
                     <div
-                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[14px] text-xs font-semibold"
+                      key={friend.name}
+                      className="flex items-center gap-3 px-4 py-2"
                       style={{
-                        backgroundColor: colors.inputFieldBg,
-                        color: colors.primaryText,
+                        backgroundColor:
+                          pressed && i === 0 && section.title.startsWith('즐겨찾기')
+                            ? colors.pressedCellBg
+                            : 'transparent',
                       }}
                     >
-                      {friend.initial}
+                      {renderAvatar(friend.name[0], 'h-9 w-9', 'rounded-[14px]', `${friend.name} 기본 프로필`)}
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate text-[13px] font-semibold" style={{ color: colors.primaryText }}>
+                          {friend.name}
+                        </div>
+                        {friend.status && (
+                          <div className="truncate text-[11px]" style={{ color: colors.secondaryText }}>
+                            {friend.status}
+                          </div>
+                        )}
+                      </div>
                     </div>
-                  )}
-                  <div className="min-w-0 flex-1">
-                    <div
-                      className="truncate text-[13px] font-semibold"
-                      style={{ color: colors.primaryText }}
-                    >
-                      {friend.name}
-                    </div>
-                    <div
-                      className="truncate text-[11px]"
-                      style={{ color: colors.secondaryText }}
-                    >
-                      {friend.status}
-                    </div>
-                  </div>
+                  ))}
                 </div>
               ))}
             </div>
@@ -332,27 +400,21 @@ function PhoneMockup({
         )}
 
         {screen === 'chats' && (
-          <div
-            className="flex min-h-0 flex-1 flex-col bg-cover bg-center"
-            style={{
-              backgroundColor: colors.mainBg,
-              backgroundImage: assets.mainBgImage ? `url(${assets.mainBgImage.dataUrl})` : undefined,
-            }}
-          >
-            <div
-              className="flex h-11 shrink-0 items-center justify-between px-4"
-              style={{ backgroundColor: assets.mainBgImage ? 'transparent' : colors.headerBg }}
-            >
+          <div className="flex min-h-0 flex-1 flex-col">
+            <div className="flex h-11 shrink-0 items-center justify-between px-4">
               <span className="text-base font-bold" style={{ color: colors.headerText }}>
                 채팅
               </span>
               <div className="flex items-center gap-3" style={{ color: colors.headerIcon }}>
                 <Search className="h-4 w-4" />
                 <MessageCircle className="h-4 w-4" />
+                <Settings className="h-4 w-4" />
               </div>
             </div>
 
-            <div className="flex-1 overflow-y-auto">
+            {renderChips(['전체', '안읽음', '친구', '소식'], 0)}
+
+            <div className="min-h-0 flex-1 overflow-y-auto">
               {[
                 {
                   name: '디자인 팀 방',
@@ -390,7 +452,7 @@ function PhoneMockup({
                   <div
                     className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl text-xs font-bold"
                     style={{
-                      backgroundColor: i === 0 ? colors.sendBubbleBg : colors.inputFieldBg,
+                      backgroundColor: i === 0 ? colors.sendBubbleBg : tint(colors.primaryText, 10),
                       color: i === 0 ? colors.sendBubbleText : colors.primaryText,
                     }}
                   >
@@ -610,35 +672,47 @@ function PhoneMockup({
               </div>
             </div>
 
-            {/* Input bar */}
-            <div
-              className="flex shrink-0 items-center gap-2 px-2.5 py-2"
+            {/* Input bar (guide 26.5.0): no input field. Click it to switch before/after typing. */}
+            <button
+              type="button"
+              onClick={() => setTyped((t) => !t)}
+              className="flex shrink-0 cursor-pointer items-center gap-2 px-2.5 py-2 text-left"
               style={{ backgroundColor: colors.inputBarBg }}
+              title="클릭해 메시지 입력 전/후 상태를 바꿔 보세요"
             >
-              <Plus className="h-5 w-5 shrink-0" style={{ color: colors.inputAccent }} />
-              <div
-                className="flex flex-1 items-center justify-between rounded-full px-3 py-1.5 text-xs"
-                style={{
-                  backgroundColor: colors.inputFieldBg,
-                  color: colors.inputText,
-                }}
-              >
-                <span className="truncate opacity-80">메시지 입력</span>
-                <div className="flex items-center gap-1.5" style={{ color: colors.inputAccent }}>
-                  <Smile className="h-4 w-4" />
-                  <Hash className="h-3.5 w-3.5" />
-                </div>
-              </div>
-              <div
+              <span
                 className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full"
-                style={{
-                  backgroundColor: colors.sendBubbleBg,
-                  color: colors.sendBubbleText,
-                }}
+                style={{ backgroundColor: inputButtonBg, color: colors.inputAccent }}
               >
-                <Send className="h-3.5 w-3.5" />
+                <Plus className="h-4 w-4" />
+              </span>
+              <span
+                className="min-w-0 flex-1 truncate text-xs"
+                style={{ color: colors.inputText, opacity: typed ? 1 : 0.55 }}
+              >
+                {typed ? '카카오톡 테마' : '메시지 입력'}
+              </span>
+              {typed ? (
+                <span
+                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full"
+                  style={{ backgroundColor: colors.sendBubbleBg, color: colors.sendBubbleText }}
+                >
+                  <ArrowUp className="h-4 w-4" strokeWidth={2.6} />
+                </span>
+              ) : (
+                <span
+                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full"
+                  style={{ backgroundColor: inputButtonBg, color: colors.inputAccent }}
+                >
+                  <Smile className="h-4 w-4" />
+                </span>
+              )}
+            </button>
+            {showContrast && (
+              <div className="pointer-events-none absolute right-2 bottom-12">
+                <ContrastPill fg={colors.inputText} bg={colors.inputBarBg} label="입력 글자" />
               </div>
-            </div>
+            )}
           </div>
         )}
 
@@ -664,9 +738,9 @@ function PhoneMockup({
           const bgUrl = assets.passcodeBgImage
             ? `url(${assets.passcodeBgImage.dataUrl})`
             : undefined;
-          // Real iOS KakaoTalk renders BackgroundStyle-Passcode image ONLY inside the upper panel
-          // above the numeric keypad (~58% height, centered AspectFill). Android uses full-screen bg.
-          const iosUpperOnly = os === 'ios';
+          // Both guides (26.9.0): the passcode background image fills only the upper panel above the
+          // keypad, center-cropped. Android also paints the status bar with the passcode background color.
+          const iosUpperOnly = true;
 
           return (
             <div
@@ -782,82 +856,108 @@ function PhoneMockup({
           );
         })()}
 
-        {screen === 'themes' && (
-          <div className="flex min-h-0 flex-1 flex-col" style={{ backgroundColor: colors.mainBg }}>
-            <div
-              className="flex h-11 shrink-0 items-center gap-2 border-b px-3"
-              style={{ backgroundColor: colors.headerBg, borderColor: colors.divider }}
+        {screen === 'themes' && (() => {
+          const modeOptions = [
+            { id: 'system', label: '시스템 설정 모드', desc: '기기 설정에 따라 라이트/다크 자동 전환' },
+            { id: 'light', label: '라이트 모드', desc: '' },
+            { id: 'dark', label: '다크 모드', desc: '' },
+          ];
+          const radio = (on: boolean) => (
+            <span
+              className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full border"
+              style={{
+                borderColor: on ? colors.tabIconSelected : colors.divider,
+                backgroundColor: on ? colors.tabIconSelected : 'transparent',
+              }}
             >
-              <ChevronLeft className="h-4 w-4" style={{ color: colors.headerIcon }} />
-              <span className="text-sm font-bold" style={{ color: colors.headerText }}>
-                테마 설정
-              </span>
+              {on && <Check className="h-2.5 w-2.5" style={{ color: colors.mainBg }} strokeWidth={3} />}
+            </span>
+          );
+          const sectionLabel = (text: string) => (
+            <div className="px-4 pt-3 pb-1 text-[11px] font-medium" style={{ color: colors.sectionTitle }}>
+              {text}
             </div>
-            <div className="space-y-3 p-4">
-              <div className="text-[11px] font-medium" style={{ color: colors.sectionTitle }}>
-                사용자 테마
-              </div>
+          );
+          return (
+            <div className="flex min-h-0 flex-1 flex-col" style={{ backgroundColor: colors.mainBg }}>
               <div
-                className="flex items-center gap-3 rounded-xl border p-3"
-                style={{
-                  borderColor: colors.divider,
-                  backgroundColor: pressed ? colors.pressedCellBg : 'transparent',
-                }}
+                className="flex h-11 shrink-0 items-center gap-2 border-b px-3"
+                style={{ backgroundColor: colors.headerBg, borderColor: colors.divider }}
               >
-                {assets.themeIcon ? (
-                  <img
-                    src={assets.themeIcon.dataUrl}
-                    alt="테마 아이콘"
-                    className="h-12 w-12 shrink-0 rounded-xl object-cover"
-                  />
-                ) : (
-                  <div
-                    className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl"
-                    style={{ backgroundColor: colors.chatBg }}
-                  >
-                    <div
-                      className="flex h-7 w-9 items-center justify-center rounded-lg text-[10px] font-bold"
-                      style={{
-                        backgroundColor: colors.sendBubbleBg,
-                        color: colors.sendBubbleText,
-                      }}
-                    >
-                      •••
-                    </div>
-                  </div>
-                )}
-                <div className="min-w-0 flex-1">
-                  <div className="truncate text-sm font-bold" style={{ color: colors.primaryText }}>
-                    {meta.name || '이름 없는 테마'}
-                  </div>
-                  <div className="truncate text-[11px]" style={{ color: colors.secondaryText }}>
-                    v{meta.version} · {meta.author}
-                  </div>
-                </div>
-                <span
-                  className="shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold"
-                  style={{
-                    backgroundColor: colors.sendBubbleBg,
-                    color: colors.sendBubbleText,
-                  }}
-                >
-                  적용 중
+                <ChevronLeft className="h-4 w-4" style={{ color: colors.headerIcon }} />
+                <span className="text-sm font-bold" style={{ color: colors.headerText }}>
+                  테마
                 </span>
               </div>
+              <div className="min-h-0 flex-1 overflow-y-auto pb-3">
+                {sectionLabel('기본')}
+                {modeOptions.map((opt) => (
+                  <div key={opt.id} className="flex items-center gap-3 px-4 py-2">
+                    {radio(false)}
+                    <div className="min-w-0 flex-1">
+                      <div className="text-[13px]" style={{ color: colors.primaryText }}>
+                        {opt.label}
+                      </div>
+                      {opt.desc && (
+                        <div className="text-[10px]" style={{ color: colors.secondaryText }}>
+                          {opt.desc}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                ))}
 
-              <div
-                className="rounded-lg p-3 text-[11px] leading-relaxed"
-                style={{
-                  backgroundColor: colors.inputFieldBg,
-                  color: colors.secondaryText,
-                }}
-              >
-                <div>ID: {meta.themeId}</div>
-                <div>스타일: {meta.styleMode === 'dark' ? '다크 모드' : '라이트 모드'}</div>
+                {sectionLabel('사용자 테마')}
+                <div
+                  className="flex items-center gap-3 px-4 py-2"
+                  style={{ backgroundColor: pressed ? colors.pressedCellBg : 'transparent' }}
+                >
+                  {radio(true)}
+                  {assets.themeIcon ? (
+                    <img
+                      src={assets.themeIcon.dataUrl}
+                      alt="테마 아이콘"
+                      className="h-10 w-10 shrink-0 rounded-xl object-cover"
+                    />
+                  ) : (
+                    <div
+                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
+                      style={{ backgroundColor: colors.chatBg }}
+                    >
+                      <div
+                        className="flex h-6 w-8 items-center justify-center rounded-lg text-[10px] font-bold"
+                        style={{ backgroundColor: colors.sendBubbleBg, color: colors.sendBubbleText }}
+                      >
+                        •••
+                      </div>
+                    </div>
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-[13px] font-semibold" style={{ color: colors.primaryText }}>
+                      {meta.name || '이름 없는 테마'}
+                    </div>
+                    <div className="truncate text-[10px]" style={{ color: colors.secondaryText }}>
+                      버전 {meta.version} · {meta.styleMode === 'dark' ? '다크' : '라이트'}
+                    </div>
+                  </div>
+                </div>
+                <div
+                  className="mx-4 mt-2 rounded-lg p-2.5 text-[10px] leading-relaxed"
+                  style={{ backgroundColor: tint(colors.primaryText, 6), color: colors.secondaryText }}
+                >
+                  <div>ID: {meta.themeId}</div>
+                  <div>
+                    {os === 'ios'
+                      ? `-kakaotalk-theme-style: '${meta.styleMode}'`
+                      : `theme_style meta-data: ${
+                          meta.styleMode === 'dark' ? 'dark' : '없음 (Light로 동작)'
+                        }`}
+                  </div>
+                </div>
               </div>
             </div>
-          </div>
-        )}
+          );
+        })()}
 
         {screen === 'splash' && (
           <div

@@ -210,7 +210,8 @@ export async function buildKthemeUint8Array(theme: ThemeProject): Promise<Uint8A
   }> = [
     { kind: 'friends', base: 'maintabIcoFriends', slot: 'tabFriends' },
     { kind: 'chats', base: 'maintabIcoChats', slot: 'tabChats' },
-    { kind: 'openchats', base: 'maintabIcoOpenChats', slot: 'tabOpenChats' },
+    // 3rd tab is "지금" (Now); the CSS property keeps the -ios-openchats-* name per the guide.
+    { kind: 'openchats', base: 'maintabIcoNow', slot: 'tabOpenChats' },
     { kind: 'shopping', base: 'maintabIcoShopping', slot: 'tabShopping' },
     { kind: 'more', base: 'maintabIcoMore', slot: 'tabMore' },
   ];
@@ -236,12 +237,12 @@ export async function buildKthemeUint8Array(theme: ThemeProject): Promise<Uint8A
     { idx: 4, slot: 'passcodeBullet4' as const },
   ];
   for (const { idx, slot } of bulletSlots) {
-    addIosRetinaPair(images, `passcodeImgCode${idx}`, (scale) =>
+    addIosRetinaPair(images, `passcodeImgCode0${idx}`, (scale) =>
       getIosAssetBytes(theme.assets[slot], scale, () =>
         renderPasscodeBulletPng(theme.colors.passcodeBulletEmpty, scale, false),
       ),
     );
-    addIosRetinaPair(images, `passcodeImgCode${idx}Selected`, (scale) =>
+    addIosRetinaPair(images, `passcodeImgCode0${idx}Selected`, (scale) =>
       getIosSelectedAssetBytes(theme.assets[slot], scale, () =>
         renderPasscodeBulletPng(theme.colors.passcodeBulletFilled, scale, true),
       ),
@@ -447,7 +448,7 @@ ${
     }> = [
       { kind: 'friends', fileBase: 'theme_maintab_ico_friends', slot: 'tabFriends' },
       { kind: 'chats', fileBase: 'theme_maintab_ico_chats', slot: 'tabChats' },
-      { kind: 'openchats', fileBase: 'theme_maintab_ico_openchats', slot: 'tabOpenChats' },
+      { kind: 'openchats', fileBase: 'theme_maintab_ico_now', slot: 'tabOpenChats' },
       { kind: 'shopping', fileBase: 'theme_maintab_ico_shopping', slot: 'tabShopping' },
       { kind: 'more', fileBase: 'theme_maintab_ico_more', slot: 'tabMore' },
     ];
@@ -512,12 +513,7 @@ ${
         );
       }
     }
-    if (theme.assets.tabBarBgImage) {
-      zip.file(
-        `${dir}/theme_maintab_cell_image.png`,
-        getAndroidAssetBytes(theme.assets.tabBarBgImage, scale, () => new Uint8Array()),
-      );
-    }
+    // No Android tab bar background image since 26.9.0: theme_navigationbar_background_color replaces it.
     if (theme.assets.splashImage) {
       zip.file(
         `${dir}/theme_splash_image.png`,
@@ -645,7 +641,9 @@ export async function importKthemeFromBytes(bytes: Uint8Array): Promise<ThemePro
 
   await tryLoadTabAsset('tabFriends', 'maintabIcoFriends');
   await tryLoadTabAsset('tabChats', 'maintabIcoChats');
-  await tryLoadTabAsset('tabOpenChats', 'maintabIcoOpenChats');
+  await tryLoadTabAsset('tabOpenChats', 'maintabIcoNow');
+  // Themes exported before the guide renamed the 3rd tab
+  if (!project.assets.tabOpenChats) await tryLoadTabAsset('tabOpenChats', 'maintabIcoOpenChats');
   await tryLoadTabAsset('tabShopping', 'maintabIcoShopping');
   await tryLoadTabAsset('tabMore', 'maintabIcoMore');
 
@@ -672,10 +670,12 @@ export async function importKthemeFromBytes(bytes: Uint8Array): Promise<ThemePro
     }
   };
 
-  await tryLoadPasscodeBullet('passcodeBullet1', 'passcodeImgCode1');
-  await tryLoadPasscodeBullet('passcodeBullet2', 'passcodeImgCode2');
-  await tryLoadPasscodeBullet('passcodeBullet3', 'passcodeImgCode3');
-  await tryLoadPasscodeBullet('passcodeBullet4', 'passcodeImgCode4');
+  const bulletSlotIds = ['passcodeBullet1', 'passcodeBullet2', 'passcodeBullet3', 'passcodeBullet4'] as const;
+  for (const [i, slot] of bulletSlotIds.entries()) {
+    // Guide name is passcodeImgCode01..04; themes exported by earlier studio versions used passcodeImgCode1..4.
+    await tryLoadPasscodeBullet(slot, `passcodeImgCode0${i + 1}`);
+    if (!project.assets[slot]) await tryLoadPasscodeBullet(slot, `passcodeImgCode${i + 1}`);
+  }
   await tryLoadAsset(
     'passcodeKeypadPressed',
     [/Images\/passcodeKeypadPressed@3x\.png$/i, /Images\/passcodeKeypadPressed\.png$/i],

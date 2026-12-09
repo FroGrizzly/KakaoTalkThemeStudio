@@ -1,5 +1,7 @@
 import JSZip from 'jszip';
 import {
+  ANDROID_THEME_ACTION,
+  LEGACY_ANDROID_THEME_ACTION,
   hasApkSigningBlockMagic,
   parseAndroidXml,
   parseBinaryAxml,
@@ -1087,9 +1089,10 @@ export async function validateArchiveBytes(
       } else {
         passedChecks += 1;
         const hasExportedTrue = /android:exported\s*=\s*["']true["']/.test(manifestXml);
+        const hasGuideAction = manifestXml.includes(ANDROID_THEME_ACTION);
+        const hasLegacyAction = manifestXml.includes(LEGACY_ANDROID_THEME_ACTION);
         const hasThemeFilter =
-          manifestXml.includes('com.kakao.talk.theme.intent.action.THEME_BUNDLE') ||
-          manifestXml.includes('android:scheme="kakaotalk"');
+          hasGuideAction || hasLegacyAction || manifestXml.includes('android:scheme="kakaotalk"');
         detectedMeta.exported = hasExportedTrue;
         detectedMeta.hasThemeIntentFilter = hasThemeFilter;
 
@@ -1113,12 +1116,48 @@ export async function validateArchiveBytes(
             severity: 'warning',
             category: 'metadata',
             title: '카카오톡 테마 인식용 intent-filter가 감지되지 않았습니다',
-            detail: 'MainActivity에 THEME_BUNDLE 액션 또는 kakaotalk 테마 필터가 포함되어 있는지 확인하세요.',
+            detail: `MainActivity에 <action android:name="${ANDROID_THEME_ACTION}" /> intent-filter가 있는지 확인하세요.`,
+            location: manifestPath,
+            platform: 'android',
+          });
+        } else if (!hasGuideAction && hasLegacyAction) {
+          issues.push({
+            id: 'android-theme-action-legacy',
+            severity: 'warning',
+            category: 'metadata',
+            title: '예전 테마 인식 액션(THEME_BUNDLE)만 선언되어 있습니다',
+            detail: `공식 가이드(26.9.0)의 intent-filter 액션은 ${ANDROID_THEME_ACTION}입니다. 스튜디오에서 다시 내보내면 바뀝니다.`,
             location: manifestPath,
             platform: 'android',
           });
         } else {
           passedChecks += 1;
+        }
+
+        if (!manifestXml.includes('com.kakao.talk.v2.theme')) {
+          issues.push({
+            id: 'android-theme-permission-missing',
+            severity: 'warning',
+            category: 'metadata',
+            title: 'uses-permission com.kakao.talk.v2.theme 선언 누락',
+            detail: '공식 가이드(26.9.0)는 <uses-permission android:name="com.kakao.talk.v2.theme" />와 <queries><package android:name="com.kakao.talk" /></queries>를 요구합니다.',
+            location: manifestPath,
+            platform: 'android',
+          });
+        } else {
+          passedChecks += 1;
+        }
+
+        if (/android:name\s*=\s*["']com\.kakao\.talk\.theme\.style["']/.test(manifestXml)) {
+          issues.push({
+            id: 'android-theme-style-legacy-name',
+            severity: 'warning',
+            category: 'metadata',
+            title: '다크 모드 meta-data 이름이 가이드와 다릅니다',
+            detail: '공식 가이드의 이름은 com.kakao.talk.theme_style(밑줄)입니다. com.kakao.talk.theme.style(점)은 인식되지 않을 수 있습니다.',
+            location: manifestPath,
+            platform: 'android',
+          });
         }
       }
     }
@@ -1378,7 +1417,7 @@ export async function validateArchiveBytes(
             severity: 'warning',
             category: 'metadata',
             title: '카카오톡 테마 인식 액션이 Manifest 문자열 풀에서 감지되지 않았습니다',
-            detail: 'THEME_BUNDLE 액션 또는 kakaotalk 스킴 인텐트 필터를 확인하세요.',
+            detail: `${ANDROID_THEME_ACTION} 액션 intent-filter를 확인하세요.`,
             location: 'AndroidManifest.xml',
             platform: 'android',
           });

@@ -113,8 +113,8 @@ export const IOS_IMAGE_SPECS: ImageDimensionRule[] = [
     requiresRetinaPair: true,
   },
   {
-    baseName: 'maintabIcoOpenChats',
-    label: '오픈채팅 탭 아이콘',
+    baseName: 'maintabIcoNow',
+    label: '지금 탭 아이콘',
     required: false,
     width1x: 28,
     height1x: 28,
@@ -138,15 +138,15 @@ export const IOS_IMAGE_SPECS: ImageDimensionRule[] = [
   },
 ];
 
+// Keys documented in the official Android user-theme guide (KakaoTalk 26.9.0).
 export const ANDROID_REQUIRED_COLOR_KEYS = [
   'theme_background_color',
-  'theme_header_cell_color',
-  'theme_header_color',
   'theme_title_color',
   'theme_description_color',
+  'theme_navigationbar_background_color',
   'theme_chatroom_background_color',
-  'theme_chatroom_bubble_me_text_color',
-  'theme_chatroom_bubble_you_text_color',
+  'theme_chatroom_bubble_me_color',
+  'theme_chatroom_bubble_you_color',
 ] as const;
 
 export const ANDROID_REQUIRED_STRING_KEYS = ['app_name', 'theme_title'] as const;
