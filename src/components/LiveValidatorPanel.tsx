@@ -19,7 +19,7 @@ export function LiveValidatorPanel() {
   return (
     <aside
       aria-label="실시간 검증 패널"
-      className="flex min-h-0 w-full shrink-0 flex-col border-l border-slate-200 bg-white xl:w-[320px]"
+      className="flex min-h-0 w-full flex-1 flex-col bg-white xl:w-[320px] xl:flex-none xl:shrink-0 xl:border-l xl:border-border"
     >
       <div className="border-b border-slate-200 px-4 py-3">
         <div className="flex items-center justify-between">
@@ -47,10 +47,10 @@ export function LiveValidatorPanel() {
                 type="button"
                 aria-pressed={active}
                 onClick={() => setFilter(item.id)}
-                className={`rounded-md border px-1.5 py-1 text-[11px] font-semibold transition-colors ${
+                className={`min-h-[38px] rounded-lg border px-1.5 py-1 text-[11px] font-semibold transition-colors sm:min-h-0 sm:rounded-md ${
                   active
-                    ? 'border-slate-900 bg-slate-900 text-white'
-                    : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+                    ? 'border-accent bg-accent text-accent-foreground'
+                    : 'border-border bg-canvas text-text-primary hover:bg-canvas'
                 }`}
               >
                 {item.label} {item.count}

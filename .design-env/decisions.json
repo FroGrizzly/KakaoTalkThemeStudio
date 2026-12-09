@@ -1,0 +1,148 @@
+{
+  "version": 1,
+  "lockedAt": "2026-12-09T11:28:21.320639Z",
+  "project": {
+    "slug": "kakaotalk-theme-studio",
+    "name": "KakaoTalk Theme Studio",
+    "oneLiner": "아이폰 Safari에서 30초 안에 테마를 고르고, 실시간 미리보기를 확인한 뒤 공유 시트로 바로 카카오톡에 적용하는 정적 웹 스튜디오",
+    "audience": "아이폰·안드로이드 카카오톡 테마 제작자 및 팬 테마 사용자",
+    "platforms": [
+      "web"
+    ],
+    "references": [
+      "애플 기본 앱(사진·설정)의 한 손 하단 탭바와 깔끔한 인셋 그룹 카드",
+      "갤러리 카드에서 대화방·잠금화면 미리보기 썸네일이 아이폰 폭에서도 바로 보이는 구성",
+      "미리보기를 최우선으로 띄우고 상단 세그먼트로 [미리보기 · 편집 · 검증]을 전환하는 스튜디오"
+    ],
+    "constraints": [
+      "iOS Safari 입력칸 자동 확대 금지 (모든 input·select 16px 이상)",
+      "모든 주요 버튼·탭 최소 44×44pt 터치 타깃 확보",
+      "viewport-fit=cover + 100dvh + env(safe-area-inset-top/bottom) 완전 대응",
+      "상단 헤더 1줄 컴팩트화 + 하단 고정 탭바(갤러리 / 스튜디오 / 검증기)",
+      "갤러리 카드에서 아이폰 폭(375–430px)에서도 대화방·잠금화면 썸네일 상시 표시",
+      "iOS 공유 시트(navigator.share)로 .ktheme 바로 카카오톡 전송 지원 (미지원 시 다운로드 폴백)",
+      "긴 패키지 ID(com.kakao.talk.theme.rescenemaypersonal) 및 버전 문자열 깨짐 금지"
+    ]
+  },
+  "realContent": {
+    "appTitle": "KakaoTalk Theme Studio",
+    "navItems": [
+      "갤러리",
+      "스튜디오",
+      "파일 검증기"
+    ],
+    "primaryAction": "카톡으로 바로 공유 (.ktheme)",
+    "secondaryAction": "스튜디오에서 미리보기",
+    "workspaceTitle": "공개 테마 갤러리 · iPhone 최적화",
+    "longStringSample": "com.kakao.talk.theme.rescenemay · RESCENE May · Portica Cream (v1.1.1) · rescene-may.ktheme · 5.53 MB",
+    "metrics": [
+      {
+        "label": "공개 테마",
+        "value": "2종",
+        "delta": "CI 검증 100% 통과"
+      },
+      {
+        "label": "오류 · 경고",
+        "value": "0 / 0",
+        "delta": "Liv 83 · May 84 통과"
+      },
+      {
+        "label": "iPhone 적용",
+        "value": "원탭 공유",
+        "delta": "iOS 공유 시트 연동"
+      }
+    ],
+    "workspaceItems": [
+      {
+        "title": "RESCENE May · Portica Cream",
+        "subtitle": "com.kakao.talk.theme.rescenemay · 라이트 크림 · 모찌 왁뿌볼 암호 도트",
+        "status": "CI 통과 84",
+        "meta": "v1.1.1 · 5.53 MB"
+      },
+      {
+        "title": "RESCENE Liv · Velvet Rose",
+        "subtitle": "com.kakao.talk.theme.resceneliv · 다크 네이비 · 레드 로즈 팔레트",
+        "status": "CI 통과 83",
+        "meta": "v1.2.3 · 5.42 MB"
+      }
+    ],
+    "emptyState": {
+      "title": "검색 조건에 맞는 테마가 없습니다",
+      "body": "필터를 초기화하거나 GitHub 저장소 주소(owner/repo)를 입력해 바로 열어 보세요.",
+      "action": "전체 테마 보기"
+    },
+    "errorState": {
+      "title": "원격 테마를 불러오지 못했어요",
+      "body": "GitHub 저장소가 공개 상태인지, 또는 네트워크 연결 상태를 확인한 뒤 다시 시도해 주세요.",
+      "retryLabel": "다시 시도"
+    }
+  },
+  "selectedCandidate": {
+    "id": "apple-utility-sheet",
+    "name": "애플 유틸리티",
+    "tagline": "iOS 사진·설정 앱 감각의 한 손 하단 탭바와 1줄 헤더, 원탭 공유 시트",
+    "referenceMetaphor": "iPhone 기본 사진·설정 앱과 네이티브 공유 시트",
+    "rationale": "390px 아이폰 화면에서 1줄 컴팩트 헤더와 하단 고정 탭바로 엄지 도달성을 확보하고, 갤러리 카드에서 대화방·잠금화면 미리보기와 원탭 카톡 공유까지 30초 안에 끝낼 수 있습니다.",
+    "defaultDials": {
+      "density": 50,
+      "warmth": 34,
+      "borderClarity": 56,
+      "roundness": 58,
+      "motion": 46
+    },
+    "palette": {
+      "light": {
+        "canvas": "#F2F2F7",
+        "surface": "#FFFFFF",
+        "surfaceElevated": "#FFFFFF",
+        "textPrimary": "#1C1C1E",
+        "textSecondary": "#636366",
+        "border": "#D1D1D6",
+        "borderStrong": "#AEAEB2",
+        "accent": "#1C1C1E",
+        "accentForeground": "#FEE500",
+        "success": "#16794B",
+        "warning": "#A16207",
+        "danger": "#C81E1E"
+      },
+      "dark": {
+        "canvas": "#0B0C10",
+        "surface": "#16181F",
+        "surfaceElevated": "#1F222C",
+        "textPrimary": "#F5F5F7",
+        "textSecondary": "#A1A1AA",
+        "border": "#2C2F3A",
+        "borderStrong": "#474B5A",
+        "accent": "#FEE500",
+        "accentForeground": "#111216",
+        "success": "#4ADE80",
+        "warning": "#FBBF24",
+        "danger": "#F87171"
+      }
+    },
+    "typography": {
+      "displayFont": "-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Pretendard Variable', sans-serif",
+      "bodyFont": "-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Pretendard Variable', sans-serif",
+      "monoFont": "'SF Mono', ui-monospace, Menlo, monospace",
+      "baseSizePx": 16,
+      "scaleRatio": 1.2,
+      "appleFontDesign": "default"
+    }
+  },
+  "dials": {
+    "density": 50,
+    "warmth": 34,
+    "borderClarity": 56,
+    "roundness": 58,
+    "motion": 46
+  },
+  "rejectedPatterns": [
+    "iOS Safari 입력 자동 확대 (<16px input/select)",
+    "44pt 미만 작은 터치 타깃",
+    "아이폰 폭에서 여러 줄로 불어나는 다중 행 헤더",
+    "갤러리 카드에서 대화방·잠금화면 미리보기 썸네일 숨김 (hidden sm:flex)",
+    "모바일 스튜디오에서 미리보기가 폼 아래로 묻히는 수직 스택",
+    "파일 앱 경유 강제 (iOS navigator.share 공유 시트 미연동)"
+  ],
+  "notes": "후보 A(애플 유틸리티) 선택 — 1줄 컴팩트 헤더 + 하단 고정 탭바 + 갤러리 2분할 썸네일 상시 표시 + 스튜디오 [미리보기·편집·검증] 세그먼트(미리보기 우선) + iOS 원탭 .ktheme 공유 시트"
+}

@@ -142,8 +142,8 @@ export function FileValidatorView() {
     : [];
 
   return (
-    <main className="min-h-0 flex-1 overflow-y-auto bg-slate-50 p-4 sm:p-6">
-      <div className="mx-auto max-w-6xl space-y-6">
+    <main className="min-h-0 flex-1 overflow-y-auto bg-canvas p-3 sm:p-6">
+      <div className="mx-auto max-w-6xl space-y-5 sm:space-y-6">
         {/* Dropzone card */}
         <div
           onDragOver={(e) => {
@@ -177,10 +177,10 @@ export function FileValidatorView() {
               모든 검사는 브라우저 내부에서만 실행되며 파일은 외부 서버로 전송되지 않습니다.
             </p>
 
-            <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800">
+            <div className="mt-4 flex w-full flex-col items-stretch justify-center gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
+              <label className="inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-accent px-4 py-2 text-xs font-bold text-accent-foreground hover:bg-black sm:min-h-0 sm:rounded-lg">
                 <Upload className="h-4 w-4" />
-                <span>파일 선택하기</span>
+                <span>파일 선택하기 (.ktheme / .zip / .apk)</span>
                 <input
                   type="file"
                   accept=".ktheme,.zip,.apk"
@@ -196,7 +196,7 @@ export function FileValidatorView() {
                 type="button"
                 disabled={loading}
                 onClick={handleSelfTestIos}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-border bg-white px-3 py-2 text-xs font-semibold text-text-primary hover:bg-canvas disabled:opacity-50 sm:min-h-0 sm:rounded-lg"
               >
                 <FileCode2 className="h-4 w-4" />
                 <span>스튜디오 테마 → .ktheme 자가 검증</span>
@@ -206,7 +206,7 @@ export function FileValidatorView() {
                 type="button"
                 disabled={loading}
                 onClick={handleSelfTestAndroid}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-border bg-white px-3 py-2 text-xs font-semibold text-text-primary hover:bg-canvas disabled:opacity-50 sm:min-h-0 sm:rounded-lg"
               >
                 <FileArchive className="h-4 w-4" />
                 <span>스튜디오 테마 → Android ZIP 자가 검증</span>

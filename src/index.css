@@ -1,28 +1,74 @@
 @import "tailwindcss";
+@import "../.design-env/generated/web/tokens.css";
+@import "../.design-env/generated/web/tailwind-theme.css";
 
 @layer base {
   html,
   body,
   #root {
     height: 100%;
-    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard Variable",
-      "Noto Sans KR", "Segoe UI", sans-serif;
+    height: 100dvh;
+    min-height: -webkit-fill-available;
+    background-color: var(--dw-color-canvas);
+    color: var(--dw-color-text-primary);
+    font-family: var(
+      --dw-font-body,
+      -apple-system,
+      BlinkMacSystemFont,
+      "Apple SD Gothic Neo",
+      "Pretendard Variable",
+      "Noto Sans KR",
+      "Segoe UI",
+      sans-serif
+    );
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  #root {
+    overscroll-behavior-y: none;
   }
 
   button,
   [role="button"] {
     cursor: pointer;
+    touch-action: manipulation;
   }
 
   button:disabled {
     cursor: not-allowed;
   }
+
+  /* Prevent iOS Safari automatic zoom when focusing form fields under 16px */
+  @media (max-width: 767px) {
+    input:not([type="color"]):not([type="checkbox"]):not([type="range"]):not([type="file"]),
+    select,
+    textarea {
+      font-size: 16px;
+    }
+  }
+}
+
+.safe-top {
+  padding-top: env(safe-area-inset-top);
+}
+
+.safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 /* Subtle dot-grid backdrop for the preview stage */
 .stage-grid {
-  background-color: #f1f5f9;
-  background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+  background-color: var(--dw-color-canvas);
+  background-image: radial-gradient(rgba(100, 116, 139, 0.25) 1px, transparent 1px);
   background-size: 18px 18px;
 }
 
@@ -35,9 +81,9 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: var(--dw-color-border);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: var(--dw-color-border-strong);
 }

@@ -19,6 +19,7 @@ import {
 import { loadOriginalSourceFromIdb } from '../core/assetStorage';
 import { getContrastRatio } from '../core/colorUtils';
 import { generateIosCss } from '../core/iosCssParser';
+import { THEME_PRESETS } from '../core/presets';
 import {
   ASSET_GROUP_LABELS,
   getSpecsByGroup,
@@ -152,6 +153,7 @@ export function InspectorPanel() {
     updateBubbles,
     updateBubbleInset,
     setAsset,
+    applyPreset,
     setStatusMessage,
   } = useStudioStore();
 
@@ -220,13 +222,13 @@ export function InspectorPanel() {
   return (
     <aside
       aria-label="테마 속성 편집기"
-      className="flex min-h-0 w-full shrink-0 flex-col border-r border-slate-200 bg-white lg:w-[360px]"
+      className="flex min-h-0 w-full flex-1 flex-col bg-white lg:w-[360px] lg:flex-none lg:shrink-0 lg:border-r lg:border-border"
     >
       {/* Tab navigation */}
       <div
         role="tablist"
         aria-label="편집기 탭"
-        className="grid grid-cols-4 border-b border-slate-200 bg-slate-50 p-1"
+        className="grid grid-cols-4 border-b border-border bg-canvas p-1"
       >
         {INSPECTOR_TABS.map((tab) => {
           const Icon = tab.icon;
@@ -238,10 +240,10 @@ export function InspectorPanel() {
               type="button"
               aria-selected={active}
               onClick={() => setInspectorTab(tab.id)}
-              className={`flex flex-col items-center gap-1 rounded-md py-1.5 text-[11px] font-semibold transition-colors ${
+              className={`flex min-h-[42px] flex-col items-center justify-center gap-1 rounded-lg py-1.5 text-[11px] font-semibold transition-colors lg:min-h-0 lg:rounded-md ${
                 active
-                  ? 'bg-white text-slate-950 shadow-xs ring-1 ring-slate-200'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-white text-text-primary shadow-xs ring-1 ring-border'
+                  : 'text-text-secondary hover:text-text-primary'
               }`}
             >
               <Icon className="h-3.5 w-3.5" />
@@ -255,6 +257,35 @@ export function InspectorPanel() {
       <div className="min-h-0 flex-1 overflow-y-auto p-4">
         {inspectorTab === 'meta' && (
           <div className="space-y-4">
+            {/* Mobile-only preset selector (keeps top header compact on iPhone) */}
+            <div className="lg:hidden">
+              <label
+                htmlFor="mobile-preset-select"
+                className="mb-1 block text-xs font-semibold text-text-secondary"
+              >
+                빠른 프리셋 적용
+              </label>
+              <select
+                id="mobile-preset-select"
+                defaultValue=""
+                onChange={(e) => {
+                  if (e.target.value) {
+                    applyPreset(e.target.value);
+                    e.target.value = '';
+                  }
+                }}
+                className="min-h-[44px] w-full rounded-xl border border-border bg-white px-3 py-2 text-base font-semibold text-text-primary outline-none focus:border-accent"
+              >
+                <option value="" disabled>
+                  프리셋 선택…
+                </option>
+                {THEME_PRESETS.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.label} — {p.tagline}
+                  </option>
+                ))}
+              </select>
+            </div>
             <div>
               <label
                 htmlFor="meta-name"

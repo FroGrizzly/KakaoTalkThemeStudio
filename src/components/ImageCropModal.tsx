@@ -731,14 +731,14 @@ export function ImageCropModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="crop-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-3 backdrop-blur-xs sm:p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/60 p-0 backdrop-blur-xs sm:items-center sm:p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
       <div
         ref={dialogRef}
-        className="flex max-h-[94vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
+        className="safe-bottom flex max-h-[94dvh] w-full max-w-4xl flex-col overflow-hidden rounded-t-3xl border border-border bg-white shadow-2xl sm:rounded-2xl"
       >
         {/* Header */}
         <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3.5">
@@ -1079,11 +1079,11 @@ export function ImageCropModal({
             </div>
 
             {/* Footer Actions */}
-            <div className="flex items-center justify-end gap-2 border-t border-slate-200 pt-3">
+            <div className="flex items-center justify-end gap-2 border-t border-border pt-3">
               <button
                 type="button"
                 onClick={onClose}
-                className="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                className="min-h-[44px] flex-1 rounded-xl border border-border bg-white px-3.5 py-2 text-xs font-semibold text-text-primary hover:bg-canvas sm:min-h-0 sm:flex-none sm:rounded-lg"
               >
                 취소
               </button>
@@ -1091,12 +1091,12 @@ export function ImageCropModal({
                 type="button"
                 disabled={!imgElement || applying}
                 onClick={() => void handleSave()}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-4 py-2 text-xs font-bold text-white hover:bg-slate-800 disabled:opacity-50"
+                className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-accent px-4 py-2 text-xs font-bold text-accent-foreground hover:bg-black disabled:opacity-50 sm:min-h-0 sm:flex-none sm:rounded-lg"
               >
                 {applying ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
                 ) : (
-                  <Check className="h-3.5 w-3.5 text-amber-300" />
+                  <Check className="h-3.5 w-3.5" />
                 )}
                 <span>스펙에 맞춰 적용</span>
               </button>

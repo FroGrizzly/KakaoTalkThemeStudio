@@ -1,20 +1,25 @@
 import {
+  CheckCircle2,
   Download,
   FileSearch,
   LayoutGrid,
   Palette,
   Redo2,
+  Share,
+  SlidersHorizontal,
+  Smartphone,
   Undo2,
   Upload,
   X,
 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ExportModal } from './components/ExportModal';
 import { FileValidatorView } from './components/FileValidatorView';
 import { GalleryView } from './components/GalleryView';
 import { InspectorPanel } from './components/InspectorPanel';
 import { LivePreview } from './components/LivePreview';
 import { LiveValidatorPanel } from './components/LiveValidatorPanel';
+import { supportsNativeFileShare } from './core/iosShare';
 import { importKthemeFromBytes } from './core/packagers';
 import { THEME_PRESETS } from './core/presets';
 import {
@@ -24,7 +29,10 @@ import {
   loadProjectFromGithubRepo,
 } from './core/remoteThemeLoader';
 import type { ThemeProject } from './core/types';
+import { validateThemeProject } from './core/validator';
 import { useStudioStore } from './store/useStudioStore';
+
+type MobileStudioPane = 'preview' | 'edit' | 'validate';
 
 export function App() {
   const {
@@ -45,11 +53,23 @@ export function App() {
   } = useStudioStore();
 
   const [exportOpen, setExportOpen] = useState(false);
+  const [mobileStudioPane, setMobileStudioPane] = useState<MobileStudioPane>('preview');
   const deepLinkHandledRef = useRef(false);
+  const canNativeShare = useMemo(() => supportsNativeFileShare(), []);
+
+  const liveSummary = useMemo(() => validateThemeProject(project).summary, [project]);
+  const issueBadgeCount = liveSummary.errors + liveSummary.warnings;
 
   useEffect(() => {
     void hydrateAssetsFromIdb();
   }, [hydrateAssetsFromIdb]);
+
+  // Reset mobile Studio pane to Preview first whenever entering Studio mode
+  useEffect(() => {
+    if (mode === 'studio') {
+      setMobileStudioPane('preview');
+    }
+  }, [mode]);
 
   // Handle deep-link query params (?mode=gallery|validator, ?repo=owner/repo, ?theme=slug, ?ktheme=rawUrl)
   useEffect(() => {
@@ -102,9 +122,9 @@ export function App() {
             openValidatorWithBytes(fileName, bytes);
             setStatusMessage({ kind: 'success', text: `${fileName} 검증을 실행했어요.` });
           } else {
-            const project = await importKthemeFromBytes(bytes);
+            const loaded = await importKthemeFromBytes(bytes);
             setPreviewScreen('chatroom');
-            loadProject(project, fileName);
+            loadProject(loaded, fileName);
           }
         }
       } catch (err) {
@@ -139,141 +159,169 @@ export function App() {
     }
   };
 
+  const mobilePageTitle =
+    mode === 'gallery' ? '테마 갤러리' : mode === 'studio' ? project.meta.name : '파일 검증기';
+
   return (
-    <div className="flex h-full flex-col bg-slate-50 text-slate-900">
-      {/* Top Navigation Bar */}
-      <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-2.5">
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#FEE500] text-xs font-black text-slate-950 shadow-2xs">
+    <div className="flex h-full flex-col bg-canvas text-text-primary">
+      {/* Compact Single-Row Top Header (Apple Utility Utility Bar) */}
+      <header className="safe-top shrink-0 border-b border-border bg-white/90 backdrop-blur-md">
+        <div className="flex min-h-[52px] items-center justify-between gap-2 px-3 py-1.5 md:px-4 md:py-2">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-amber-300 text-xs font-black text-text-primary shadow-2xs">
               KT
             </div>
-            <div>
-              <div className="text-sm font-extrabold tracking-tight text-slate-950">
+            <div className="min-w-0">
+              {/* Mobile single-line title */}
+              <div className="truncate text-[15px] font-extrabold tracking-tight text-text-primary md:hidden">
+                {mobilePageTitle}
+              </div>
+              {/* Desktop full title + version */}
+              <div className="hidden text-sm font-extrabold tracking-tight text-text-primary md:block">
                 KakaoTalk Theme Studio
               </div>
-              <div className="font-mono text-[10px] text-slate-500">
+              <div className="hidden font-mono text-[10px] text-text-secondary md:block">
                 {project.meta.name} · v{project.meta.version}
               </div>
             </div>
+
+            {/* Desktop Mode Switch (Mobile uses bottom tab bar) */}
+            <nav
+              aria-label="작업 모드 전환"
+              className="ml-2 hidden rounded-lg border border-border bg-canvas p-0.5 md:flex"
+            >
+              <button
+                type="button"
+                aria-current={mode === 'gallery' ? 'page' : undefined}
+                onClick={() => setMode('gallery')}
+                className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  mode === 'gallery'
+                    ? 'bg-white text-text-primary shadow-xs'
+                    : 'text-text-secondary hover:text-text-primary'
+                }`}
+              >
+                <LayoutGrid className="h-3.5 w-3.5" />
+                <span>갤러리</span>
+              </button>
+              <button
+                type="button"
+                aria-current={mode === 'studio' ? 'page' : undefined}
+                onClick={() => setMode('studio')}
+                className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  mode === 'studio'
+                    ? 'bg-white text-text-primary shadow-xs'
+                    : 'text-text-secondary hover:text-text-primary'
+                }`}
+              >
+                <Palette className="h-3.5 w-3.5" />
+                <span>스튜디오</span>
+              </button>
+              <button
+                type="button"
+                aria-current={mode === 'validator' ? 'page' : undefined}
+                onClick={() => setMode('validator')}
+                className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  mode === 'validator'
+                    ? 'bg-white text-text-primary shadow-xs'
+                    : 'text-text-secondary hover:text-text-primary'
+                }`}
+              >
+                <FileSearch className="h-3.5 w-3.5" />
+                <span>파일 검증기</span>
+              </button>
+            </nav>
           </div>
 
-          {/* Mode switch */}
-          <nav
-            aria-label="작업 모드 전환"
-            className="ml-2 flex rounded-lg border border-slate-200 bg-slate-100 p-0.5"
-          >
-            <button
-              type="button"
-              aria-current={mode === 'gallery' ? 'page' : undefined}
-              onClick={() => setMode('gallery')}
-              className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
-                mode === 'gallery'
-                  ? 'bg-white text-slate-950 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <LayoutGrid className="h-3.5 w-3.5" />
-              <span>갤러리</span>
-            </button>
-            <button
-              type="button"
-              aria-current={mode === 'studio' ? 'page' : undefined}
-              onClick={() => setMode('studio')}
-              className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
-                mode === 'studio'
-                  ? 'bg-white text-slate-950 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <Palette className="h-3.5 w-3.5" />
-              <span>스튜디오</span>
-            </button>
-            <button
-              type="button"
-              aria-current={mode === 'validator' ? 'page' : undefined}
-              onClick={() => setMode('validator')}
-              className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
-                mode === 'validator'
-                  ? 'bg-white text-slate-950 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <FileSearch className="h-3.5 w-3.5" />
-              <span>파일 검증기</span>
-            </button>
-          </nav>
-        </div>
-
-        {/* Right Controls */}
-        <div className="flex flex-wrap items-center gap-2">
-          {/* Preset selector */}
-          <select
-            aria-label="프리셋 선택"
-            defaultValue=""
-            onChange={(e) => {
-              if (e.target.value) {
-                applyPreset(e.target.value);
-                e.target.value = '';
-              }
-            }}
-            className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 outline-none hover:bg-slate-50 focus:border-slate-900"
-          >
-            <option value="" disabled>
-              프리셋 적용…
-            </option>
-            {THEME_PRESETS.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.label} — {p.tagline}
-              </option>
-            ))}
-          </select>
-
-          <div className="flex items-center rounded-lg border border-slate-200 bg-white">
-            <button
-              type="button"
-              aria-label="실행 취소"
-              title="실행 취소"
-              disabled={past.length === 0}
-              onClick={undo}
-              className="rounded-l-lg p-1.5 text-slate-700 hover:bg-slate-100 disabled:opacity-35"
-            >
-              <Undo2 className="h-4 w-4" />
-            </button>
-            <button
-              type="button"
-              aria-label="다시 실행"
-              title="다시 실행"
-              disabled={future.length === 0}
-              onClick={redo}
-              className="rounded-r-lg border-l border-slate-200 p-1.5 text-slate-700 hover:bg-slate-100 disabled:opacity-35"
-            >
-              <Redo2 className="h-4 w-4" />
-            </button>
-          </div>
-
-          <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50">
-            <Upload className="h-3.5 w-3.5" />
-            <span>가져오기</span>
-            <input
-              type="file"
-              accept=".ktheme,.zip,.json"
-              className="sr-only"
+          {/* Right Controls — Desktop full set, Mobile minimal 44pt actions */}
+          <div className="flex shrink-0 items-center gap-1.5 md:gap-2">
+            {/* Desktop Preset selector */}
+            <select
+              aria-label="프리셋 선택"
+              defaultValue=""
               onChange={(e) => {
-                void handleImportFile(e.target.files?.[0]);
-                e.target.value = '';
+                if (e.target.value) {
+                  applyPreset(e.target.value);
+                  e.target.value = '';
+                }
               }}
-            />
-          </label>
+              className="hidden rounded-lg border border-border bg-white px-2.5 py-1.5 text-xs font-semibold text-text-primary outline-none hover:bg-canvas focus:border-accent lg:block"
+            >
+              <option value="" disabled>
+                프리셋 적용…
+              </option>
+              {THEME_PRESETS.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.label} — {p.tagline}
+                </option>
+              ))}
+            </select>
 
-          <button
-            type="button"
-            onClick={() => setExportOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3.5 py-1.5 text-xs font-bold text-white shadow-xs hover:bg-slate-800"
-          >
-            <Download className="h-3.5 w-3.5" />
-            <span>내보내기</span>
-          </button>
+            {/* Desktop Undo/Redo */}
+            <div className="hidden items-center rounded-lg border border-border bg-white md:flex">
+              <button
+                type="button"
+                aria-label="실행 취소"
+                title="실행 취소"
+                disabled={past.length === 0}
+                onClick={undo}
+                className="rounded-l-lg p-1.5 text-text-primary hover:bg-canvas disabled:opacity-35"
+              >
+                <Undo2 className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                aria-label="다시 실행"
+                title="다시 실행"
+                disabled={future.length === 0}
+                onClick={redo}
+                className="rounded-r-lg border-l border-border p-1.5 text-text-primary hover:bg-canvas disabled:opacity-35"
+              >
+                <Redo2 className="h-4 w-4" />
+              </button>
+            </div>
+
+            {/* Mobile Undo quick button when in Studio */}
+            {mode === 'studio' && past.length > 0 && (
+              <button
+                type="button"
+                aria-label="실행 취소"
+                onClick={undo}
+                className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-white text-text-primary active:bg-canvas md:hidden"
+              >
+                <Undo2 className="h-4 w-4" />
+              </button>
+            )}
+
+            <label
+              aria-label="파일 가져오기"
+              className="inline-flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-border bg-white px-3 text-xs font-semibold text-text-primary hover:bg-canvas active:bg-canvas md:h-auto md:rounded-lg md:px-2.5 md:py-1.5"
+            >
+              <Upload className="h-4 w-4 md:h-3.5 md:w-3.5" />
+              <span className="hidden sm:inline">가져오기</span>
+              <input
+                type="file"
+                accept=".ktheme,.zip,.json"
+                className="sr-only"
+                onChange={(e) => {
+                  void handleImportFile(e.target.files?.[0]);
+                  e.target.value = '';
+                }}
+              />
+            </label>
+
+            <button
+              type="button"
+              onClick={() => setExportOpen(true)}
+              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-accent px-3.5 text-xs font-bold text-accent-foreground shadow-xs hover:bg-black active:opacity-90 md:h-auto md:rounded-lg md:px-3.5 md:py-1.5"
+            >
+              {canNativeShare ? (
+                <Share className="h-4 w-4 md:h-3.5 md:w-3.5" />
+              ) : (
+                <Download className="h-4 w-4 md:h-3.5 md:w-3.5" />
+              )}
+              <span>{canNativeShare ? '공유 · 저장' : '내보내기'}</span>
+            </button>
+          </div>
         </div>
       </header>
 
@@ -282,7 +330,7 @@ export function App() {
         <div
           role="status"
           aria-live="polite"
-          className={`flex shrink-0 items-center justify-between border-b px-4 py-1.5 text-xs font-medium ${
+          className={`flex shrink-0 items-center justify-between gap-2 border-b px-4 py-2 text-xs font-medium ${
             statusMessage.kind === 'error'
               ? 'border-rose-200 bg-rose-50 text-rose-900'
               : statusMessage.kind === 'success'
@@ -290,30 +338,155 @@ export function App() {
                 : 'border-amber-200 bg-amber-50 text-amber-950'
           }`}
         >
-          <span>{statusMessage.text}</span>
+          <span className="min-w-0 break-words">{statusMessage.text}</span>
           <button
             type="button"
             aria-label="알림 닫기"
             onClick={() => setStatusMessage(null)}
-            className="rounded p-0.5 hover:bg-black/5"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg hover:bg-black/5"
           >
-            <X className="h-3.5 w-3.5" />
+            <X className="h-4 w-4" />
           </button>
         </div>
       )}
 
       {/* Main Content */}
       {mode === 'studio' ? (
-        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto lg:flex-row lg:overflow-hidden">
-          <InspectorPanel />
-          <LivePreview />
-          <LiveValidatorPanel />
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+          {/* Mobile/Tablet Studio Segmented Switcher — Preview FIRST */}
+          <div className="shrink-0 border-b border-border bg-white px-3 py-2 lg:hidden">
+            <div
+              role="tablist"
+              aria-label="스튜디오 패널 전환"
+              className="grid grid-cols-3 gap-1 rounded-xl bg-canvas p-1"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mobileStudioPane === 'preview'}
+                onClick={() => setMobileStudioPane('preview')}
+                className={`inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-lg text-xs font-bold transition-colors ${
+                  mobileStudioPane === 'preview'
+                    ? 'bg-white text-text-primary shadow-xs'
+                    : 'text-text-secondary'
+                }`}
+              >
+                <Smartphone className="h-3.5 w-3.5" />
+                <span>미리보기</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mobileStudioPane === 'edit'}
+                onClick={() => setMobileStudioPane('edit')}
+                className={`inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-lg text-xs font-bold transition-colors ${
+                  mobileStudioPane === 'edit'
+                    ? 'bg-white text-text-primary shadow-xs'
+                    : 'text-text-secondary'
+                }`}
+              >
+                <SlidersHorizontal className="h-3.5 w-3.5" />
+                <span>편집</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mobileStudioPane === 'validate'}
+                onClick={() => setMobileStudioPane('validate')}
+                className={`inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-lg text-xs font-bold transition-colors ${
+                  mobileStudioPane === 'validate'
+                    ? 'bg-white text-text-primary shadow-xs'
+                    : 'text-text-secondary'
+                }`}
+              >
+                <CheckCircle2
+                  className={`h-3.5 w-3.5 ${
+                    issueBadgeCount > 0 ? 'text-amber-600' : 'text-success'
+                  }`}
+                />
+                <span>검증 {issueBadgeCount > 0 ? `(${issueBadgeCount})` : '· 0'}</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Responsive 3-column desktop / Single-pane segmented mobile */}
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden lg:flex-row">
+            <div
+              className={`${
+                mobileStudioPane === 'edit' ? 'flex min-h-0 flex-1 flex-col' : 'hidden'
+              } lg:flex lg:min-h-0 lg:flex-none lg:flex-col`}
+            >
+              <InspectorPanel />
+            </div>
+            <div
+              className={`${
+                mobileStudioPane === 'preview' ? 'flex min-h-0 flex-1 flex-col' : 'hidden'
+              } lg:flex lg:min-h-0 lg:flex-1 lg:flex-col`}
+            >
+              <LivePreview />
+            </div>
+            <div
+              className={`${
+                mobileStudioPane === 'validate' ? 'flex min-h-0 flex-1 flex-col' : 'hidden'
+              } xl:flex xl:min-h-0 xl:flex-none xl:flex-col`}
+            >
+              <LiveValidatorPanel />
+            </div>
+          </div>
         </div>
       ) : mode === 'gallery' ? (
         <GalleryView />
       ) : (
         <FileValidatorView />
       )}
+
+      {/* Mobile Persistent Bottom Tab Bar (Apple HIG 44pt+ thumb targets + safe-area) */}
+      <nav
+        aria-label="모바일 하단 탐색"
+        className="safe-bottom shrink-0 border-t border-border bg-white/95 backdrop-blur-md md:hidden"
+      >
+        <div className="grid grid-cols-3 gap-1 px-2 py-1.5">
+          <button
+            type="button"
+            aria-current={mode === 'gallery' ? 'page' : undefined}
+            onClick={() => setMode('gallery')}
+            className={`flex min-h-[46px] flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] font-bold transition-colors ${
+              mode === 'gallery'
+                ? 'bg-accent text-accent-foreground'
+                : 'text-text-secondary active:bg-canvas'
+            }`}
+          >
+            <LayoutGrid className="h-5 w-5" />
+            <span>갤러리</span>
+          </button>
+          <button
+            type="button"
+            aria-current={mode === 'studio' ? 'page' : undefined}
+            onClick={() => setMode('studio')}
+            className={`flex min-h-[46px] flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] font-bold transition-colors ${
+              mode === 'studio'
+                ? 'bg-accent text-accent-foreground'
+                : 'text-text-secondary active:bg-canvas'
+            }`}
+          >
+            <Palette className="h-5 w-5" />
+            <span>스튜디오</span>
+          </button>
+          <button
+            type="button"
+            aria-current={mode === 'validator' ? 'page' : undefined}
+            onClick={() => setMode('validator')}
+            className={`flex min-h-[46px] flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] font-bold transition-colors ${
+              mode === 'validator'
+                ? 'bg-accent text-accent-foreground'
+                : 'text-text-secondary active:bg-canvas'
+            }`}
+          >
+            <FileSearch className="h-5 w-5" />
+            <span>파일 검증기</span>
+          </button>
+        </div>
+      </nav>
 
       {exportOpen && <ExportModal onClose={() => setExportOpen(false)} />}
     </div>

@@ -10,6 +10,7 @@ import {
   Palette,
   RefreshCw,
   Search,
+  Share,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
@@ -18,6 +19,7 @@ import {
   type GalleryIndex,
   type GalleryThemeEntry,
 } from '../core/galleryTypes';
+import { shareOrDownloadKtheme, supportsNativeFileShare } from '../core/iosShare';
 import { importKthemeFromBytes } from '../core/packagers';
 import {
   fetchGalleryIndex,
@@ -47,6 +49,7 @@ export function GalleryView() {
   const [directInput, setDirectInput] = useState('');
   const [directBusy, setDirectBusy] = useState<'studio' | 'validator' | null>(null);
   const [showRegisterGuide, setShowRegisterGuide] = useState(false);
+  const canNativeShare = useMemo(() => supportsNativeFileShare(), []);
 
   const reloadIndex = useCallback(async () => {
     setLoadingIndex(true);
@@ -118,6 +121,36 @@ export function GalleryView() {
     }
   };
 
+  const handleShareOrDownloadKtheme = async (entry: GalleryThemeEntry) => {
+    setBusyKey(`${entry.slug}:share`);
+    try {
+      const bytes = await fetchRemoteBytes(entry.urls.kthemeRaw);
+      const fileName = entry.urls.kthemeRaw.split('/').pop() || `${entry.slug}.ktheme`;
+      const blob = new Blob([bytes as Uint8Array<ArrayBuffer>], {
+        type: 'application/octet-stream',
+      });
+      const outcome = await shareOrDownloadKtheme(blob, fileName, entry.name);
+      if (outcome === 'shared') {
+        setStatusMessage({
+          kind: 'success',
+          text: `${entry.name} (${fileName}) 공유 시트를 열었어요. 카카오톡 ‘나와의 채팅’으로 보내 바로 적용하세요.`,
+        });
+      } else if (outcome === 'downloaded') {
+        setStatusMessage({
+          kind: 'success',
+          text: `${fileName} (${formatBytes(blob.size)})을 내려받았어요.`,
+        });
+      }
+    } catch (err) {
+      setStatusMessage({
+        kind: 'error',
+        text: err instanceof Error ? err.message : '.ktheme 파일을 불러오지 못했어요.',
+      });
+    } finally {
+      setBusyKey(null);
+    }
+  };
+
   const handleDirectOpen = async (target: 'studio' | 'validator') => {
     const raw = directInput.trim();
     if (!raw) return;
@@ -152,41 +185,41 @@ export function GalleryView() {
   };
 
   return (
-    <main className="min-h-0 flex-1 overflow-y-auto bg-slate-50 p-4 sm:p-6">
-      <div className="mx-auto max-w-6xl space-y-5">
+    <main className="min-h-0 flex-1 overflow-y-auto bg-canvas p-3 sm:p-6">
+      <div className="mx-auto max-w-6xl space-y-4 sm:space-y-5">
         {/* Header + SPI-style registry controls */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs">
-          <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="rounded-2xl border border-border bg-white p-4 shadow-2xs sm:p-5">
+          <div className="flex flex-wrap items-start justify-between gap-3 sm:gap-4">
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-base font-extrabold text-slate-950">테마 갤러리</h1>
-                <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-700">
-                  등록 테마 {index?.themes.length ?? 0}개 · CI 자동 검증
+                <h1 className="text-base font-extrabold text-text-primary">테마 갤러리</h1>
+                <span className="rounded-full bg-canvas px-2.5 py-0.5 text-[11px] font-semibold text-text-secondary">
+                  공개 {filteredThemes.length}개 · CI 자동 검증
                 </span>
               </div>
-              <p className="mt-1 text-xs text-slate-600">
-                <code>registry/themes.json</code>에 등록된 공개 테마 리포를 GitHub Actions CI가
-                검증·색인해 정적 갤러리로 제공합니다.
+              <p className="mt-1 text-xs text-text-secondary">
+                <code>registry/themes.json</code>의 공개 테마 리포를 GitHub Actions CI가
+                검증·색인해 제공합니다.
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
               <button
                 type="button"
                 onClick={() => setShowRegisterGuide((v) => !v)}
                 aria-expanded={showRegisterGuide}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50"
+                className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-border bg-white px-3 py-2 text-xs font-semibold text-text-primary hover:bg-canvas sm:min-h-0 sm:flex-none sm:rounded-lg"
               >
                 <GitPullRequest className="h-3.5 w-3.5" />
-                <span>테마 리포 등록 방법</span>
+                <span>등록 방법</span>
               </button>
               <a
                 href="https://github.com/FroGrizzly/KakaoTalkThemeStudio/edit/main/registry/themes.json"
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-2 text-xs font-bold text-white hover:bg-slate-800"
+                className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-accent px-3 py-2 text-xs font-bold text-accent-foreground hover:bg-black sm:min-h-0 sm:flex-none sm:rounded-lg"
               >
-                <GitPullRequest className="h-3.5 w-3.5 text-amber-300" />
+                <GitPullRequest className="h-3.5 w-3.5" />
                 <span>PR로 테마 등록</span>
               </a>
             </div>
@@ -217,20 +250,20 @@ export function GalleryView() {
           )}
 
           {/* Search + Direct repo open bar */}
-          <div className="mt-4 grid grid-cols-1 gap-3 lg:grid-cols-[1fr_auto_1.2fr]">
+          <div className="mt-4 grid grid-cols-1 gap-2.5 lg:grid-cols-[1fr_auto_1.2fr]">
             <div className="relative">
-              <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-text-secondary" />
               <input
                 type="search"
                 aria-label="등록된 테마 검색"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="테마 이름, 제작자, 태그 검색…"
-                className="w-full rounded-lg border border-slate-300 bg-white py-2 pr-3 pl-9 text-xs text-slate-900 outline-none focus:border-slate-900"
+                className="min-h-[44px] w-full rounded-xl border border-border bg-white py-2 pr-3 pl-9 text-base text-text-primary outline-none focus:border-accent sm:min-h-0 sm:rounded-lg sm:text-xs"
               />
             </div>
 
-            <div className="flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-100 p-0.5">
+            <div className="grid grid-cols-3 gap-1 rounded-xl border border-border bg-canvas p-1 sm:flex sm:items-center sm:rounded-lg sm:p-0.5">
               {(
                 [
                   { id: 'all', label: '전체' },
@@ -243,10 +276,10 @@ export function GalleryView() {
                   type="button"
                   aria-pressed={styleFilter === opt.id}
                   onClick={() => setStyleFilter(opt.id)}
-                  className={`rounded-md px-3 py-1.5 text-xs font-semibold ${
+                  className={`min-h-[38px] rounded-lg px-3 py-1.5 text-xs font-semibold sm:min-h-0 sm:rounded-md ${
                     styleFilter === opt.id
-                      ? 'bg-white text-slate-950 shadow-2xs'
-                      : 'text-slate-600 hover:text-slate-900'
+                      ? 'bg-white text-text-primary shadow-2xs'
+                      : 'text-text-secondary hover:text-text-primary'
                   }`}
                 >
                   {opt.label}
@@ -261,26 +294,26 @@ export function GalleryView() {
               }}
               className="flex items-center gap-1.5"
             >
-              <div className="relative flex-1">
-                <Link2 className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+              <div className="relative min-w-0 flex-1">
+                <Link2 className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-text-secondary" />
                 <input
                   type="text"
                   aria-label="GitHub 리포 또는 raw .ktheme URL 직접 입력"
                   value={directInput}
                   onChange={(e) => setDirectInput(e.target.value)}
-                  placeholder="미등록 리포 열기: owner/repo 또는 raw .ktheme URL"
-                  className="w-full rounded-lg border border-slate-300 bg-white py-2 pr-2.5 pl-8 font-mono text-[11px] text-slate-900 outline-none focus:border-slate-900"
+                  placeholder="owner/repo 또는 raw .ktheme URL"
+                  className="min-h-[44px] w-full rounded-xl border border-border bg-white py-2 pr-2.5 pl-8 font-mono text-base text-text-primary outline-none focus:border-accent sm:min-h-0 sm:rounded-lg sm:text-[11px]"
                 />
               </div>
               <button
                 type="submit"
                 disabled={!directInput.trim() || directBusy !== null}
-                className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-900 bg-slate-900 px-2.5 py-2 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-45"
+                className="inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-xl border border-accent bg-accent px-3 py-2 text-xs font-semibold text-accent-foreground hover:bg-black disabled:opacity-45 sm:min-h-0 sm:rounded-lg sm:px-2.5"
               >
                 {directBusy === 'studio' ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
                 ) : (
-                  <Palette className="h-3.5 w-3.5 text-amber-300" />
+                  <Palette className="h-3.5 w-3.5" />
                 )}
                 <span>열기</span>
               </button>
@@ -288,7 +321,7 @@ export function GalleryView() {
                 type="button"
                 disabled={!directInput.trim() || directBusy !== null}
                 onClick={() => void handleDirectOpen('validator')}
-                className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-45"
+                className="inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-xl border border-border bg-white px-3 py-2 text-xs font-semibold text-text-primary hover:bg-canvas disabled:opacity-45 sm:min-h-0 sm:rounded-lg sm:px-2.5"
               >
                 {directBusy === 'validator' ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -331,6 +364,7 @@ export function GalleryView() {
             {filteredThemes.map((theme) => {
               const openingStudio = busyKey === `${theme.slug}:studio`;
               const openingValidator = busyKey === `${theme.slug}:validator`;
+              const sharingKtheme = busyKey === `${theme.slug}:share`;
               const swatches = [
                 theme.palette.headerBg,
                 theme.palette.mainBg,
@@ -362,7 +396,7 @@ export function GalleryView() {
                           className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl text-sm font-black shadow-md"
                           style={{
                             backgroundColor: theme.palette.sendBubbleBg,
-                            color: '#FFFFFF',
+                            color: 'var(--dw-color-surface)',
                           }}
                         >
                           KT
@@ -376,7 +410,7 @@ export function GalleryView() {
                       </div>
                     </div>
 
-                    {/* Mini phone thumbnails */}
+                    {/* Desktop side mini phone thumbnails */}
                     <div className="hidden shrink-0 items-center gap-2 sm:flex">
                       {theme.urls.chatPreview && (
                         <img
@@ -394,6 +428,36 @@ export function GalleryView() {
                       )}
                     </div>
                   </div>
+
+                  {/* Mobile-first ALWAYS-VISIBLE dual visual strip (iPhone 375-430px) */}
+                  {(theme.urls.chatPreview || theme.urls.passcodePreview) && (
+                    <div className="grid grid-cols-2 gap-2 border-b border-border bg-canvas p-3 sm:hidden">
+                      {theme.urls.chatPreview && (
+                        <div className="relative h-32 overflow-hidden rounded-xl border border-border bg-slate-900">
+                          <img
+                            src={theme.urls.chatPreview}
+                            alt={`${theme.name} 대화방 미리보기`}
+                            className="h-full w-full object-cover"
+                          />
+                          <span className="absolute bottom-1.5 left-1.5 rounded-full bg-slate-950/75 px-2 py-0.5 text-[10px] font-bold text-white backdrop-blur-xs">
+                            대화방
+                          </span>
+                        </div>
+                      )}
+                      {theme.urls.passcodePreview && (
+                        <div className="relative h-32 overflow-hidden rounded-xl border border-border bg-slate-900">
+                          <img
+                            src={theme.urls.passcodePreview}
+                            alt={`${theme.name} 잠금화면 미리보기`}
+                            className="h-full w-full object-cover"
+                          />
+                          <span className="absolute bottom-1.5 left-1.5 rounded-full bg-slate-950/75 px-2 py-0.5 text-[10px] font-bold text-white backdrop-blur-xs">
+                            잠금화면
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  )}
 
                   {/* Card Details */}
                   <div className="flex flex-1 flex-col justify-between gap-4 p-4">
@@ -449,54 +513,61 @@ export function GalleryView() {
                       </div>
                     </div>
 
-                    {/* Action Bar */}
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
-                      <div className="flex flex-wrap items-center gap-1.5">
+                    {/* Action Bar — Mobile 44pt 2-up primary CTAs + Desktop compact row */}
+                    <div className="flex flex-col gap-2.5 border-t border-border pt-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+                      <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center sm:gap-1.5">
                         <button
                           type="button"
                           disabled={busyKey !== null}
                           onClick={() => void handleOpenInStudio(theme)}
-                          className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-bold text-white hover:bg-slate-800 disabled:opacity-50"
+                          className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-border bg-white px-3 py-2 text-xs font-bold text-text-primary hover:bg-canvas disabled:opacity-50 sm:min-h-0 sm:rounded-lg sm:border-accent sm:bg-accent sm:py-1.5 sm:text-accent-foreground sm:hover:bg-black"
                         >
                           {openingStudio ? (
                             <Loader2 className="h-3.5 w-3.5 animate-spin" />
                           ) : (
-                            <Palette className="h-3.5 w-3.5 text-amber-300" />
+                            <Palette className="h-3.5 w-3.5" />
                           )}
-                          <span>스튜디오에서 열기</span>
+                          <span>미리보기 · 열기</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          disabled={busyKey !== null}
+                          onClick={() => void handleShareOrDownloadKtheme(theme)}
+                          className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-accent px-3 py-2 text-xs font-bold text-accent-foreground hover:bg-black disabled:opacity-50 sm:min-h-0 sm:rounded-lg sm:border sm:border-border sm:bg-white sm:px-2.5 sm:py-1.5 sm:font-semibold sm:text-text-primary sm:hover:bg-canvas"
+                        >
+                          {sharingKtheme ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          ) : canNativeShare ? (
+                            <Share className="h-3.5 w-3.5" />
+                          ) : (
+                            <Download className="h-3.5 w-3.5" />
+                          )}
+                          <span>{canNativeShare ? '카톡 바로 공유' : '.ktheme 받기'}</span>
                         </button>
 
                         <button
                           type="button"
                           disabled={busyKey !== null}
                           onClick={() => void handleOpenInValidator(theme)}
-                          className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                          className="col-span-2 inline-flex min-h-[40px] items-center justify-center gap-1 rounded-xl border border-border bg-canvas px-2.5 py-1.5 text-xs font-semibold text-text-primary hover:bg-canvas disabled:opacity-50 sm:col-span-1 sm:min-h-0 sm:rounded-lg sm:bg-white"
                         >
                           {openingValidator ? (
                             <Loader2 className="h-3.5 w-3.5 animate-spin" />
                           ) : (
                             <FileSearch className="h-3.5 w-3.5" />
                           )}
-                          <span>검증기</span>
+                          <span>패키지 검증기에서 열기</span>
                         </button>
-
-                        <a
-                          href={theme.urls.kthemeRaw}
-                          download
-                          className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-                        >
-                          <Download className="h-3.5 w-3.5" />
-                          <span>.ktheme</span>
-                        </a>
                       </div>
 
-                      <div className="flex items-center gap-2 text-[11px] font-semibold text-slate-600">
+                      <div className="flex items-center justify-end gap-3 text-[11px] font-semibold text-text-secondary">
                         {theme.urls.creditsUrl && (
                           <a
                             href={theme.urls.creditsUrl}
                             target="_blank"
                             rel="noreferrer"
-                            className="hover:text-slate-950 hover:underline"
+                            className="py-1 hover:text-text-primary hover:underline"
                           >
                             출처
                           </a>
@@ -505,7 +576,7 @@ export function GalleryView() {
                           href={theme.repoUrl}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex items-center gap-1 hover:text-slate-950 hover:underline"
+                          className="inline-flex items-center gap-1 py-1 hover:text-text-primary hover:underline"
                         >
                           <span>GitHub</span>
                           <ExternalLink className="h-3 w-3" />

@@ -1,0 +1,15 @@
+.dw-canvas-root { position: relative; }
+.dw-node-1 { position: absolute; left: 560px; top: 80px; width: 132px; height: 40px; display: flex; flex-direction: row; gap: var(--dw-space-sm); padding: 10px 18px 10px 18px; box-sizing: border-box; background: var(--dw-color-accent); border-radius: var(--dw-radius-md); }
+.dw-node-2 { width: 92px; height: 18px; color: var(--dw-color-accent-foreground); font-size: 14px; font-weight: semibold; }
+.dw-node-3 { position: absolute; left: 80px; top: 80px; width: 393px; height: 640px; display: flex; flex-direction: column; gap: var(--dw-space-lg); padding: 24px 24px 24px 24px; box-sizing: border-box; background: var(--dw-color-canvas); border: 1px solid var(--dw-color-border); border-radius: var(--dw-radius-lg); }
+.dw-node-4 { width: 345px; height: 48px; display: flex; flex-direction: row; gap: var(--dw-space-sm); padding: 8px 12px 8px 12px; box-sizing: border-box; background: var(--dw-color-surface-elevated); border: 1px solid var(--dw-color-border); border-radius: var(--dw-radius-md); }
+.dw-node-5 { width: 32px; height: 32px; background: var(--dw-color-accent); border-radius: var(--dw-radius-sm); }
+.dw-node-6 { width: 190px; height: 28px; color: var(--dw-color-text-primary); font-size: 22px; font-weight: bold; }
+.dw-node-7 { width: 345px; height: 176px; display: flex; flex-direction: column; gap: var(--dw-space-md); padding: 18px 18px 18px 18px; box-sizing: border-box; background: var(--dw-color-surface); border: 1px solid var(--dw-color-border); border-radius: var(--dw-radius-lg); }
+.dw-node-8 { width: 309px; height: 24px; color: var(--dw-color-text-primary); font-size: 17px; font-weight: semibold; }
+.dw-node-9 { width: 309px; height: 40px; color: var(--dw-color-text-secondary); font-size: 14px; font-weight: regular; }
+.dw-node-10 { width: 132px; height: 40px; }
+.dw-node-11 { position: absolute; left: 16px; top: 10px; width: 92px; height: 18px; color: var(--dw-color-accent-foreground); font-size: 14px; font-weight: semibold; }
+.dw-node-12 { width: 96px; height: 96px; background: var(--dw-color-accent); border: 2px solid var(--dw-color-accent); }
+.dw-node-13 { position: absolute; left: 560px; top: 152px; width: 132px; height: 40px; }
+.dw-node-14 { position: absolute; left: 16px; top: 10px; width: 92px; height: 18px; color: var(--dw-color-accent-foreground); font-size: 14px; font-weight: semibold; }

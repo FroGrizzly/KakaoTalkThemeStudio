@@ -167,9 +167,9 @@ function PhoneMockup({
         </span>
       </div>
 
-      {/* Device Shell */}
+      {/* Device Shell — scales smoothly on narrow 375px iPhone screens */}
       <div
-        className={`relative flex h-[584px] w-[294px] flex-col overflow-hidden border-[6px] border-slate-900 bg-slate-900 shadow-xl ${
+        className={`relative flex h-[548px] w-[276px] flex-col overflow-hidden border-[6px] border-slate-900 bg-slate-900 shadow-xl sm:h-[584px] sm:w-[294px] ${
           os === 'ios' ? 'rounded-[38px]' : 'rounded-[28px]'
         }`}
       >
@@ -507,7 +507,7 @@ function PhoneMockup({
                               ? '2px'
                               : '5px',
                         padding: bubblePad,
-                        outline: showNinePatch ? '1.5px dashed #ef4444' : undefined,
+                        outline: showNinePatch ? '1.5px dashed var(--dw-color-danger)' : undefined,
                       }}
                     >
                       새로 만든 테마 느낌 어때요?
@@ -561,7 +561,7 @@ function PhoneMockup({
                             ? '2px'
                             : '5px',
                       padding: bubblePad,
-                      outline: showNinePatch ? '1.5px dashed #ef4444' : undefined,
+                      outline: showNinePatch ? '1.5px dashed var(--dw-color-danger)' : undefined,
                     }}
                   >
                     iOS랑 Android 둘 다 깔끔하게 나와요!
@@ -581,7 +581,7 @@ function PhoneMockup({
                     color: colors.sendBubbleText,
                     borderRadius: bubbleRadius,
                     padding: bubblePad,
-                    outline: showNinePatch ? '1.5px dashed #ef4444' : undefined,
+                    outline: showNinePatch ? '1.5px dashed var(--dw-color-danger)' : undefined,
                   }}
                 >
                   연속 말풍선 간격 확인 중
@@ -931,10 +931,14 @@ export function LivePreview() {
       aria-label="실시간 테마 미리보기"
       className="flex min-h-0 flex-1 flex-col overflow-hidden"
     >
-      {/* Preview control strip */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-white px-4 py-2.5">
+      {/* Preview control strip — swipeable single-row strips on iPhone */}
+      <div className="flex flex-col gap-2 border-b border-border bg-white px-3 py-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:px-4 sm:py-2.5">
         {/* Screen tabs */}
-        <div role="tablist" aria-label="미리보기 화면 선택" className="flex flex-wrap gap-1">
+        <div
+          role="tablist"
+          aria-label="미리보기 화면 선택"
+          className="no-scrollbar flex flex-nowrap gap-1 overflow-x-auto sm:flex-wrap"
+        >
           {SCREEN_TABS.map((tab) => {
             const selected = previewScreen === tab.id;
             return (
@@ -944,10 +948,10 @@ export function LivePreview() {
                 type="button"
                 aria-selected={selected}
                 onClick={() => setPreviewScreen(tab.id)}
-                className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+                className={`min-h-[38px] shrink-0 rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors sm:min-h-0 sm:rounded-lg sm:px-2.5 ${
                   selected
-                    ? 'bg-slate-900 text-white shadow-xs'
-                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                    ? 'bg-accent text-accent-foreground shadow-xs'
+                    : 'text-text-secondary hover:bg-canvas hover:text-text-primary'
                 }`}
               >
                 {tab.label}
@@ -957,11 +961,11 @@ export function LivePreview() {
         </div>
 
         {/* Platform & visual overlays */}
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="no-scrollbar flex flex-nowrap items-center gap-1.5 overflow-x-auto sm:flex-wrap sm:gap-2">
           <div
             role="group"
             aria-label="플랫폼 프레임 선택"
-            className="flex rounded-lg border border-slate-200 bg-slate-100 p-0.5"
+            className="flex shrink-0 rounded-xl border border-border bg-canvas p-0.5 sm:rounded-lg"
           >
             {PLATFORM_MODES.map((p) => {
               const active = previewPlatform === p.id;
@@ -971,8 +975,8 @@ export function LivePreview() {
                   type="button"
                   aria-pressed={active}
                   onClick={() => setPreviewPlatform(p.id)}
-                  className={`rounded-md px-2 py-1 text-xs font-semibold transition-colors ${
-                    active ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+                  className={`min-h-[34px] shrink-0 rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors sm:min-h-0 sm:rounded-md sm:px-2 ${
+                    active ? 'bg-white text-text-primary shadow-xs' : 'text-text-secondary hover:text-text-primary'
                   }`}
                 >
                   {p.label}
@@ -985,10 +989,10 @@ export function LivePreview() {
             type="button"
             aria-pressed={showPressedState}
             onClick={togglePressedState}
-            className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-xs font-medium transition-colors ${
+            className={`inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-xl border px-2.5 py-1 text-xs font-medium transition-colors sm:min-h-0 sm:rounded-lg sm:px-2 ${
               showPressedState
                 ? 'border-amber-500 bg-amber-50 text-amber-900'
-                : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                : 'border-border bg-white text-text-secondary hover:bg-canvas'
             }`}
           >
             <span>{showPressedState ? '✓' : ''}</span>
@@ -999,10 +1003,10 @@ export function LivePreview() {
             type="button"
             aria-pressed={showNinePatchOverlay}
             onClick={toggleNinePatchOverlay}
-            className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-xs font-medium transition-colors ${
+            className={`inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-xl border px-2.5 py-1 text-xs font-medium transition-colors sm:min-h-0 sm:rounded-lg sm:px-2 ${
               showNinePatchOverlay
                 ? 'border-cyan-600 bg-cyan-50 text-cyan-900'
-                : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                : 'border-border bg-white text-text-secondary hover:bg-canvas'
             }`}
           >
             <Grid className="h-3.5 w-3.5" />
@@ -1013,10 +1017,10 @@ export function LivePreview() {
             type="button"
             aria-pressed={showContrastOverlay}
             onClick={toggleContrastOverlay}
-            className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-xs font-medium transition-colors ${
+            className={`inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-xl border px-2.5 py-1 text-xs font-medium transition-colors sm:min-h-0 sm:rounded-lg sm:px-2 ${
               showContrastOverlay
                 ? 'border-emerald-600 bg-emerald-50 text-emerald-900'
-                : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                : 'border-border bg-white text-text-secondary hover:bg-canvas'
             }`}
           >
             <Eye className="h-3.5 w-3.5" />
@@ -1026,7 +1030,7 @@ export function LivePreview() {
       </div>
 
       {/* Preview stage */}
-      <div className="stage-grid flex flex-1 items-center justify-center overflow-auto p-6">
+      <div className="stage-grid flex flex-1 items-start justify-center overflow-auto px-3 py-4 sm:items-center sm:p-6">
         <div
           className={`flex flex-wrap items-start justify-center gap-8 ${
             previewPlatform === 'both' ? '' : ''

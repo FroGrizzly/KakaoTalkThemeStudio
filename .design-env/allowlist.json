@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "ruleId": "web-raw-hex",
+      "path": "index.html",
+      "reason": "HTML meta theme-color requires a literal hex value and cannot resolve CSS custom properties"
+    },
+    {
+      "ruleId": "web-raw-hex",
+      "path": "src/components/InspectorPanel.tsx",
+      "reason": "Native HTML input[type=color] value attribute requires a literal 6-digit hex fallback"
+    },
+    {
+      "ruleId": "web-raw-hex",
+      "path": "src/components/ImageCropModal.tsx",
+      "reason": "HTML5 Canvas 2D ctx.fillStyle and ctx.strokeStyle draw crop guide overlays and cannot consume CSS custom properties"
+    },
+    {
+      "ruleId": "web-raw-hex",
+      "path": "docs/design/draft-apple-utility.html",
+      "reason": "Standalone Design Studio co-design comparison draft prototype"
+    },
+    {
+      "ruleId": "web-raw-hex",
+      "path": "docs/design/draft-swatch-gallery.html",
+      "reason": "Standalone Design Studio co-design comparison draft prototype"
+    },
+    {
+      "ruleId": "web-raw-hex",
+      "path": "docs/design/draft-precision-console.html",
+      "reason": "Standalone Design Studio co-design comparison draft prototype"
+    }
+  ]
+}
