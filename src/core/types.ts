@@ -1,5 +1,16 @@
 export type PlatformTarget = 'ios' | 'android' | 'both';
-export type PreviewScreen = 'friends' | 'chats' | 'chatroom' | 'passcode' | 'themes' | 'splash';
+export type PreviewScreen =
+  | 'friends'
+  | 'chats'
+  | 'now'
+  | 'shortform'
+  | 'more'
+  | 'chatroom'
+  | 'passcode'
+  | 'banners'
+  | 'tablet'
+  | 'themes'
+  | 'splash';
 export type ThemeStyleMode = 'light' | 'dark';
 export type BubbleTailStyle = 'rounded' | 'sharp' | 'none';
 

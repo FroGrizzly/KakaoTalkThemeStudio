@@ -7,13 +7,16 @@ import {
   EyeOff,
   Gift,
   Grid,
+  Heart,
   Lock,
   Maximize2,
   MessageCircle,
   MoreHorizontal,
+  Navigation,
   Plus,
   Search,
   Settings,
+  Share2,
   ShoppingBag,
   Smile,
   User,
@@ -30,8 +33,13 @@ import { useStudioStore } from '../store/useStudioStore';
 const SCREEN_TABS: Array<{ id: PreviewScreen; label: string }> = [
   { id: 'friends', label: '친구' },
   { id: 'chats', label: '채팅' },
+  { id: 'now', label: '지금' },
+  { id: 'shortform', label: '숏폼' },
+  { id: 'more', label: '더보기' },
   { id: 'chatroom', label: '대화방' },
   { id: 'passcode', label: '잠금' },
+  { id: 'banners', label: '배너·알림' },
+  { id: 'tablet', label: '가로·태블릿' },
   { id: 'themes', label: '테마 목록' },
   { id: 'splash', label: '스플래시' },
 ];
@@ -101,7 +109,13 @@ function PhoneMockup({
 
   // Friends & chats tabs: the main background (color + image) runs behind the status bar and header.
   // Guide: "헤더 배경: 상단/센터 기준 크롭" (iOS), "이미지 상단기준 크롭" (Android).
-  const isMainScreen = screen === 'friends' || screen === 'chats';
+  const isMainScreen =
+    screen === 'friends' ||
+    screen === 'chats' ||
+    screen === 'now' ||
+    screen === 'more' ||
+    screen === 'banners';
+  const isLandscape = screen === 'tablet';
   const mainBackground: CSSProperties = {
     backgroundColor: colors.mainBg,
     backgroundImage: assets.mainBgImage ? `url(${assets.mainBgImage.dataUrl})` : undefined,
@@ -171,69 +185,90 @@ function PhoneMockup({
     </div>
   );
 
-  const renderTabBar = (activeIndex: number) => {
-    const items = [
-      { icon: User, label: '친구', slot: 'tabFriends' as const },
-      { icon: MessageCircle, label: '채팅', badge: '3', slot: 'tabChats' as const },
-      { icon: Users, label: '지금', slot: 'tabOpenChats' as const },
-      { icon: ShoppingBag, label: '쇼핑', slot: 'tabShopping' as const },
-      { icon: MoreHorizontal, label: '더보기', slot: 'tabMore' as const },
-    ];
+  const tabItems = [
+    { icon: User, label: '친구', slot: 'tabFriends' as const },
+    { icon: MessageCircle, label: '채팅', badge: '3', slot: 'tabChats' as const },
+    { icon: Users, label: '지금', slot: 'tabOpenChats' as const },
+    { icon: ShoppingBag, label: '쇼핑', slot: 'tabShopping' as const },
+    { icon: MoreHorizontal, label: '더보기', slot: 'tabMore' as const },
+  ];
+
+  const renderTabIcon = (item: (typeof tabItems)[number], active: boolean) => {
+    const Icon = item.icon;
+    const customIcon = assets[item.slot];
+    return (
+      <div className="relative flex flex-col items-center gap-0.5">
+        {customIcon ? (
+          <img
+            src={active && customIcon.dataUrlSelected ? customIcon.dataUrlSelected : customIcon.dataUrl}
+            alt={item.label}
+            className={`h-7 w-7 object-contain ${
+              active || customIcon.dataUrlSelected ? 'opacity-100' : 'opacity-65'
+            }`}
+          />
+        ) : (
+          <Icon
+            className="h-5 w-5"
+            style={{ color: active ? colors.tabIconSelected : colors.tabIconNormal }}
+            strokeWidth={active ? 2.4 : 1.8}
+          />
+        )}
+        {item.badge && (
+          <span
+            className="absolute -top-1.5 -right-2.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[9px] font-bold"
+            style={{ backgroundColor: colors.tabBadgeBg, color: colors.tabBadgeText }}
+          >
+            {item.badge}
+          </span>
+        )}
+      </div>
+    );
+  };
+
+  // Guide: short-form tab switches the tab bar to #111113; the tab banner bubble prefers a dark color.
+  const SHORT_FORM_TAB_BAR = '#111113';
+  const darkSurface = isLightColor(colors.mainBg)
+    ? '#2B2B30'
+    : `color-mix(in srgb, ${colors.primaryText} 18%, ${colors.mainBg})`;
+
+  const renderTabBar = (
+    activeIndex: number,
+    opts: { shortForm?: boolean; banner?: string } = {},
+  ) => {
+    const barBg = opts.shortForm ? SHORT_FORM_TAB_BAR : colors.tabBarBg;
     return (
       <div
         className="relative flex h-13 shrink-0 items-center justify-around border-t bg-cover bg-center px-1"
         style={{
-          backgroundColor: colors.tabBarBg,
+          backgroundColor: barBg,
           // Android dropped the tab bar background image in 26.9.0 (color only)
-          backgroundImage: os === 'ios' && assets.tabBarBgImage
-            ? `url(${assets.tabBarBgImage.dataUrl})`
-            : undefined,
-          borderColor: colors.divider,
+          backgroundImage:
+            os === 'ios' && assets.tabBarBgImage && !opts.shortForm
+              ? `url(${assets.tabBarBgImage.dataUrl})`
+              : undefined,
+          borderColor: opts.shortForm ? 'transparent' : colors.divider,
         }}
       >
-        {items.map((item, idx) => {
-          const Icon = item.icon;
-          const active = idx === activeIndex;
-          const customIcon = assets[item.slot];
-          return (
-            <div key={item.label} className="relative flex flex-col items-center gap-0.5">
-              {customIcon ? (
-                <img
-                  src={active && customIcon.dataUrlSelected ? customIcon.dataUrlSelected : customIcon.dataUrl}
-                  alt={item.label}
-                  className={`h-7 w-7 object-contain ${
-                    active || customIcon.dataUrlSelected ? 'opacity-100' : 'opacity-65'
-                  }`}
-                />
-              ) : (
-                <Icon
-                  className="h-5 w-5"
-                  style={{ color: active ? colors.tabIconSelected : colors.tabIconNormal }}
-                  strokeWidth={active ? 2.4 : 1.8}
-                />
-              )}
-              {item.badge && (
+        {tabItems.map((item, idx) => (
+          <div key={item.label} className="relative">
+            {renderTabIcon(item, idx === activeIndex)}
+            {opts.banner && idx === 2 && (
+              <div
+                className="pointer-events-none absolute bottom-9 left-1/2 z-10 -translate-x-1/2 rounded-lg px-2 py-1 text-[10px] font-semibold whitespace-nowrap text-white shadow-md"
+                style={{ backgroundColor: darkSurface }}
+              >
+                {opts.banner}
                 <span
-                  className="absolute -top-1.5 -right-2.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[9px] font-bold"
-                  style={{
-                    backgroundColor: colors.tabBadgeBg,
-                    color: colors.tabBadgeText,
-                  }}
-                >
-                  {item.badge}
-                </span>
-              )}
-            </div>
-          );
-        })}
+                  className="absolute -bottom-1 left-1/2 h-2 w-2 -translate-x-1/2 rotate-45"
+                  style={{ backgroundColor: darkSurface }}
+                />
+              </div>
+            )}
+          </div>
+        ))}
         {showContrast && (
           <div className="pointer-events-none absolute -top-3 right-2">
-            <ContrastPill
-              fg={colors.tabIconSelected}
-              bg={colors.tabBarBg}
-              min={3.0}
-              label="탭"
-            />
+            <ContrastPill fg={colors.tabIconSelected} bg={colors.tabBarBg} min={3.0} label="탭" />
           </div>
         )}
       </div>
@@ -256,23 +291,40 @@ function PhoneMockup({
       {/* Device Shell — scales smoothly on narrow 375px iPhone screens; fixed 294x584 inside auto-fit fullscreen */}
       <div
         className={`relative flex flex-col overflow-hidden border-[6px] border-slate-900 bg-slate-900 shadow-xl ${
-          fixedFullSize ? 'h-[584px] w-[294px]' : 'h-[548px] w-[276px] sm:h-[584px] sm:w-[294px]'
+          isLandscape
+            ? fixedFullSize
+              ? 'h-[294px] w-[584px]'
+              : 'h-[276px] w-[548px] sm:h-[294px] sm:w-[584px]'
+            : fixedFullSize
+              ? 'h-[584px] w-[294px]'
+              : 'h-[548px] w-[276px] sm:h-[584px] sm:w-[294px]'
         } ${os === 'ios' ? 'rounded-[38px]' : 'rounded-[28px]'}`}
-        style={isMainScreen ? mainBackground : undefined}
+        style={
+          isMainScreen
+            ? mainBackground
+            : screen === 'shortform'
+              ? { backgroundColor: SHORT_FORM_TAB_BAR }
+              : undefined
+        }
       >
         {/* Status Bar */}
         <div
           className="flex h-8 shrink-0 items-center justify-between px-5 text-[11px] font-semibold"
           style={{
-            backgroundColor: isMainScreen
-              ? 'transparent'
-              : screen === 'chatroom'
+            backgroundColor:
+              isMainScreen || screen === 'shortform'
+                ? 'transparent'
+                : screen === 'tablet'
+                  ? colors.mainBg
+                  : screen === 'chatroom'
                 ? colors.chatBg
                 : screen === 'passcode'
                   ? colors.passcodeBg
                   : colors.headerBg,
             color:
-              screen === 'passcode'
+              screen === 'shortform'
+                ? '#FFFFFF'
+                : screen === 'passcode'
                 ? colors.passcodeTitleText
                 : screen === 'chatroom'
                   ? colors.dateText
@@ -959,6 +1011,352 @@ function PhoneMockup({
           );
         })()}
 
+        {screen === 'now' && (
+          // Guide: 3rd/4th tab body = MainViewStyle-Secondary (iOS) / theme_body_secondary_cell_color (Android).
+          // No dedicated studio colors yet, so the main background and text colors stand in.
+          <div className="flex min-h-0 flex-1 flex-col">
+            <div className="flex h-11 shrink-0 items-center justify-between px-4">
+              <span className="text-base font-bold" style={{ color: colors.headerText }}>
+                지금
+              </span>
+              <div className="flex items-center gap-3" style={{ color: colors.headerIcon }}>
+                <Search className="h-4 w-4" />
+                <Settings className="h-4 w-4" />
+              </div>
+            </div>
+            {renderChips(['오픈채팅', '숏폼'], 0)}
+            <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto px-4 pb-3">
+              <div className="pt-1 text-[13px] font-bold" style={{ color: colors.primaryText }}>
+                지금 뜨는 커뮤니티
+              </div>
+              {[
+                { title: '해외 여행 사진방', meta: '1시간 전 · 참여 중', body: '에펠탑은 언제 봐도 로망 그 자체네요!', comments: 256 },
+                { title: '수도권 날씨 실시간 대화방', meta: '30분 전 · 일상', body: '오늘 아침 바람 완전 가을 같지 않나요?', comments: 16 },
+                { title: '힐링 명언 모음방', meta: '2시간 전 · 사진 5장', body: '스트레스 한계에 도달하면 아무것도 안 합니다 ㅋㅋ', comments: 42 },
+              ].map((room, i) => (
+                <div
+                  key={room.title}
+                  className="rounded-xl p-3"
+                  style={{
+                    backgroundColor: pressed && i === 0 ? colors.pressedCellBg : tint(colors.primaryText, 6),
+                  }}
+                >
+                  <div className="flex items-center gap-2">
+                    {renderAvatar(room.title[0], 'h-7 w-7', 'rounded-[10px]', `${room.title} 대표 이미지`)}
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-[12px] font-semibold" style={{ color: colors.primaryText }}>
+                        {room.title}
+                      </div>
+                      <div className="truncate text-[10px]" style={{ color: colors.secondaryText }}>
+                        {room.meta}
+                      </div>
+                    </div>
+                  </div>
+                  <p className="mt-2 line-clamp-2 text-[11px] leading-snug" style={{ color: colors.primaryText }}>
+                    {room.body}
+                  </p>
+                  <div className="mt-1.5 text-[10px]" style={{ color: colors.secondaryText }}>
+                    댓글 {room.comments}
+                  </div>
+                </div>
+              ))}
+            </div>
+            {renderTabBar(2)}
+          </div>
+        )}
+
+        {screen === 'shortform' && (
+          <div className="flex min-h-0 flex-1 flex-col text-white">
+            <div className="flex h-11 shrink-0 items-center justify-between px-4">
+              <span className="text-base font-bold">지금</span>
+              <div className="flex items-center gap-3">
+                <Search className="h-4 w-4" />
+                <Settings className="h-4 w-4" />
+              </div>
+            </div>
+            <div className="flex shrink-0 items-center gap-1.5 px-4 pt-1 pb-2">
+              {['오픈채팅', '숏폼'].map((label, idx) => (
+                <span
+                  key={label}
+                  className="rounded-full px-3 py-1 text-[11px] font-semibold"
+                  style={{
+                    backgroundColor: idx === 1 ? '#FFFFFF' : 'rgba(255,255,255,0.14)',
+                    color: idx === 1 ? SHORT_FORM_TAB_BAR : '#FFFFFF',
+                  }}
+                >
+                  {label}
+                </span>
+              ))}
+            </div>
+            {/* Video card placeholder: flat gradient only (no generated imagery) */}
+            <div className="relative mx-2 mb-2 min-h-0 flex-1 overflow-hidden rounded-xl bg-gradient-to-b from-slate-600 to-slate-900">
+              <div className="absolute right-2 bottom-16 flex flex-col items-center gap-3 text-[9px]">
+                {[
+                  { label: '60.8만', icon: Heart },
+                  { label: '1,342', icon: MessageCircle },
+                  { label: '톡공유', icon: Share2 },
+                ].map(({ label, icon: Icon }) => (
+                  <div key={label} className="flex flex-col items-center gap-0.5">
+                    <Icon className="h-5 w-5" />
+                    {label}
+                  </div>
+                ))}
+              </div>
+              <div className="absolute right-12 bottom-3 left-3">
+                <div className="flex items-center gap-1.5 text-[11px] font-semibold">
+                  <span className="h-6 w-6 rounded-full bg-white/30" />
+                  멍뭉이의 하루
+                  <span className="rounded-full border border-white/60 px-1.5 py-0.5 text-[9px]">
+                    친구추가
+                  </span>
+                </div>
+                <p className="mt-1.5 line-clamp-2 text-[11px] leading-snug text-white/90">
+                  엄마 아빠를 대하는 강아지의 극심한 온도차
+                </p>
+                <div className="mt-1 text-[9px] text-white/70">조회수 9.1만</div>
+              </div>
+            </div>
+            {renderTabBar(2, { shortForm: true })}
+          </div>
+        )}
+
+        {screen === 'more' && (
+          <div className="flex min-h-0 flex-1 flex-col">
+            <div className="flex h-11 shrink-0 items-center justify-between px-4">
+              <span className="text-base font-bold" style={{ color: colors.headerText }}>
+                더보기
+              </span>
+              <div className="flex items-center gap-3" style={{ color: colors.headerIcon }}>
+                <Search className="h-4 w-4" />
+                <Bell className="h-4 w-4" />
+                <Settings className="h-4 w-4" />
+              </div>
+            </div>
+            {renderChips(['홈', '지갑', '게임', '마이'], 0)}
+            <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 pb-3">
+              {/* Weather card: guide uses the title color at 6% for the card, 70% for the GPS icon, 20% for its border */}
+              <div className="rounded-xl p-3" style={{ backgroundColor: tint(colors.primaryText, 6) }}>
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px]" style={{ color: colors.primaryText }}>
+                    서울 중구
+                  </span>
+                  <span
+                    className="flex h-5 w-5 items-center justify-center rounded-full border"
+                    style={{ borderColor: tint(colors.primaryText, 20), color: tint(colors.primaryText, 70) }}
+                  >
+                    <Navigation className="h-2.5 w-2.5" />
+                  </span>
+                </div>
+                <div className="mt-1 flex items-end justify-between">
+                  <div>
+                    <div className="text-xl font-bold" style={{ color: colors.primaryText }}>
+                      18°
+                    </div>
+                    <div className="text-[10px]" style={{ color: colors.primaryText }}>
+                      어제보다 2°C 높아요.
+                    </div>
+                  </div>
+                  <div className="text-right text-[10px]">
+                    <div style={{ color: colors.secondaryText }}>미세먼지</div>
+                    <div className="font-semibold" style={{ color: colors.primaryText }}>
+                      나쁨
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="rounded-xl p-3" style={{ backgroundColor: tint(colors.primaryText, 6) }}>
+                <div className="grid grid-cols-4 gap-y-3">
+                  {['선물하기', '받은선물', '이모티콘', '톡딜', '라이브쇼핑', '메이커스', '캘린더', '예약하기'].map(
+                    (label) => (
+                      <div key={label} className="flex flex-col items-center gap-1">
+                        <span
+                          className="flex h-8 w-8 items-center justify-center rounded-xl"
+                          style={{ backgroundColor: tint(colors.primaryText, 8), color: colors.primaryText }}
+                        >
+                          <Grid className="h-4 w-4" />
+                        </span>
+                        <span className="text-[9px]" style={{ color: colors.primaryText }}>
+                          {label}
+                        </span>
+                      </div>
+                    ),
+                  )}
+                </div>
+                {/* Pagination dots: focused = title color, default = tab text / feature browse color */}
+                <div className="mt-2.5 flex justify-center gap-1">
+                  {[0, 1, 2].map((i) => (
+                    <span
+                      key={i}
+                      className="h-1.5 w-1.5 rounded-full"
+                      style={{
+                        backgroundColor: i === 0 ? colors.primaryText : tint(colors.primaryText, 25),
+                      }}
+                    />
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <div className="mb-1.5 text-[12px] font-bold" style={{ color: colors.primaryText }}>
+                  카카오 나우
+                </div>
+                <div
+                  className="flex items-center gap-2.5 rounded-xl p-2.5"
+                  style={{ backgroundColor: tint(colors.primaryText, 6) }}
+                >
+                  <span className="h-10 w-10 shrink-0 rounded-lg" style={{ backgroundColor: tint(colors.primaryText, 12) }} />
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-[11px] font-semibold" style={{ color: colors.primaryText }}>
+                      겨울 컬렉션 바로가기
+                    </div>
+                    <span
+                      className="mt-0.5 inline-block rounded px-1 text-[8px] font-bold"
+                      style={{ backgroundColor: colors.secondaryText, color: colors.mainBg }}
+                    >
+                      AD
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            {renderTabBar(4)}
+          </div>
+        )}
+
+        {screen === 'banners' && (
+          // Banner colors are not editable in the studio yet; the preview uses an inverted surface
+          // (text color as background) and the guide's "dark color recommended" for the bottom banner.
+          <div className="relative flex min-h-0 flex-1 flex-col">
+            <div className="flex h-11 shrink-0 items-center px-4">
+              <span className="text-base font-bold" style={{ color: colors.headerText }}>
+                채팅
+              </span>
+            </div>
+            <div className="min-h-0 flex-1 overflow-hidden">
+              {['디자인 팀 방', '민지', '안드로이드 빌드 채널'].map((name) => (
+                <div key={name} className="flex items-center gap-3 px-4 py-2.5">
+                  {renderAvatar(name[0], 'h-9 w-9', 'rounded-[14px]', `${name} 프로필`)}
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-[13px] font-semibold" style={{ color: colors.primaryText }}>
+                      {name}
+                    </div>
+                    <div className="truncate text-[11px]" style={{ color: colors.secondaryText }}>
+                      새 메시지가 도착했어요
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Message notification bar (top) */}
+            <div
+              className="absolute top-1 right-2 left-2 flex items-center gap-2 rounded-2xl px-3 py-2 shadow-lg"
+              style={{ backgroundColor: colors.primaryText }}
+            >
+              {renderAvatar('민', 'h-7 w-7', 'rounded-[10px]', '알림 보낸 사람')}
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-[11px] font-bold" style={{ color: colors.mainBg }}>
+                  민지
+                </div>
+                <div className="truncate text-[10px]" style={{ color: colors.mainBg, opacity: 0.85 }}>
+                  새로 만든 테마 느낌 어때요?
+                </div>
+              </div>
+              <span className="text-[9px]" style={{ color: colors.mainBg, opacity: 0.7 }}>
+                메시지 알림
+              </span>
+            </div>
+
+            {/* Direct share (전달 완료) bar */}
+            <div
+              className="absolute right-2 bottom-[118px] left-2 flex items-center justify-between rounded-xl px-3 py-2 shadow-md"
+              style={{ backgroundColor: colors.primaryText }}
+            >
+              <div className="min-w-0">
+                <div className="truncate text-[11px] font-semibold" style={{ color: colors.mainBg }}>
+                  민지
+                </div>
+                <div className="truncate text-[10px]" style={{ color: colors.mainBg, opacity: 0.85 }}>
+                  전달 완료했어요
+                </div>
+              </div>
+              <span className="shrink-0 text-[11px] font-bold" style={{ color: colors.tabIconSelected }}>
+                채팅방 가기
+              </span>
+            </div>
+
+            {/* Bottom (AD) banner above the tab bar */}
+            <div className="flex shrink-0 items-center gap-2.5 px-3 py-2" style={{ backgroundColor: darkSurface }}>
+              <span className="h-9 w-9 shrink-0 rounded-lg bg-white/20" />
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-[11px] font-semibold text-white">오늘의 카카오가 궁금하다면?</div>
+                <div className="truncate text-[10px] text-white/75">카카오소식 보러가기</div>
+              </div>
+              <span
+                className="shrink-0 rounded px-1 text-[8px] font-bold"
+                style={{ backgroundColor: colors.secondaryText, color: colors.mainBg }}
+              >
+                AD
+              </span>
+            </div>
+            {renderTabBar(1, { banner: '새 커뮤니티 소식' })}
+          </div>
+        )}
+
+        {screen === 'tablet' && (
+          // Landscape / tablet split: Android navigation rail (theme_navigationrail_background_color),
+          // iOS sidebar (TabbarStyle-Main background-sidebar-color); right pane is the placeholder
+          // painted with the chat room background color. The tab bar color stands in for the rail color.
+          <div className="flex min-h-0 flex-1">
+            <div
+              className="flex w-14 shrink-0 flex-col items-center gap-4 border-r py-3"
+              style={{ backgroundColor: colors.tabBarBg, borderColor: colors.divider }}
+            >
+              {tabItems.map((item, idx) => (
+                <div key={item.label}>{renderTabIcon(item, idx === 0)}</div>
+              ))}
+            </div>
+            <div
+              className="flex w-52 shrink-0 flex-col border-r"
+              style={{ ...mainBackground, borderColor: colors.divider }}
+            >
+              <div className="flex h-10 shrink-0 items-center justify-between px-3">
+                <span className="text-sm font-bold" style={{ color: colors.headerText }}>
+                  친구
+                </span>
+                <div className="flex items-center gap-2.5" style={{ color: colors.headerIcon }}>
+                  <Search className="h-3.5 w-3.5" />
+                  <Settings className="h-3.5 w-3.5" />
+                </div>
+              </div>
+              <div className="min-h-0 flex-1 overflow-hidden">
+                {['민지', '도윤', '서연', '현우'].map((name, i) => (
+                  <div
+                    key={name}
+                    className="flex items-center gap-2 px-3 py-1.5"
+                    style={{ backgroundColor: i === 0 ? colors.pressedCellBg : 'transparent' }}
+                  >
+                    {renderAvatar(name[0], 'h-7 w-7', 'rounded-[10px]', `${name} 프로필`)}
+                    <span className="truncate text-[12px] font-semibold" style={{ color: colors.primaryText }}>
+                      {name}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div
+              className="flex min-w-0 flex-1 flex-col items-center justify-center gap-1.5"
+              style={{ backgroundColor: colors.chatBg }}
+            >
+              <MessageCircle className="h-8 w-8" style={{ color: tint(colors.dateText, 50) }} />
+              <span className="text-[10px]" style={{ color: colors.dateText }}>
+                {os === 'ios' ? '사이드바 + 플레이스홀더' : '내비게이션 레일 + 플레이스홀더'}
+              </span>
+            </div>
+          </div>
+        )}
+
         {screen === 'splash' && (
           <div
             className="flex min-h-0 flex-1 flex-col items-center justify-center bg-cover bg-center p-6 text-center"
@@ -1009,9 +1407,11 @@ function PhoneMockup({
                 ? colors.inputBarBg
                 : screen === 'passcode'
                   ? colors.passcodeKeypadBg
-                  : screen === 'themes'
+                  : screen === 'themes' || screen === 'tablet'
                     ? colors.mainBg
-                    : colors.tabBarBg,
+                    : screen === 'shortform'
+                      ? SHORT_FORM_TAB_BAR
+                      : colors.tabBarBg,
           }}
         >
           <div className="h-1 w-24 rounded-full bg-slate-400/50" />
@@ -1093,8 +1493,10 @@ export function LivePreview() {
   }, [fullscreenOpen, previewScreen, setPreviewScreen]);
 
   const showBothInFullscreen = previewPlatform === 'both';
-  const fsContentW = showBothInFullscreen ? 294 * 2 + 24 : 294;
-  const fsContentH = showBothInFullscreen ? 584 + 32 : 584;
+  // The landscape/tablet screen swaps the device frame to 584x294
+  const [frameW, frameH] = previewScreen === 'tablet' ? [584, 294] : [294, 584];
+  const fsContentW = showBothInFullscreen ? frameW * 2 + 24 : frameW;
+  const fsContentH = showBothInFullscreen ? frameH + 32 : frameH;
   const fsScale = computePreviewFitScale({
     availW: stageSize.width,
     availH: stageSize.height,
