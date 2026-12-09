@@ -2,9 +2,11 @@ import {
   Bell,
   ChevronLeft,
   Eye,
+  EyeOff,
   Grid,
   Hash,
   Lock,
+  Maximize2,
   MessageCircle,
   MoreHorizontal,
   Plus,
@@ -15,9 +17,11 @@ import {
   Smile,
   User,
   Users,
+  X,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { getContrastRatio } from '../core/colorUtils';
+import { computePreviewFitScale } from '../core/previewFit';
 import type { PlatformTarget, PreviewScreen, ThemeProject } from '../core/types';
 import { useStudioStore } from '../store/useStudioStore';
 
@@ -72,6 +76,8 @@ function PhoneMockup({
   pressed,
   showNinePatch,
   showContrast,
+  hideLabel = false,
+  fixedFullSize = false,
 }: {
   project: ThemeProject;
   os: 'ios' | 'android';
@@ -79,6 +85,8 @@ function PhoneMockup({
   pressed: boolean;
   showNinePatch: boolean;
   showContrast: boolean;
+  hideLabel?: boolean;
+  fixedFullSize?: boolean;
 }) {
   const { colors, bubbles, meta, assets } = project;
   const [enteredDigits, setEnteredDigits] = useState(2);
@@ -158,20 +166,22 @@ function PhoneMockup({
 
   return (
     <div className="flex flex-col items-center">
-      <div className="mb-2 flex items-center gap-2 text-xs font-medium text-slate-600">
-        <span className="rounded-md border border-slate-300 bg-white px-2 py-0.5 font-semibold text-slate-800">
-          {os === 'ios' ? 'iOS (.ktheme)' : 'Android (APK 리소스)'}
-        </span>
-        <span className="text-[11px] text-slate-500">
-          {os === 'ios' ? 'Edge-Insets 1x' : '9-Patch (.9.png)'}
-        </span>
-      </div>
+      {!hideLabel && (
+        <div className="mb-2 flex items-center gap-2 text-xs font-medium text-slate-600">
+          <span className="rounded-md border border-slate-300 bg-white px-2 py-0.5 font-semibold text-slate-800">
+            {os === 'ios' ? 'iOS (.ktheme)' : 'Android (APK 리소스)'}
+          </span>
+          <span className="text-[11px] text-slate-500">
+            {os === 'ios' ? 'Edge-Insets 1x' : '9-Patch (.9.png)'}
+          </span>
+        </div>
+      )}
 
-      {/* Device Shell — scales smoothly on narrow 375px iPhone screens */}
+      {/* Device Shell — scales smoothly on narrow 375px iPhone screens; fixed 294x584 inside auto-fit fullscreen */}
       <div
-        className={`relative flex h-[548px] w-[276px] flex-col overflow-hidden border-[6px] border-slate-900 bg-slate-900 shadow-xl sm:h-[584px] sm:w-[294px] ${
-          os === 'ios' ? 'rounded-[38px]' : 'rounded-[28px]'
-        }`}
+        className={`relative flex flex-col overflow-hidden border-[6px] border-slate-900 bg-slate-900 shadow-xl ${
+          fixedFullSize ? 'h-[584px] w-[294px]' : 'h-[548px] w-[276px] sm:h-[584px] sm:w-[294px]'
+        } ${os === 'ios' ? 'rounded-[38px]' : 'rounded-[28px]'}`}
       >
         {/* Status Bar */}
         <div
@@ -926,6 +936,78 @@ export function LivePreview() {
     toggleContrastOverlay,
   } = useStudioStore();
 
+  const [fullscreenOpen, setFullscreenOpen] = useState(false);
+  const [immersiveHudHidden, setImmersiveHudHidden] = useState(false);
+  const [stageSize, setStageSize] = useState({ width: 0, height: 0 });
+  const fullscreenStageRef = useRef<HTMLDivElement | null>(null);
+  const openTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const closeButtonRef = useRef<HTMLButtonElement | null>(null);
+
+  // Measure fullscreen stage cleanly with ResizeObserver so 100% of PhoneMockup fits any iPhone viewport
+  useEffect(() => {
+    if (!fullscreenOpen) return;
+    const node = fullscreenStageRef.current;
+    if (!node) return;
+
+    const update = () => {
+      const rect = node.getBoundingClientRect();
+      setStageSize({ width: rect.width, height: rect.height });
+    };
+    update();
+
+    if (typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver(update);
+      ro.observe(node);
+      return () => ro.disconnect();
+    }
+    window.addEventListener('resize', update);
+    return () => window.removeEventListener('resize', update);
+  }, [fullscreenOpen, immersiveHudHidden]);
+
+  // Focus entry/return & keyboard navigation (Esc to close, ArrowLeft/Right to switch screens)
+  useEffect(() => {
+    if (!fullscreenOpen) return;
+    const raf = requestAnimationFrame(() => closeButtonRef.current?.focus());
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setFullscreenOpen(false);
+        return;
+      }
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+        const idx = SCREEN_TABS.findIndex((t) => t.id === previewScreen);
+        if (idx < 0) return;
+        const delta = e.key === 'ArrowRight' ? 1 : -1;
+        const next = SCREEN_TABS[(idx + delta + SCREEN_TABS.length) % SCREEN_TABS.length];
+        setPreviewScreen(next.id);
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('keydown', onKeyDown);
+      openTriggerRef.current?.focus();
+    };
+  }, [fullscreenOpen, previewScreen, setPreviewScreen]);
+
+  const showBothInFullscreen = previewPlatform === 'both';
+  const fsContentW = showBothInFullscreen ? 294 * 2 + 24 : 294;
+  const fsContentH = showBothInFullscreen ? 584 + 32 : 584;
+  const fsScale = computePreviewFitScale({
+    availW: stageSize.width,
+    availH: stageSize.height,
+    contentW: fsContentW,
+    contentH: fsContentH,
+    padding: immersiveHudHidden ? 8 : 12,
+    minScale: 0.42,
+    maxScale: 1.32,
+  });
+
+  const activeScreenLabel =
+    SCREEN_TABS.find((t) => t.id === previewScreen)?.label ?? previewScreen;
+
   return (
     <section
       aria-label="실시간 테마 미리보기"
@@ -960,8 +1042,23 @@ export function LivePreview() {
           })}
         </div>
 
-        {/* Platform & visual overlays */}
+        {/* Fullscreen CTA + Platform & visual overlays */}
         <div className="no-scrollbar flex flex-nowrap items-center gap-1.5 overflow-x-auto sm:flex-wrap sm:gap-2">
+          <button
+            ref={openTriggerRef}
+            type="button"
+            aria-expanded={fullscreenOpen}
+            aria-label="미리보기 전체보기"
+            onClick={() => {
+              setImmersiveHudHidden(false);
+              setFullscreenOpen(true);
+            }}
+            className="inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-xl bg-accent px-3 py-1.5 text-xs font-bold text-accent-foreground shadow-xs hover:bg-black sm:min-h-0 sm:rounded-lg sm:px-2.5"
+          >
+            <Maximize2 className="h-3.5 w-3.5" />
+            <span>전체보기</span>
+          </button>
+
           <div
             role="group"
             aria-label="플랫폼 프레임 선택"
@@ -1058,6 +1155,187 @@ export function LivePreview() {
           )}
         </div>
       </div>
+
+      {/* Fullscreen Auto-Fit Preview Overlay (zero top/bottom Studio chrome clipping on iPhone) */}
+      {fullscreenOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="테마 미리보기 전체보기"
+          className="fixed inset-0 z-50 flex flex-col bg-slate-950 text-white"
+        >
+          {/* Minimal Top HUD */}
+          <div className="safe-top flex shrink-0 items-center justify-between gap-2 px-3 py-2">
+            {!immersiveHudHidden ? (
+              <div className="flex min-w-0 items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-md">
+                <span className="truncate">{project.meta.name}</span>
+                <span className="text-white/50">·</span>
+                <span className="shrink-0 text-amber-300">{activeScreenLabel}</span>
+              </div>
+            ) : (
+              <div />
+            )}
+
+            <div className="flex shrink-0 items-center gap-1.5">
+              <button
+                type="button"
+                aria-pressed={immersiveHudHidden}
+                onClick={() => setImmersiveHudHidden((v) => !v)}
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-white/12 px-3.5 text-xs font-semibold text-white backdrop-blur-md hover:bg-white/20"
+              >
+                {immersiveHudHidden ? (
+                  <>
+                    <Eye className="h-3.5 w-3.5" />
+                    <span>컨트롤 보기</span>
+                  </>
+                ) : (
+                  <>
+                    <EyeOff className="h-3.5 w-3.5" />
+                    <span>화면만 보기</span>
+                  </>
+                )}
+              </button>
+              <button
+                ref={closeButtonRef}
+                type="button"
+                aria-label="전체보기 닫기"
+                onClick={() => setFullscreenOpen(false)}
+                className="inline-flex min-h-[40px] items-center gap-1 rounded-full bg-white px-3.5 text-xs font-bold text-slate-950 shadow-sm hover:bg-slate-200"
+              >
+                <X className="h-4 w-4" />
+                <span>닫기</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Auto-Fit Center Stage — 100% of phone frame fits without scrolling */}
+          <div
+            ref={fullscreenStageRef}
+            onClick={(e) => {
+              if (e.target === e.currentTarget) {
+                setImmersiveHudHidden((v) => !v);
+              }
+            }}
+            className="flex min-h-0 flex-1 items-center justify-center overflow-hidden px-2"
+          >
+            <div
+              style={{
+                width: `${Math.round(fsContentW * fsScale)}px`,
+                height: `${Math.round(fsContentH * fsScale)}px`,
+              }}
+              className="relative shrink-0"
+            >
+              <div
+                style={{
+                  width: `${fsContentW}px`,
+                  height: `${fsContentH}px`,
+                  transform: `scale(${fsScale})`,
+                  transformOrigin: 'top left',
+                }}
+                className="flex items-start justify-center gap-6"
+              >
+                {(previewPlatform === 'ios' || previewPlatform === 'both') && (
+                  <PhoneMockup
+                    project={project}
+                    os="ios"
+                    screen={previewScreen}
+                    pressed={showPressedState}
+                    showNinePatch={showNinePatchOverlay}
+                    showContrast={showContrastOverlay}
+                    hideLabel={!showBothInFullscreen}
+                    fixedFullSize
+                  />
+                )}
+                {(previewPlatform === 'android' || previewPlatform === 'both') && (
+                  <PhoneMockup
+                    project={project}
+                    os="android"
+                    screen={previewScreen}
+                    pressed={showPressedState}
+                    showNinePatch={showNinePatchOverlay}
+                    showContrast={showContrastOverlay}
+                    hideLabel={!showBothInFullscreen}
+                    fixedFullSize
+                  />
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Compact Bottom Floating Control Pill (hidden in immersive mode) */}
+          {!immersiveHudHidden && (
+            <div className="safe-bottom shrink-0 px-3 pt-1 pb-2">
+              <div className="mx-auto flex max-w-2xl flex-col gap-1.5 rounded-2xl border border-white/15 bg-white/10 p-2 backdrop-blur-md sm:flex-row sm:items-center sm:justify-between">
+                <div
+                  role="tablist"
+                  aria-label="전체보기 화면 전환"
+                  className="no-scrollbar flex flex-nowrap gap-1 overflow-x-auto"
+                >
+                  {SCREEN_TABS.map((tab) => {
+                    const selected = previewScreen === tab.id;
+                    return (
+                      <button
+                        key={tab.id}
+                        role="tab"
+                        type="button"
+                        aria-selected={selected}
+                        onClick={() => setPreviewScreen(tab.id)}
+                        className={`inline-flex min-h-[38px] shrink-0 items-center gap-1 rounded-xl px-3 text-xs font-bold transition-colors ${
+                          selected
+                            ? 'bg-amber-300 text-slate-950'
+                            : 'bg-white/10 text-white/90 hover:bg-white/20'
+                        }`}
+                      >
+                        {selected && <span aria-hidden="true">✓</span>}
+                        <span>{tab.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="no-scrollbar flex flex-nowrap items-center gap-1.5 overflow-x-auto">
+                  <div
+                    role="group"
+                    aria-label="전체보기 플랫폼 선택"
+                    className="flex shrink-0 rounded-xl bg-black/35 p-0.5"
+                  >
+                    {PLATFORM_MODES.map((p) => {
+                      const active = previewPlatform === p.id;
+                      return (
+                        <button
+                          key={p.id}
+                          type="button"
+                          aria-pressed={active}
+                          onClick={() => setPreviewPlatform(p.id)}
+                          className={`min-h-[34px] shrink-0 rounded-lg px-2.5 text-xs font-semibold transition-colors ${
+                            active ? 'bg-white text-slate-950' : 'text-white/80 hover:text-white'
+                          }`}
+                        >
+                          {p.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <button
+                    type="button"
+                    aria-pressed={showPressedState}
+                    onClick={togglePressedState}
+                    className={`inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-xl px-2.5 text-xs font-semibold transition-colors ${
+                      showPressedState
+                        ? 'bg-amber-300 text-slate-950'
+                        : 'bg-white/10 text-white/90 hover:bg-white/20'
+                    }`}
+                  >
+                    {showPressedState && <span aria-hidden="true">✓</span>}
+                    <span>선택 상태</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
     </section>
   );
 }

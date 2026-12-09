@@ -34,6 +34,7 @@ import {
   samplePngCenterHex,
 } from './pngUtils';
 import { cloneThemeProject, THEME_PRESETS } from './presets';
+import { computePreviewFitScale } from './previewFit';
 import { THEME_IMAGE_SPECS } from './themeImageSpecs';
 import { formatReportMarkdown, validateArchiveBytes, validateThemeProject } from './validator';
 
@@ -581,5 +582,29 @@ MessageCellStyle-Send {
     expect(restored.assets.passcodeBullet1?.width).toBe(18);
     expect(restored.assets.passcodeBullet1?.dataUrlSelected).toBeTruthy();
     expect(restored.assets.passcodeKeypadPressed?.width).toBe(24);
+  });
+
+  it('fits fullscreen preview phone completely inside narrow iPhone and desktop viewports', () => {
+    const viewports = [
+      { name: 'iPhone SE', availW: 375, availH: 500 },
+      { name: 'iPhone 15/16', availW: 390, availH: 600 },
+      { name: 'iPhone Pro Max', availW: 430, availH: 700 },
+      { name: 'Desktop', availW: 1280, availH: 800 },
+    ];
+    for (const vp of viewports) {
+      const s = computePreviewFitScale({
+        availW: vp.availW,
+        availH: vp.availH,
+        contentW: 294,
+        contentH: 584,
+        padding: 12,
+      });
+      expect(294 * s).toBeLessThanOrEqual(vp.availW - 24 + 0.5);
+      expect(584 * s).toBeLessThanOrEqual(vp.availH - 24 + 0.5);
+      expect(s).toBeGreaterThanOrEqual(0.4);
+    }
+    expect(
+      computePreviewFitScale({ availW: 0, availH: 0, contentW: 294, contentH: 584 }),
+    ).toBe(1);
   });
 });
