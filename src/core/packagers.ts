@@ -1,0 +1,561 @@
+import JSZip from 'jszip';
+import {
+  generateAndroidBuildWorkflowYaml,
+  generateAndroidColorsXml,
+  generateAndroidMainActivityJava,
+  generateAndroidManifestXml,
+  generateAndroidStringsXml,
+  generateAppBuildGradle,
+} from './androidParsers';
+import {
+  renderBubblePng,
+  renderPasscodeBulletPng,
+  renderTabIconPng,
+  renderThemeIconPng,
+} from './assetRenderer';
+import { extractThemeFromIosCss, generateIosCss } from './iosCssParser';
+import { bytesToDataUrl, dataUrlToBytes, inspectPngBytes } from './pngUtils';
+import type { AssetSlotId, CustomAsset, ThemeProject } from './types';
+
+function addIosRetinaPair(
+  imagesFolder: JSZip,
+  baseName: string,
+  render: (scale: 2 | 3) => Uint8Array,
+): void {
+  imagesFolder.file(`${baseName}@2x.png`, render(2));
+  imagesFolder.file(`${baseName}@3x.png`, render(3));
+}
+
+function getIosAssetBytes(
+  asset: CustomAsset | undefined,
+  scale: 2 | 3,
+  fallback: () => Uint8Array,
+): Uint8Array {
+  if (!asset) return fallback();
+  if (scale === 2 && asset.dataUrl2x) {
+    return dataUrlToBytes(asset.dataUrl2x);
+  }
+  return dataUrlToBytes(asset.dataUrl);
+}
+
+function getAndroidAssetBytes(
+  asset: CustomAsset | undefined,
+  scale: 2 | 3,
+  fallback: () => Uint8Array,
+): Uint8Array {
+  if (!asset) return fallback();
+  if (scale === 3) {
+    return dataUrlToBytes(asset.dataUrlAndroid ?? asset.dataUrl);
+  }
+  return dataUrlToBytes(
+    asset.dataUrlAndroidXhdpi ?? asset.dataUrl2x ?? asset.dataUrlAndroid ?? asset.dataUrl,
+  );
+}
+
+/**
+ * Builds an iOS .ktheme ZIP archive strictly flattened at the root (KakaoTalkTheme.css + Images/).
+ * Uses exact @2x/@3x cropped variants when available and omits Android-only slots like splashImage.
+ */
+export async function buildKthemeUint8Array(theme: ThemeProject): Promise<Uint8Array> {
+  const zip = new JSZip();
+  zip.file('KakaoTalkTheme.css', generateIosCss(theme));
+
+  const images = zip.folder('Images');
+  if (!images) {
+    throw new Error('Images 폴더를 생성하지 못했습니다.');
+  }
+
+  // Theme list icon (162x162px exact)
+  images.file('commonIcoTheme.png', renderThemeIconPng(theme));
+
+  // Optional default profile image (profileImg01@2x/@3x)
+  if (theme.assets.defaultProfile) {
+    addIosRetinaPair(images, 'profileImg01', (scale) =>
+      getIosAssetBytes(theme.assets.defaultProfile, scale, () => renderThemeIconPng(theme)),
+    );
+  }
+
+  // Chat bubbles (normal & selected, tail & group)
+  addIosRetinaPair(images, 'chatroomBubbleSend01', (scale) =>
+    getIosAssetBytes(theme.assets.sendBubble1, scale, () =>
+      renderBubblePng({
+        bgColor: theme.colors.sendBubbleBg,
+        bubbles: theme.bubbles,
+        side: 'send',
+        withTail: true,
+        scale,
+      }),
+    ),
+  );
+  addIosRetinaPair(images, 'chatroomBubbleSend01Selected', (scale) =>
+    getIosAssetBytes(theme.assets.sendBubble1, scale, () =>
+      renderBubblePng({
+        bgColor: theme.colors.sendBubblePressedBg,
+        bubbles: theme.bubbles,
+        side: 'send',
+        withTail: true,
+        scale,
+      }),
+    ),
+  );
+  addIosRetinaPair(images, 'chatroomBubbleSend02', (scale) =>
+    getIosAssetBytes(theme.assets.sendBubble2, scale, () =>
+      renderBubblePng({
+        bgColor: theme.colors.sendBubbleBg,
+        bubbles: theme.bubbles,
+        side: 'send',
+        withTail: false,
+        scale,
+      }),
+    ),
+  );
+  addIosRetinaPair(images, 'chatroomBubbleSend02Selected', (scale) =>
+    getIosAssetBytes(theme.assets.sendBubble2, scale, () =>
+      renderBubblePng({
+        bgColor: theme.colors.sendBubblePressedBg,
+        bubbles: theme.bubbles,
+        side: 'send',
+        withTail: false,
+        scale,
+      }),
+    ),
+  );
+
+  addIosRetinaPair(images, 'chatroomBubbleReceive01', (scale) =>
+    getIosAssetBytes(theme.assets.receiveBubble1, scale, () =>
+      renderBubblePng({
+        bgColor: theme.colors.receiveBubbleBg,
+        bubbles: theme.bubbles,
+        side: 'receive',
+        withTail: true,
+        scale,
+      }),
+    ),
+  );
+  addIosRetinaPair(images, 'chatroomBubbleReceive01Selected', (scale) =>
+    getIosAssetBytes(theme.assets.receiveBubble1, scale, () =>
+      renderBubblePng({
+        bgColor: theme.colors.receiveBubblePressedBg,
+        bubbles: theme.bubbles,
+        side: 'receive',
+        withTail: true,
+        scale,
+      }),
+    ),
+  );
+  addIosRetinaPair(images, 'chatroomBubbleReceive02', (scale) =>
+    getIosAssetBytes(theme.assets.receiveBubble2, scale, () =>
+      renderBubblePng({
+        bgColor: theme.colors.receiveBubbleBg,
+        bubbles: theme.bubbles,
+        side: 'receive',
+        withTail: false,
+        scale,
+      }),
+    ),
+  );
+  addIosRetinaPair(images, 'chatroomBubbleReceive02Selected', (scale) =>
+    getIosAssetBytes(theme.assets.receiveBubble2, scale, () =>
+      renderBubblePng({
+        bgColor: theme.colors.receiveBubblePressedBg,
+        bubbles: theme.bubbles,
+        side: 'receive',
+        withTail: false,
+        scale,
+      }),
+    ),
+  );
+
+  // Main tab icons (5 tabs x normal/selected)
+  const tabDefs: Array<{
+    kind: 'friends' | 'chats' | 'openchats' | 'shopping' | 'more';
+    base: string;
+    slot: 'tabFriends' | 'tabChats' | 'tabOpenChats' | 'tabShopping' | 'tabMore';
+  }> = [
+    { kind: 'friends', base: 'maintabIcoFriends', slot: 'tabFriends' },
+    { kind: 'chats', base: 'maintabIcoChats', slot: 'tabChats' },
+    { kind: 'openchats', base: 'maintabIcoOpenChats', slot: 'tabOpenChats' },
+    { kind: 'shopping', base: 'maintabIcoShopping', slot: 'tabShopping' },
+    { kind: 'more', base: 'maintabIcoMore', slot: 'tabMore' },
+  ];
+
+  for (const tab of tabDefs) {
+    addIosRetinaPair(images, tab.base, (scale) =>
+      getIosAssetBytes(theme.assets[tab.slot], scale, () =>
+        renderTabIconPng(tab.kind, theme.colors.tabIconNormal, scale),
+      ),
+    );
+    addIosRetinaPair(images, `${tab.base}Selected`, (scale) =>
+      getIosAssetBytes(theme.assets[tab.slot], scale, () =>
+        renderTabIconPng(tab.kind, theme.colors.tabIconSelected, scale),
+      ),
+    );
+  }
+
+  // Passcode bullets
+  addIosRetinaPair(images, 'passcodeImgCode1', (scale) =>
+    renderPasscodeBulletPng(theme.colors.passcodeBulletEmpty, scale),
+  );
+  addIosRetinaPair(images, 'passcodeImgCode1Selected', (scale) =>
+    renderPasscodeBulletPng(theme.colors.passcodeBulletFilled, scale),
+  );
+
+  // Optional custom backgrounds (exact @2x/@3x pairing)
+  if (theme.assets.mainBgImage) {
+    addIosRetinaPair(images, 'mainBgImage', (scale) =>
+      getIosAssetBytes(theme.assets.mainBgImage, scale, () => new Uint8Array()),
+    );
+  }
+  if (theme.assets.tabBarBgImage) {
+    addIosRetinaPair(images, 'maintabBgImage', (scale) =>
+      getIosAssetBytes(theme.assets.tabBarBgImage, scale, () => new Uint8Array()),
+    );
+  }
+  if (theme.assets.chatBgImage) {
+    addIosRetinaPair(images, 'chatroomBgImage', (scale) =>
+      getIosAssetBytes(theme.assets.chatBgImage, scale, () => new Uint8Array()),
+    );
+  }
+  if (theme.assets.passcodeBgImage) {
+    addIosRetinaPair(images, 'passcodeBgImage', (scale) =>
+      getIosAssetBytes(theme.assets.passcodeBgImage, scale, () => new Uint8Array()),
+    );
+  }
+
+  return zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' });
+}
+
+export async function buildKthemeBlob(theme: ThemeProject): Promise<Blob> {
+  const bytes = await buildKthemeUint8Array(theme);
+  return new Blob([bytes as Uint8Array<ArrayBuffer>], { type: 'application/octet-stream' });
+}
+
+export interface AndroidExportOptions {
+  includeGithubWorkflow?: boolean;
+}
+
+/**
+ * Builds a complete client-side Android KakaoTalk Theme Gradle project ZIP
+ * with genuine .9.png bubbles, density-matched custom assets, and optional GitHub Actions APK build workflow.
+ */
+export async function buildAndroidProjectUint8Array(
+  theme: ThemeProject,
+  options: AndroidExportOptions = {},
+): Promise<Uint8Array> {
+  const { includeGithubWorkflow = true } = options;
+  const zip = new JSZip();
+  const safeName = theme.meta.themeId.split('.').pop() || 'customtheme';
+
+  zip.file(
+    'settings.gradle',
+    `pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+rootProject.name = '${safeName}'
+include ':app'
+`,
+  );
+
+  zip.file(
+    'build.gradle',
+    `plugins {
+    id 'com.android.application' version '8.7.3' apply false
+}
+`,
+  );
+
+  zip.file(
+    'gradle.properties',
+    `org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+android.useAndroidX=false
+`,
+  );
+
+  zip.file(
+    'README.md',
+    `# ${theme.meta.name} (Android KakaoTalk Theme)
+
+- Package ID: \`${theme.meta.themeId}\`
+- Version: \`${theme.meta.version}\` (versionCode \`${theme.meta.versionCode}\`)
+- Author: ${theme.meta.author}
+
+## 빌드 방법
+1. Android Studio에서 이 폴더를 열고 **Build > Build Bundle(s) / APK(s) > Build APK(s)**를 실행합니다.
+2. 또는 터미널에서 \`gradle assembleDebug\`를 실행합니다.
+${
+  includeGithubWorkflow
+    ? '3. GitHub 저장소에 푸시하면 `.github/workflows/build-apk.yml`이 Debug APK를 Artifact로 자동 생성합니다.\n'
+    : ''
+}`,
+  );
+
+  if (includeGithubWorkflow) {
+    zip.file('.github/workflows/build-apk.yml', generateAndroidBuildWorkflowYaml(theme));
+  }
+
+  zip.file('app/build.gradle', generateAppBuildGradle(theme));
+  zip.file('app/src/main/AndroidManifest.xml', generateAndroidManifestXml(theme));
+
+  const pkgPath = theme.meta.themeId.replace(/\./g, '/');
+  zip.file(
+    `app/src/main/java/${pkgPath}/MainActivity.java`,
+    generateAndroidMainActivityJava(theme),
+  );
+
+  // Values
+  zip.file('app/src/main/theme/values/colors.xml', generateAndroidColorsXml(theme));
+  zip.file('app/src/main/theme/values/strings.xml', generateAndroidStringsXml(theme));
+
+  // Launcher icon (prefer Android 192x192 variant if cropped)
+  const launcherBytes = theme.assets.themeIcon?.dataUrlAndroid
+    ? dataUrlToBytes(theme.assets.themeIcon.dataUrlAndroid)
+    : renderThemeIconPng(theme);
+  zip.file('app/src/main/res/mipmap-xxhdpi/ic_launcher.png', launcherBytes);
+
+  // Density drawables (xhdpi = 2x, xxhdpi = 3x)
+  const densities: Array<{ dir: string; scale: 2 | 3 }> = [
+    { dir: 'app/src/main/theme/drawable-xhdpi', scale: 2 },
+    { dir: 'app/src/main/theme/drawable-xxhdpi', scale: 3 },
+  ];
+
+  for (const { dir, scale } of densities) {
+    // Bubbles (.9.png — use wrapped custom 9-patch if provided, else procedural 9-patch)
+    zip.file(
+      `${dir}/theme_chatroom_bubble_me_01_image.9.png`,
+      getAndroidAssetBytes(theme.assets.sendBubble1, scale, () =>
+        renderBubblePng({
+          bgColor: theme.colors.sendBubbleBg,
+          bubbles: theme.bubbles,
+          side: 'send',
+          withTail: true,
+          scale,
+          ninePatch: true,
+        }),
+      ),
+    );
+    zip.file(
+      `${dir}/theme_chatroom_bubble_me_02_image.9.png`,
+      getAndroidAssetBytes(theme.assets.sendBubble2, scale, () =>
+        renderBubblePng({
+          bgColor: theme.colors.sendBubbleBg,
+          bubbles: theme.bubbles,
+          side: 'send',
+          withTail: false,
+          scale,
+          ninePatch: true,
+        }),
+      ),
+    );
+    zip.file(
+      `${dir}/theme_chatroom_bubble_you_01_image.9.png`,
+      getAndroidAssetBytes(theme.assets.receiveBubble1, scale, () =>
+        renderBubblePng({
+          bgColor: theme.colors.receiveBubbleBg,
+          bubbles: theme.bubbles,
+          side: 'receive',
+          withTail: true,
+          scale,
+          ninePatch: true,
+        }),
+      ),
+    );
+    zip.file(
+      `${dir}/theme_chatroom_bubble_you_02_image.9.png`,
+      getAndroidAssetBytes(theme.assets.receiveBubble2, scale, () =>
+        renderBubblePng({
+          bgColor: theme.colors.receiveBubbleBg,
+          bubbles: theme.bubbles,
+          side: 'receive',
+          withTail: false,
+          scale,
+          ninePatch: true,
+        }),
+      ),
+    );
+
+    // Main tab icons
+    const androidTabs: Array<{
+      kind: 'friends' | 'chats' | 'openchats' | 'shopping' | 'more';
+      fileBase: string;
+      slot: 'tabFriends' | 'tabChats' | 'tabOpenChats' | 'tabShopping' | 'tabMore';
+    }> = [
+      { kind: 'friends', fileBase: 'theme_maintab_ico_friends', slot: 'tabFriends' },
+      { kind: 'chats', fileBase: 'theme_maintab_ico_chats', slot: 'tabChats' },
+      { kind: 'openchats', fileBase: 'theme_maintab_ico_openchats', slot: 'tabOpenChats' },
+      { kind: 'shopping', fileBase: 'theme_maintab_ico_shopping', slot: 'tabShopping' },
+      { kind: 'more', fileBase: 'theme_maintab_ico_more', slot: 'tabMore' },
+    ];
+
+    for (const t of androidTabs) {
+      zip.file(
+        `${dir}/${t.fileBase}_image.png`,
+        getAndroidAssetBytes(theme.assets[t.slot], scale, () =>
+          renderTabIconPng(t.kind, theme.colors.tabIconNormal, scale),
+        ),
+      );
+      zip.file(
+        `${dir}/${t.fileBase}_focused_image.png`,
+        getAndroidAssetBytes(theme.assets[t.slot], scale, () =>
+          renderTabIconPng(t.kind, theme.colors.tabIconSelected, scale),
+        ),
+      );
+    }
+
+    // Optional custom Android drawables
+    if (theme.assets.defaultProfile) {
+      zip.file(
+        `${dir}/theme_profile_01_image.png`,
+        getAndroidAssetBytes(theme.assets.defaultProfile, scale, () => new Uint8Array()),
+      );
+    }
+    if (theme.assets.mainBgImage) {
+      zip.file(
+        `${dir}/theme_background_image.png`,
+        getAndroidAssetBytes(theme.assets.mainBgImage, scale, () => new Uint8Array()),
+      );
+    }
+    if (theme.assets.chatBgImage) {
+      zip.file(
+        `${dir}/theme_chatroom_background_image.png`,
+        getAndroidAssetBytes(theme.assets.chatBgImage, scale, () => new Uint8Array()),
+      );
+    }
+    if (theme.assets.passcodeBgImage) {
+      zip.file(
+        `${dir}/theme_passcode_background_image.png`,
+        getAndroidAssetBytes(theme.assets.passcodeBgImage, scale, () => new Uint8Array()),
+      );
+    }
+    if (theme.assets.tabBarBgImage) {
+      zip.file(
+        `${dir}/theme_maintab_cell_image.png`,
+        getAndroidAssetBytes(theme.assets.tabBarBgImage, scale, () => new Uint8Array()),
+      );
+    }
+    if (theme.assets.splashImage) {
+      zip.file(
+        `${dir}/theme_splash_image.png`,
+        getAndroidAssetBytes(theme.assets.splashImage, scale, () => new Uint8Array()),
+      );
+    }
+  }
+
+  return zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' });
+}
+
+export async function buildAndroidProjectBlob(
+  theme: ThemeProject,
+  options?: AndroidExportOptions,
+): Promise<Blob> {
+  const bytes = await buildAndroidProjectUint8Array(theme, options);
+  return new Blob([bytes as Uint8Array<ArrayBuffer>], { type: 'application/zip' });
+}
+
+/**
+ * Reverse-imports a .ktheme (or iOS theme .zip) archive into an editable ThemeProject.
+ */
+export async function importKthemeFromBytes(bytes: Uint8Array): Promise<ThemeProject> {
+  const zip = await JSZip.loadAsync(bytes);
+  const paths = Object.keys(zip.files).filter(
+    (p) => !zip.files[p].dir && !p.startsWith('__MACOSX/'),
+  );
+
+  const cssPath = paths.find((p) => p.endsWith('KakaoTalkTheme.css'));
+  if (!cssPath) {
+    throw new Error('아카이브에서 KakaoTalkTheme.css를 찾을 수 없습니다.');
+  }
+
+  const cssText = await zip.files[cssPath].async('string');
+  const project = extractThemeFromIosCss(cssText);
+
+  const tryLoadAsset = async (
+    slot: AssetSlotId,
+    masterPatterns: RegExp[],
+    x2Patterns?: RegExp[],
+  ) => {
+    const matchPath = paths.find((p) => masterPatterns.some((re) => re.test(p)));
+    if (!matchPath) return;
+    const raw = await zip.files[matchPath].async('uint8array');
+    const info = inspectPngBytes(raw);
+    if (!info.isPng) return;
+
+    let dataUrl2x: string | undefined;
+    let width2x: number | undefined;
+    let height2x: number | undefined;
+    if (x2Patterns) {
+      const match2x = paths.find((p) => x2Patterns.some((re) => re.test(p)));
+      if (match2x && match2x !== matchPath) {
+        const raw2x = await zip.files[match2x].async('uint8array');
+        const info2x = inspectPngBytes(raw2x);
+        if (info2x.isPng) {
+          dataUrl2x = bytesToDataUrl(raw2x, 'image/png');
+          width2x = info2x.width;
+          height2x = info2x.height;
+        }
+      }
+    }
+
+    project.assets[slot] = {
+      slot,
+      fileName: matchPath.split('/').pop() || matchPath,
+      dataUrl: bytesToDataUrl(raw, 'image/png'),
+      width: info.width ?? 0,
+      height: info.height ?? 0,
+      byteSize: raw.byteLength,
+      dataUrl2x,
+      width2x,
+      height2x,
+    };
+  };
+
+  await tryLoadAsset('themeIcon', [/Images\/commonIcoTheme\.png$/i]);
+  await tryLoadAsset(
+    'defaultProfile',
+    [/Images\/profileImg01@3x\.png$/i, /Images\/profileImg01\.png$/i],
+    [/Images\/profileImg01@2x\.png$/i],
+  );
+  await tryLoadAsset(
+    'mainBgImage',
+    [/Images\/mainBgImage@3x\.png$/i, /Images\/mainBgImage\.png$/i],
+    [/Images\/mainBgImage@2x\.png$/i],
+  );
+  await tryLoadAsset(
+    'tabBarBgImage',
+    [/Images\/maintabBgImage@3x\.png$/i, /Images\/maintabBgImage\.png$/i],
+    [/Images\/maintabBgImage@2x\.png$/i],
+  );
+  await tryLoadAsset(
+    'chatBgImage',
+    [/Images\/chatroomBgImage@3x\.png$/i, /Images\/chatroomBgImage\.png$/i],
+    [/Images\/chatroomBgImage@2x\.png$/i],
+  );
+  await tryLoadAsset(
+    'passcodeBgImage',
+    [/Images\/passcodeBgImage@3x\.png$/i, /Images\/passcodeBgImage\.png$/i],
+    [/Images\/passcodeBgImage@2x\.png$/i],
+  );
+
+  return project;
+}
+
+export function triggerBlobDownload(blob: Blob, fileName: string): void {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = fileName;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}

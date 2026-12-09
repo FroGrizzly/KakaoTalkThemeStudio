@@ -1,0 +1,282 @@
+import { create } from 'zustand';
+import {
+  deleteAssetFromIdb,
+  loadAllCroppedAssetsFromIdb,
+  saveCroppedAssetToIdb,
+} from '../core/assetStorage';
+import { cloneThemeProject, THEME_PRESETS } from '../core/presets';
+import type {
+  AssetSlotId,
+  AutoFixAction,
+  BubbleConfig,
+  CustomAsset,
+  PlatformTarget,
+  PreviewScreen,
+  ThemeColors,
+  ThemeMeta,
+  ThemeProject,
+} from '../core/types';
+
+export type AppMode = 'studio' | 'validator';
+export type InspectorTab = 'meta' | 'colors' | 'assets' | 'code';
+
+const STORAGE_KEY = 'kakaotalk-theme-studio:v1:project';
+const MAX_HISTORY = 30;
+
+function loadInitialProject(): ThemeProject {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as ThemeProject;
+      if (parsed?.meta && parsed?.colors && parsed?.bubbles) {
+        return {
+          ...cloneThemeProject(THEME_PRESETS[0].project),
+          ...parsed,
+          meta: { ...THEME_PRESETS[0].project.meta, ...parsed.meta },
+          colors: { ...THEME_PRESETS[0].project.colors, ...parsed.colors },
+          bubbles: {
+            ...THEME_PRESETS[0].project.bubbles,
+            ...parsed.bubbles,
+            insets: {
+              ...THEME_PRESETS[0].project.bubbles.insets,
+              ...(parsed.bubbles.insets ?? {}),
+            },
+          },
+          assets: parsed.assets ?? {},
+        };
+      }
+    }
+  } catch {
+    // Ignore storage read failures
+  }
+  return cloneThemeProject(THEME_PRESETS[0].project);
+}
+
+function persistProject(project: ThemeProject): void {
+  try {
+    // Omit oversized base64 images from localStorage if close to quota
+    const serializable: ThemeProject = {
+      ...project,
+      assets: Object.fromEntries(
+        Object.entries(project.assets).filter(
+          ([, a]) => a && a.dataUrl.length < 350_000,
+        ),
+      ),
+    };
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(serializable));
+  } catch {
+    // Quota exceeded — keep working in memory
+  }
+}
+
+interface StudioState {
+  mode: AppMode;
+  inspectorTab: InspectorTab;
+  previewScreen: PreviewScreen;
+  previewPlatform: PlatformTarget;
+  showPressedState: boolean;
+  showNinePatchOverlay: boolean;
+  showContrastOverlay: boolean;
+  highlightedColorKey: keyof ThemeColors | null;
+  highlightedMetaField: keyof ThemeMeta | null;
+  statusMessage: { kind: 'info' | 'success' | 'error'; text: string } | null;
+
+  project: ThemeProject;
+  past: ThemeProject[];
+  future: ThemeProject[];
+
+  setMode: (mode: AppMode) => void;
+  setInspectorTab: (tab: InspectorTab) => void;
+  setPreviewScreen: (screen: PreviewScreen) => void;
+  setPreviewPlatform: (platform: PlatformTarget) => void;
+  togglePressedState: () => void;
+  toggleNinePatchOverlay: () => void;
+  toggleContrastOverlay: () => void;
+  focusIssueTarget: (opts: {
+    screen?: PreviewScreen;
+    colorKey?: keyof ThemeColors;
+    metaField?: keyof ThemeMeta;
+  }) => void;
+  setStatusMessage: (msg: StudioState['statusMessage']) => void;
+
+  updateMeta: <K extends keyof ThemeMeta>(key: K, value: ThemeMeta[K]) => void;
+  updateColor: <K extends keyof ThemeColors>(key: K, value: ThemeColors[K]) => void;
+  updateBubbles: (patch: Partial<BubbleConfig>) => void;
+  updateBubbleInset: (edge: keyof BubbleConfig['insets'], value: number) => void;
+  setAsset: (slot: AssetSlotId, asset: CustomAsset | undefined) => void;
+  hydrateAssetsFromIdb: () => Promise<void>;
+  applyPreset: (presetId: string) => void;
+  loadProject: (project: ThemeProject, label?: string) => void;
+  applyAutoFix: (fix: AutoFixAction) => void;
+  undo: () => void;
+  redo: () => void;
+}
+
+export const useStudioStore = create<StudioState>((set, get) => {
+  const pushHistory = (next: ThemeProject) => {
+    const current = get().project;
+    const past = [...get().past.slice(-(MAX_HISTORY - 1)), cloneThemeProject(current)];
+    persistProject(next);
+    set({ project: next, past, future: [] });
+  };
+
+  return {
+    mode: 'studio',
+    inspectorTab: 'colors',
+    previewScreen: 'chatroom',
+    previewPlatform: 'ios',
+    showPressedState: false,
+    showNinePatchOverlay: false,
+    showContrastOverlay: false,
+    highlightedColorKey: null,
+    highlightedMetaField: null,
+    statusMessage: null,
+
+    project: loadInitialProject(),
+    past: [],
+    future: [],
+
+    setMode: (mode) => set({ mode }),
+    setInspectorTab: (inspectorTab) => set({ inspectorTab }),
+    setPreviewScreen: (previewScreen) => set({ previewScreen }),
+    setPreviewPlatform: (previewPlatform) => set({ previewPlatform }),
+    togglePressedState: () => set((s) => ({ showPressedState: !s.showPressedState })),
+    toggleNinePatchOverlay: () => set((s) => ({ showNinePatchOverlay: !s.showNinePatchOverlay })),
+    toggleContrastOverlay: () => set((s) => ({ showContrastOverlay: !s.showContrastOverlay })),
+
+    focusIssueTarget: ({ screen, colorKey, metaField }) => {
+      set((s) => ({
+        mode: 'studio',
+        previewScreen: screen ?? s.previewScreen,
+        inspectorTab: metaField ? 'meta' : colorKey ? 'colors' : s.inspectorTab,
+        highlightedColorKey: colorKey ?? null,
+        highlightedMetaField: metaField ?? null,
+      }));
+    },
+
+    setStatusMessage: (statusMessage) => set({ statusMessage }),
+
+    updateMeta: (key, value) => {
+      const next = cloneThemeProject(get().project);
+      next.meta[key] = value;
+      pushHistory(next);
+    },
+
+    updateColor: (key, value) => {
+      const next = cloneThemeProject(get().project);
+      next.colors[key] = value;
+      pushHistory(next);
+    },
+
+    updateBubbles: (patch) => {
+      const next = cloneThemeProject(get().project);
+      next.bubbles = {
+        ...next.bubbles,
+        ...patch,
+        insets: patch.insets ? { ...next.bubbles.insets, ...patch.insets } : next.bubbles.insets,
+      };
+      pushHistory(next);
+    },
+
+    updateBubbleInset: (edge, value) => {
+      const next = cloneThemeProject(get().project);
+      next.bubbles.insets[edge] = Math.max(0, Math.min(30, value));
+      pushHistory(next);
+    },
+
+    setAsset: (slot, asset) => {
+      const next = cloneThemeProject(get().project);
+      if (asset) {
+        next.assets[slot] = asset;
+        void saveCroppedAssetToIdb(asset);
+      } else {
+        delete next.assets[slot];
+        void deleteAssetFromIdb(slot);
+      }
+      pushHistory(next);
+    },
+
+    hydrateAssetsFromIdb: async () => {
+      const stored = await loadAllCroppedAssetsFromIdb();
+      const entries = Object.entries(stored) as Array<[AssetSlotId, CustomAsset]>;
+      if (entries.length === 0) return;
+      set((s) => {
+        const merged = { ...s.project.assets };
+        for (const [slot, asset] of entries) {
+          if (!merged[slot]) {
+            merged[slot] = asset;
+          }
+        }
+        return {
+          project: {
+            ...s.project,
+            assets: merged,
+          },
+        };
+      });
+    },
+
+    applyPreset: (presetId) => {
+      const found = THEME_PRESETS.find((p) => p.id === presetId);
+      if (!found) return;
+      const next = cloneThemeProject(found.project);
+      pushHistory(next);
+      set({
+        statusMessage: { kind: 'info', text: `'${found.label}' 프리셋을 적용했어요.` },
+      });
+    },
+
+    loadProject: (project, label) => {
+      const next = cloneThemeProject(project);
+      pushHistory(next);
+      set({
+        mode: 'studio',
+        statusMessage: {
+          kind: 'success',
+          text: label ? `${label}을(를) 스튜디오로 불러왔어요.` : '테마를 스튜디오로 불러왔어요.',
+        },
+      });
+    },
+
+    applyAutoFix: (fix) => {
+      const next = cloneThemeProject(get().project);
+      if (fix.type === 'fix-theme-id') {
+        next.meta.themeId = fix.suggestedId;
+      } else if (fix.type === 'fix-version') {
+        next.meta.version = fix.suggestedVersion;
+      } else if (fix.type === 'fix-color') {
+        next.colors[fix.key] = fix.suggestedColor;
+      } else if (fix.type === 'fix-insets') {
+        next.bubbles.insets = { top: 8, left: 12, bottom: 8, right: 12 };
+      }
+      pushHistory(next);
+      set({
+        statusMessage: { kind: 'success', text: '자동 수정을 적용했어요.' },
+      });
+    },
+
+    undo: () => {
+      const { past, project, future } = get();
+      if (past.length === 0) return;
+      const prev = past[past.length - 1];
+      persistProject(prev);
+      set({
+        project: prev,
+        past: past.slice(0, -1),
+        future: [cloneThemeProject(project), ...future.slice(0, MAX_HISTORY - 1)],
+      });
+    },
+
+    redo: () => {
+      const { past, project, future } = get();
+      if (future.length === 0) return;
+      const next = future[0];
+      persistProject(next);
+      set({
+        project: next,
+        past: [...past, cloneThemeProject(project)],
+        future: future.slice(1),
+      });
+    },
+  };
+});

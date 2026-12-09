@@ -1,0 +1,522 @@
+import { isValidCssHex, normalizeHex } from './colorUtils';
+import { cloneThemeProject, THEME_PRESETS } from './presets';
+import type { ThemeProject } from './types';
+
+export interface CssDeclaration {
+  property: string;
+  value: string;
+  line: number;
+  column: number;
+}
+
+export interface CssRuleBlock {
+  selector: string;
+  line: number;
+  column: number;
+  declarations: CssDeclaration[];
+}
+
+export interface CssSyntaxError {
+  message: string;
+  line: number;
+  column: number;
+}
+
+export interface ParsedKakaoCss {
+  blocks: CssRuleBlock[];
+  errors: CssSyntaxError[];
+  manifest: Record<string, string>;
+  referencedImages: Array<{ fileName: string; selector: string; line: number }>;
+}
+
+function unquote(raw: string): string {
+  const trimmed = raw.trim();
+  if (
+    (trimmed.startsWith("'") && trimmed.endsWith("'")) ||
+    (trimmed.startsWith('"') && trimmed.endsWith('"'))
+  ) {
+    return trimmed.slice(1, -1);
+  }
+  return trimmed;
+}
+
+/**
+ * Lightweight line/column-tracking parser tailored for KakaoTalkTheme.css.
+ */
+export function parseKakaoCss(input: string): ParsedKakaoCss {
+  const blocks: CssRuleBlock[] = [];
+  const errors: CssSyntaxError[] = [];
+  const manifest: Record<string, string> = {};
+  const referencedImages: Array<{ fileName: string; selector: string; line: number }> = [];
+
+  let i = 0;
+  let line = 1;
+  let col = 1;
+  const len = input.length;
+
+  const advance = () => {
+    const ch = input[i++];
+    if (ch === '\n') {
+      line += 1;
+      col = 1;
+    } else {
+      col += 1;
+    }
+    return ch;
+  };
+
+  const skipWhitespaceAndComments = () => {
+    while (i < len) {
+      const ch = input[i];
+      if (ch === ' ' || ch === '\t' || ch === '\r' || ch === '\n') {
+        advance();
+        continue;
+      }
+      if (ch === '/' && input[i + 1] === '*') {
+        const startLine = line;
+        const startCol = col;
+        advance();
+        advance();
+        let closed = false;
+        while (i < len) {
+          if (input[i] === '*' && input[i + 1] === '/') {
+            advance();
+            advance();
+            closed = true;
+            break;
+          }
+          advance();
+        }
+        if (!closed) {
+          errors.push({
+            message: '닫히지 않은 주석(/* ... */)이 있습니다.',
+            line: startLine,
+            column: startCol,
+          });
+        }
+        continue;
+      }
+      break;
+    }
+  };
+
+  while (i < len) {
+    skipWhitespaceAndComments();
+    if (i >= len) break;
+
+    const selLine = line;
+    const selCol = col;
+    let selector = '';
+
+    while (i < len && input[i] !== '{' && input[i] !== '}') {
+      selector += advance();
+    }
+
+    selector = selector.trim();
+
+    if (i >= len) {
+      if (selector.length > 0) {
+        errors.push({
+          message: `셀렉터 '${selector}' 뒤에 여는 중괄호 '{'가 없습니다.`,
+          line: selLine,
+          column: selCol,
+        });
+      }
+      break;
+    }
+
+    if (input[i] === '}') {
+      errors.push({
+        message: "여는 중괄호 없이 닫는 중괄호 '}'가 나타났습니다.",
+        line,
+        column: col,
+      });
+      advance();
+      continue;
+    }
+
+    // Consume '{'
+    advance();
+
+    const declarations: CssDeclaration[] = [];
+    let blockClosed = false;
+
+    while (i < len) {
+      skipWhitespaceAndComments();
+      if (i >= len) {
+        break;
+      }
+      if (input[i] === '}') {
+        advance();
+        blockClosed = true;
+        break;
+      }
+
+      const declLine = line;
+      const declCol = col;
+      let property = '';
+      while (i < len && input[i] !== ':' && input[i] !== ';' && input[i] !== '}') {
+        property += advance();
+      }
+      property = property.trim();
+
+      if (i >= len || input[i] === '}') {
+        if (property) {
+          errors.push({
+            message: `'${property}' 선언에 콜론(':')과 값이 없습니다.`,
+            line: declLine,
+            column: declCol,
+          });
+        }
+        continue;
+      }
+
+      if (input[i] === ';') {
+        advance();
+        if (property) {
+          errors.push({
+            message: `'${property}' 선언에 콜론(':')이 누락되었습니다.`,
+            line: declLine,
+            column: declCol,
+          });
+        }
+        continue;
+      }
+
+      // Consume ':'
+      advance();
+
+      let value = '';
+      let quote: "'" | '"' | null = null;
+      while (i < len) {
+        const ch = input[i];
+        if (quote) {
+          if (ch === '\\' && i + 1 < len) {
+            value += advance();
+            value += advance();
+            continue;
+          }
+          if (ch === quote) {
+            quote = null;
+            value += advance();
+            continue;
+          }
+          if (ch === '\n') {
+            errors.push({
+              message: `'${property}' 값의 문자열 따옴표(${quote})가 닫히지 않았습니다.`,
+              line: declLine,
+              column: declCol,
+            });
+            quote = null;
+          }
+          value += advance();
+        } else {
+          if (ch === "'" || ch === '"') {
+            quote = ch;
+            value += advance();
+            continue;
+          }
+          if (ch === ';') {
+            advance();
+            break;
+          }
+          if (ch === '}') {
+            errors.push({
+              message: `'${property}' 선언 끝에 세미콜론(';')이 누락되었습니다.`,
+              line: declLine,
+              column: declCol,
+            });
+            break;
+          }
+          if (ch === '/' && input[i + 1] === '*') {
+            skipWhitespaceAndComments();
+            continue;
+          }
+          value += advance();
+        }
+      }
+
+      const cleanedValue = value.trim();
+      if (!property) {
+        errors.push({
+          message: '속성 이름이 비어 있습니다.',
+          line: declLine,
+          column: declCol,
+        });
+        continue;
+      }
+
+      declarations.push({
+        property,
+        value: cleanedValue,
+        line: declLine,
+        column: declCol,
+      });
+
+      if (selector === 'ManifestStyle') {
+        manifest[property] = unquote(cleanedValue);
+      }
+
+      // Detect referenced PNG image names
+      const imgRegex = /['"(\s]([A-Za-z0-9_@.-]+\.png)['")\s]/g;
+      const padded = ` ${cleanedValue} `;
+      let match: RegExpExecArray | null;
+      while ((match = imgRegex.exec(padded)) !== null) {
+        referencedImages.push({
+          fileName: match[1],
+          selector,
+          line: declLine,
+        });
+      }
+    }
+
+    if (!blockClosed) {
+      errors.push({
+        message: `'${selector}' 블록이 닫히지 않았습니다('}' 누락).`,
+        line: selLine,
+        column: selCol,
+      });
+    }
+
+    blocks.push({
+      selector,
+      line: selLine,
+      column: selCol,
+      declarations,
+    });
+  }
+
+  return { blocks, errors, manifest, referencedImages };
+}
+
+function escapeCssSingleQuote(text: string): string {
+  return text.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+}
+
+/**
+ * Generates KakaoTalkTheme.css from a Unified ThemeProject IR.
+ */
+export function generateIosCss(theme: ThemeProject): string {
+  const { meta, colors, bubbles, assets } = theme;
+  const insetText = `${bubbles.insets.top}px ${bubbles.insets.right}px ${bubbles.insets.bottom}px ${bubbles.insets.left}px`;
+  const defaultProfileBlock = assets.defaultProfile
+    ? `\nDefaultProfileStyle {\n    -ios-profile-images: 'profileImg01.png';\n}\n`
+    : '';
+  const mainBgImageDecl = assets.mainBgImage
+    ? `\n    -ios-background-image: 'mainBgImage.png';`
+    : '';
+  const tabBarBgImageDecl = assets.tabBarBgImage
+    ? `\n    -ios-background-image: 'maintabBgImage.png';`
+    : '';
+  const chatBgImageDecl = assets.chatBgImage
+    ? `\n    background-image: 'chatroomBgImage.png';`
+    : '';
+  const passcodeBgImageDecl = assets.passcodeBgImage
+    ? `\n    background-image: 'passcodeBgImage.png';`
+    : '';
+
+  return `/*
+ * Generated by KakaoTalk Theme Studio (GitHub Pages)
+ * Profile: KakaoTalk iOS .ktheme (v11+ compatible)
+ */
+
+ManifestStyle {
+    -kakaotalk-theme-name: '${escapeCssSingleQuote(meta.name)}';
+    -kakaotalk-theme-version: '${escapeCssSingleQuote(meta.version)}';
+    -kakaotalk-theme-url: '${escapeCssSingleQuote(meta.url)}';
+    -kakaotalk-author-name: '${escapeCssSingleQuote(meta.author)}';
+    -kakaotalk-theme-id: '${escapeCssSingleQuote(meta.themeId)}';
+    -kakaotalk-theme-style: '${meta.styleMode}';
+}
+${defaultProfileBlock}
+HeaderStyle-Main {
+    background-color: ${normalizeHex(colors.headerBg)};
+    -ios-text-color: ${normalizeHex(colors.headerText)};
+    -ios-title-color: ${normalizeHex(colors.headerText)};
+    -ios-icon-color: ${normalizeHex(colors.headerIcon)};
+}
+
+MainViewStyle-Primary {
+    background-color: ${normalizeHex(colors.mainBg)};
+    -ios-background-color: ${normalizeHex(colors.mainBg)};${mainBgImageDecl}
+    -ios-text-color: ${normalizeHex(colors.primaryText)};
+    -ios-highlighted-text-color: ${normalizeHex(colors.primaryText)};
+    -ios-description-text-color: ${normalizeHex(colors.secondaryText)};
+    -ios-description-highlighted-text-color: ${normalizeHex(colors.secondaryText)};
+    -ios-paragraph-text-color: ${normalizeHex(colors.secondaryText)};
+    -ios-selected-background-color: ${normalizeHex(colors.pressedCellBg)};
+    -ios-separator-color: ${normalizeHex(colors.divider)};
+}
+
+SectionTitleStyle-Main {
+    border-color: ${normalizeHex(colors.divider)};
+    -ios-text-color: ${normalizeHex(colors.sectionTitle)};
+    -ios-text-alpha: 1.0;
+}
+
+FeatureStyle-Primary {
+    -ios-text-color: ${normalizeHex(colors.primaryText)};
+}
+
+TabBarStyle-Main {
+    background-color: ${normalizeHex(colors.tabBarBg)};${tabBarBgImageDecl}
+    -ios-friends-normal-icon-image: 'maintabIcoFriends.png';
+    -ios-friends-selected-icon-image: 'maintabIcoFriendsSelected.png';
+    -ios-chats-normal-icon-image: 'maintabIcoChats.png';
+    -ios-chats-selected-icon-image: 'maintabIcoChatsSelected.png';
+    -ios-openchats-normal-icon-image: 'maintabIcoOpenChats.png';
+    -ios-openchats-selected-icon-image: 'maintabIcoOpenChatsSelected.png';
+    -ios-shopping-normal-icon-image: 'maintabIcoShopping.png';
+    -ios-shopping-selected-icon-image: 'maintabIcoShoppingSelected.png';
+    -ios-more-normal-icon-image: 'maintabIcoMore.png';
+    -ios-more-selected-icon-image: 'maintabIcoMoreSelected.png';
+    -ios-badge-background-color: ${normalizeHex(colors.tabBadgeBg)};
+    -ios-badge-text-color: ${normalizeHex(colors.tabBadgeText)};
+}
+
+BackgroundStyle-ChatRoom {
+    background-color: ${normalizeHex(colors.chatBg)};${chatBgImageDecl}
+}
+
+MessageCellStyle-Send {
+    -ios-background-image: 'chatroomBubbleSend01.png' ${insetText};
+    -ios-selected-background-image: 'chatroomBubbleSend01Selected.png' ${insetText};
+    -ios-group-background-image: 'chatroomBubbleSend02.png' ${insetText};
+    -ios-group-selected-background-image: 'chatroomBubbleSend02Selected.png' ${insetText};
+    -ios-title-edgeinsets: ${insetText};
+    -ios-group-title-edgeinsets: ${insetText};
+    -ios-text-color: ${normalizeHex(colors.sendBubbleText)};
+    -ios-selected-text-color: ${normalizeHex(colors.sendBubbleText)};
+    -ios-unread-text-color: ${normalizeHex(colors.unreadCountText)};
+    -ios-date-text-color: ${normalizeHex(colors.dateText)};
+}
+
+MessageCellStyle-Receive {
+    -ios-background-image: 'chatroomBubbleReceive01.png' ${insetText};
+    -ios-selected-background-image: 'chatroomBubbleReceive01Selected.png' ${insetText};
+    -ios-group-background-image: 'chatroomBubbleReceive02.png' ${insetText};
+    -ios-group-selected-background-image: 'chatroomBubbleReceive02Selected.png' ${insetText};
+    -ios-title-edgeinsets: ${insetText};
+    -ios-group-title-edgeinsets: ${insetText};
+    -ios-text-color: ${normalizeHex(colors.receiveBubbleText)};
+    -ios-selected-text-color: ${normalizeHex(colors.receiveBubbleText)};
+    -ios-unread-text-color: ${normalizeHex(colors.unreadCountText)};
+    -ios-date-text-color: ${normalizeHex(colors.dateText)};
+}
+
+InputBarStyle-Chat {
+    background-color: ${normalizeHex(colors.inputBarBg)};
+    -ios-send-normal-background-color: ${normalizeHex(colors.sendBubbleBg)};
+    -ios-send-normal-foreground-color: ${normalizeHex(colors.sendBubbleText)};
+    -ios-input-field-background-color: ${normalizeHex(colors.inputFieldBg)};
+    -ios-input-field-text-color: ${normalizeHex(colors.inputText)};
+    -ios-button-text-color: ${normalizeHex(colors.inputAccent)};
+}
+
+BackgroundStyle-Passcode {
+    background-color: ${normalizeHex(colors.passcodeBg)};${passcodeBgImageDecl}
+}
+
+PasscodeStyle {
+    background-color: ${normalizeHex(colors.passcodeBg)};
+    -ios-title-text-color: ${normalizeHex(colors.passcodeTitleText)};
+    -ios-bullet-first-image: 'passcodeImgCode1.png';
+    -ios-bullet-selected-first-image: 'passcodeImgCode1Selected.png';
+    -ios-keypad-background-color: ${normalizeHex(colors.passcodeKeypadBg)};
+    -ios-keypad-text-color: ${normalizeHex(colors.passcodeKeypadText)};
+}
+`;
+}
+
+/**
+ * Best-effort reverse importer: maps a parsed KakaoTalkTheme.css back to a ThemeProject.
+ */
+export function extractThemeFromIosCss(cssText: string): ThemeProject {
+  const parsed = parseKakaoCss(cssText);
+  const project = cloneThemeProject(THEME_PRESETS[0].project);
+
+  const m = parsed.manifest;
+  if (m['-kakaotalk-theme-name']) project.meta.name = m['-kakaotalk-theme-name'];
+  if (m['-kakaotalk-theme-version']) project.meta.version = m['-kakaotalk-theme-version'];
+  if (m['-kakaotalk-author-name']) project.meta.author = m['-kakaotalk-author-name'];
+  if (m['-kakaotalk-theme-url']) project.meta.url = m['-kakaotalk-theme-url'];
+  if (m['-kakaotalk-theme-id'] || m['-kakaotalk-id']) {
+    project.meta.themeId = m['-kakaotalk-theme-id'] || m['-kakaotalk-id'];
+  }
+  if (m['-kakaotalk-theme-style'] === 'dark' || m['-kakaotalk-theme-style'] === 'light') {
+    project.meta.styleMode = m['-kakaotalk-theme-style'];
+  }
+
+  const getHex = (selector: string, props: string[]): string | null => {
+    const block = parsed.blocks.find((b) => b.selector === selector);
+    if (!block) return null;
+    for (const p of props) {
+      const decl = block.declarations.find((d) => d.property === p);
+      if (decl && isValidCssHex(decl.value)) {
+        return normalizeHex(decl.value);
+      }
+    }
+    return null;
+  };
+
+  const applyColor = (
+    key: keyof ThemeProject['colors'],
+    selector: string,
+    props: string[],
+  ) => {
+    const val = getHex(selector, props);
+    if (val) project.colors[key] = val;
+  };
+
+  applyColor('headerBg', 'HeaderStyle-Main', ['background-color']);
+  applyColor('headerText', 'HeaderStyle-Main', ['-ios-title-color', '-ios-text-color']);
+  applyColor('headerIcon', 'HeaderStyle-Main', ['-ios-icon-color', '-ios-text-color']);
+
+  applyColor('mainBg', 'MainViewStyle-Primary', ['background-color', '-ios-background-color']);
+  applyColor('primaryText', 'MainViewStyle-Primary', ['-ios-text-color']);
+  applyColor('secondaryText', 'MainViewStyle-Primary', [
+    '-ios-description-text-color',
+    '-ios-paragraph-text-color',
+  ]);
+  applyColor('pressedCellBg', 'MainViewStyle-Primary', ['-ios-selected-background-color']);
+  applyColor('divider', 'MainViewStyle-Primary', ['-ios-separator-color']);
+  applyColor('sectionTitle', 'SectionTitleStyle-Main', ['-ios-text-color']);
+
+  applyColor('tabBarBg', 'TabBarStyle-Main', ['background-color']);
+  applyColor('tabBadgeBg', 'TabBarStyle-Main', ['-ios-badge-background-color']);
+  applyColor('tabBadgeText', 'TabBarStyle-Main', ['-ios-badge-text-color']);
+
+  applyColor('chatBg', 'BackgroundStyle-ChatRoom', ['background-color']);
+  applyColor('sendBubbleText', 'MessageCellStyle-Send', ['-ios-text-color']);
+  applyColor('receiveBubbleText', 'MessageCellStyle-Receive', ['-ios-text-color']);
+  applyColor('unreadCountText', 'MessageCellStyle-Send', ['-ios-unread-text-color']);
+  applyColor('dateText', 'MessageCellStyle-Send', ['-ios-date-text-color']);
+
+  applyColor('inputBarBg', 'InputBarStyle-Chat', ['background-color']);
+  applyColor('sendBubbleBg', 'InputBarStyle-Chat', ['-ios-send-normal-background-color']);
+  applyColor('inputFieldBg', 'InputBarStyle-Chat', ['-ios-input-field-background-color']);
+  applyColor('inputText', 'InputBarStyle-Chat', ['-ios-input-field-text-color']);
+  applyColor('inputAccent', 'InputBarStyle-Chat', ['-ios-button-text-color']);
+
+  applyColor('passcodeBg', 'PasscodeStyle', ['background-color']);
+  applyColor('passcodeTitleText', 'PasscodeStyle', ['-ios-title-text-color']);
+  applyColor('passcodeKeypadBg', 'PasscodeStyle', ['-ios-keypad-background-color']);
+  applyColor('passcodeKeypadText', 'PasscodeStyle', ['-ios-keypad-text-color']);
+
+  // Parse edge insets if present
+  const sendBlock = parsed.blocks.find((b) => b.selector === 'MessageCellStyle-Send');
+  const insetDecl = sendBlock?.declarations.find((d) => d.property === '-ios-title-edgeinsets');
+  if (insetDecl) {
+    const nums = insetDecl.value.match(/\d+/g)?.map(Number);
+    if (nums && nums.length === 4) {
+      project.bubbles.insets = {
+        top: nums[0],
+        right: nums[1],
+        bottom: nums[2],
+        left: nums[3],
+      };
+    }
+  }
+
+  return project;
+}

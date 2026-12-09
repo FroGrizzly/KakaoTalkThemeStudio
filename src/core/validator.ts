@@ -1,0 +1,1336 @@
+import JSZip from 'jszip';
+import {
+  hasApkSigningBlockMagic,
+  parseAndroidXml,
+  parseBinaryAxml,
+} from './androidParsers';
+import {
+  getContrastRatio,
+  isSuspiciousAndroidAlphaOrder,
+  isValidCssHex,
+  parseAndroidHex,
+  suggestAccessibleForeground,
+} from './colorUtils';
+import { parseKakaoCss } from './iosCssParser';
+import { bytesToDataUrl, inspectNinePatchRgba, inspectPngBytes } from './pngUtils';
+import {
+  ANDROID_REQUIRED_COLOR_KEYS,
+  ANDROID_REQUIRED_STRING_KEYS,
+  IOS_IMAGE_SPECS,
+  IOS_KNOWN_SELECTORS,
+  IOS_REQUIRED_MANIFEST_KEYS,
+  MAX_SINGLE_ASSET_BYTES,
+  MAX_TOTAL_THEME_BYTES,
+  RESERVED_SAMPLE_THEME_IDS,
+} from './specProfiles';
+import type {
+  DetectedArchiveKind,
+  InspectedAssetEntry,
+  PreviewScreen,
+  ThemeColors,
+  ThemeProject,
+  ValidationIssue,
+  ValidationReport,
+} from './types';
+
+const THEME_ID_REGEX = /^com\.kakao\.talk\.theme\.[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*$/;
+const REVERSE_DNS_REGEX = /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*){2,}$/;
+const VERSION_REGEX = /^\d+\.\d+(\.\d+)?$/;
+
+export interface ContrastCheckRule {
+  id: string;
+  label: string;
+  fgKey: keyof ThemeColors;
+  bgKey: keyof ThemeColors;
+  minRatio: number;
+  screen: PreviewScreen;
+}
+
+export const CONTRAST_RULES: ContrastCheckRule[] = [
+  {
+    id: 'contrast-header-text',
+    label: '헤더 제목 ↔ 헤더 배경',
+    fgKey: 'headerText',
+    bgKey: 'headerBg',
+    minRatio: 4.5,
+    screen: 'friends',
+  },
+  {
+    id: 'contrast-main-primary',
+    label: '목록 이름 텍스트 ↔ 메인 배경',
+    fgKey: 'primaryText',
+    bgKey: 'mainBg',
+    minRatio: 4.5,
+    screen: 'friends',
+  },
+  {
+    id: 'contrast-main-secondary',
+    label: '상태메시지/미리보기 ↔ 메인 배경',
+    fgKey: 'secondaryText',
+    bgKey: 'mainBg',
+    minRatio: 4.5,
+    screen: 'chats',
+  },
+  {
+    id: 'contrast-tab-selected',
+    label: '선택된 탭 아이콘 ↔ 탭바 배경',
+    fgKey: 'tabIconSelected',
+    bgKey: 'tabBarBg',
+    minRatio: 3.0,
+    screen: 'friends',
+  },
+  {
+    id: 'contrast-send-bubble',
+    label: '내 말풍선 텍스트 ↔ 내 말풍선 배경',
+    fgKey: 'sendBubbleText',
+    bgKey: 'sendBubbleBg',
+    minRatio: 4.5,
+    screen: 'chatroom',
+  },
+  {
+    id: 'contrast-receive-bubble',
+    label: '상대 말풍선 텍스트 ↔ 상대 말풍선 배경',
+    fgKey: 'receiveBubbleText',
+    bgKey: 'receiveBubbleBg',
+    minRatio: 4.5,
+    screen: 'chatroom',
+  },
+  {
+    id: 'contrast-chat-date',
+    label: '대화방 시간/날짜 ↔ 대화방 배경',
+    fgKey: 'dateText',
+    bgKey: 'chatBg',
+    minRatio: 3.0,
+    screen: 'chatroom',
+  },
+  {
+    id: 'contrast-chat-unread',
+    label: '안읽음 숫자 ↔ 대화방 배경',
+    fgKey: 'unreadCountText',
+    bgKey: 'chatBg',
+    minRatio: 3.0,
+    screen: 'chatroom',
+  },
+  {
+    id: 'contrast-input-text',
+    label: '입력창 텍스트 ↔ 입력창 배경',
+    fgKey: 'inputText',
+    bgKey: 'inputFieldBg',
+    minRatio: 4.5,
+    screen: 'chatroom',
+  },
+  {
+    id: 'contrast-passcode-title',
+    label: '암호 안내 문구 ↔ 암호 화면 배경',
+    fgKey: 'passcodeTitleText',
+    bgKey: 'passcodeBg',
+    minRatio: 4.5,
+    screen: 'passcode',
+  },
+];
+
+function buildSummary(issues: ValidationIssue[], passedChecks: number) {
+  return {
+    errors: issues.filter((i) => i.severity === 'error').length,
+    warnings: issues.filter((i) => i.severity === 'warning').length,
+    infos: issues.filter((i) => i.severity === 'info').length,
+    passedChecks,
+  };
+}
+
+function sanitizeThemeSlug(input: string): string {
+  const cleaned = input
+    .toLowerCase()
+    .replace(/[^a-z0-9_]/g, '')
+    .replace(/^[0-9_]+/, '');
+  return cleaned.length >= 3 ? cleaned : 'mycustomtheme';
+}
+
+/**
+ * Validates the live ThemeProject inside the Studio editor.
+ */
+export function validateThemeProject(theme: ThemeProject): ValidationReport {
+  const issues: ValidationIssue[] = [];
+  let passedChecks = 0;
+
+  // 1. Metadata checks
+  if (!theme.meta.name.trim()) {
+    issues.push({
+      id: 'meta-empty-name',
+      severity: 'error',
+      category: 'metadata',
+      title: '테마 이름이 비어 있습니다',
+      detail: 'iOS ManifestStyle과 Android strings.xml에 표시할 테마 이름을 입력하세요.',
+      platform: 'both',
+      focusMetaField: 'name',
+    });
+  } else {
+    passedChecks += 1;
+  }
+
+  const themeId = theme.meta.themeId.trim();
+  if (!themeId) {
+    issues.push({
+      id: 'meta-empty-id',
+      severity: 'error',
+      category: 'metadata',
+      title: '고유 테마 ID가 비어 있습니다',
+      detail: 'com.kakao.talk.theme.<영문소문자> 형식의 고유 ID가 필요합니다.',
+      platform: 'both',
+      focusMetaField: 'themeId',
+      autoFix: {
+        type: 'fix-theme-id',
+        suggestedId: `com.kakao.talk.theme.${sanitizeThemeSlug(theme.meta.name)}`,
+      },
+    });
+  } else if (!THEME_ID_REGEX.test(themeId)) {
+    const isValidReverse = REVERSE_DNS_REGEX.test(themeId);
+    issues.push({
+      id: 'meta-invalid-id',
+      severity: isValidReverse ? 'warning' : 'error',
+      category: 'metadata',
+      title: isValidReverse
+        ? 'Android 권장 패키지 접두사(com.kakao.talk.theme.)와 다릅니다'
+        : '테마 ID 형식이 올바르지 않습니다',
+      detail: isValidReverse
+        ? `현재 ID('${themeId}')는 iOS에서는 동작할 수 있으나 Android 테마 관례인 com.kakao.talk.theme.<이름> 형식을 권장합니다.`
+        : `영문 소문자·숫자·밑줄만 사용한 reverse-DNS 형식(예: com.kakao.talk.theme.mytheme)이어야 합니다.`,
+      platform: 'both',
+      focusMetaField: 'themeId',
+      autoFix: {
+        type: 'fix-theme-id',
+        suggestedId: `com.kakao.talk.theme.${sanitizeThemeSlug(themeId.split('.').pop() || theme.meta.name)}`,
+      },
+    });
+  } else if (RESERVED_SAMPLE_THEME_IDS.has(themeId.toLowerCase())) {
+    issues.push({
+      id: 'meta-sample-id-collision',
+      severity: 'warning',
+      category: 'metadata',
+      title: '카카오 공식 샘플 기본 ID와 충돌합니다',
+      detail: `'${themeId}'는 공식 샘플 ID입니다. 기존 테마와 충돌하지 않도록 고유 이름으로 변경하세요.`,
+      platform: 'both',
+      focusMetaField: 'themeId',
+      autoFix: {
+        type: 'fix-theme-id',
+        suggestedId: `com.kakao.talk.theme.${sanitizeThemeSlug(theme.meta.name)}custom`,
+      },
+    });
+  } else {
+    passedChecks += 1;
+  }
+
+  if (!VERSION_REGEX.test(theme.meta.version.trim())) {
+    issues.push({
+      id: 'meta-version-format',
+      severity: 'warning',
+      category: 'metadata',
+      title: '버전 형식이 표준(예: 1.0.0)과 다릅니다',
+      detail: `현재 값 '${theme.meta.version}' 대신 X.Y.Z 형식을 권장합니다.`,
+      platform: 'both',
+      focusMetaField: 'version',
+      autoFix: { type: 'fix-version', suggestedVersion: '1.0.0' },
+    });
+  } else {
+    passedChecks += 1;
+  }
+
+  if (/['"]/.test(theme.meta.name)) {
+    issues.push({
+      id: 'meta-quote-info',
+      severity: 'info',
+      category: 'metadata',
+      title: '테마 이름에 따옴표가 포함되어 있습니다',
+      detail: '내보내기 시 Android strings.xml과 iOS CSS에 자동 이스케이프 처리됩니다.',
+      platform: 'android',
+      focusMetaField: 'name',
+    });
+  }
+
+  // 2. Color HEX syntax
+  let invalidHexFound = false;
+  for (const [key, val] of Object.entries(theme.colors) as Array<[keyof ThemeColors, string]>) {
+    if (!isValidCssHex(val)) {
+      invalidHexFound = true;
+      issues.push({
+        id: `color-hex-${key}`,
+        severity: 'error',
+        category: 'syntax',
+        title: `잘못된 색상 코드: ${key}`,
+        detail: `'${val}'은 유효한 HEX(#RRGGBB 또는 #RRGGBBAA) 형식이 아닙니다.`,
+        focusColorKey: key,
+      });
+    }
+  }
+  if (!invalidHexFound) passedChecks += 1;
+
+  // 3. Bubble insets sanity
+  const { top, left, bottom, right } = theme.bubbles.insets;
+  if (top < 2 || left < 4 || bottom < 2 || right < 4 || top > 20 || left > 24) {
+    issues.push({
+      id: 'bubble-insets-range',
+      severity: 'warning',
+      category: 'assets',
+      title: '말풍선 여백(Inset)이 권장 범위를 벗어났습니다',
+      detail: '1x 기준 상하 4~14px, 좌우 8~18px 범위를 벗어나면 짧은 메시지나 연속 말풍선이 잘릴 수 있습니다.',
+      platform: 'both',
+      focusScreen: 'chatroom',
+      autoFix: { type: 'fix-insets' },
+    });
+  } else {
+    passedChecks += 1;
+  }
+
+  // 4. Custom asset checks
+  const iconAsset = theme.assets.themeIcon;
+  if (iconAsset) {
+    if (iconAsset.width !== 162 || iconAsset.height !== 162) {
+      issues.push({
+        id: 'asset-theme-icon-size',
+        severity: 'warning',
+        category: 'assets',
+        title: '테마 아이콘 크기가 162×162px와 다릅니다',
+        detail: `현재 ${iconAsset.width}×${iconAsset.height}px입니다. iOS commonIcoTheme.png 권장 크기는 162×162px 정사각형입니다.`,
+        platform: 'ios',
+        focusScreen: 'themes',
+      });
+    } else {
+      passedChecks += 1;
+    }
+  } else {
+    passedChecks += 1;
+  }
+
+  for (const asset of Object.values(theme.assets)) {
+    if (!asset) continue;
+    if (asset.byteSize > MAX_SINGLE_ASSET_BYTES) {
+      issues.push({
+        id: `asset-size-${asset.slot}`,
+        severity: 'warning',
+        category: 'assets',
+        title: `이미지 용량이 큽니다 (${asset.fileName})`,
+        detail: `${(asset.byteSize / 1024 / 1024).toFixed(2)}MB입니다. 모바일 테마 로딩 지연을 줄이려면 2MB 이하로 압축하세요.`,
+      });
+    }
+  }
+
+  if (theme.assets.chatBgImage) {
+    issues.push({
+      id: 'precedence-chat-bg-image',
+      severity: 'info',
+      category: 'syntax',
+      title: '대화방 배경 이미지가 배경색보다 우선 적용됩니다',
+      detail:
+        '카카오톡 규칙상 배경 이미지와 배경색이 함께 지정되면 이미지가 표시됩니다. 이미지 위 날짜/안읽음 텍스트 가독성을 확인하세요.',
+      focusScreen: 'chatroom',
+    });
+  }
+  if (theme.assets.mainBgImage) {
+    issues.push({
+      id: 'precedence-main-bg-image',
+      severity: 'info',
+      category: 'syntax',
+      title: '메인 배경 이미지가 메인 배경색보다 우선 적용됩니다',
+      detail: '친구/채팅 목록 글자와 배경 이미지 간 명암을 미리보기에서 확인하세요.',
+      focusScreen: 'friends',
+    });
+  }
+  if (theme.assets.passcodeBgImage) {
+    issues.push({
+      id: 'precedence-passcode-bg-image',
+      severity: 'info',
+      category: 'syntax',
+      title: '암호 잠금화면 배경 이미지가 배경색보다 우선 적용됩니다',
+      detail: '키패드 위쪽 안전 영역에 피사체와 안내 문구가 잘 보이는지 확인하세요.',
+      focusScreen: 'passcode',
+    });
+  }
+  if (theme.assets.splashImage) {
+    issues.push({
+      id: 'platform-splash-android-only',
+      severity: 'info',
+      category: 'assets',
+      title: '스플래시 이미지는 Android 패키지에만 포함됩니다',
+      detail: 'iOS .ktheme 규격은 시작 화면 이미지를 지원하지 않으므로 iOS 내보내기에서는 제외됩니다.',
+      platform: 'android',
+      focusScreen: 'splash',
+    });
+  }
+
+  // 5. Contrast checks (WCAG 2.1)
+  for (const rule of CONTRAST_RULES) {
+    const fg = theme.colors[rule.fgKey];
+    const bg = theme.colors[rule.bgKey];
+    const ratio = getContrastRatio(fg, bg);
+    if (ratio === null) continue;
+    if (ratio < rule.minRatio) {
+      const suggested = suggestAccessibleForeground(fg, bg, rule.minRatio);
+      issues.push({
+        id: rule.id,
+        severity: 'warning',
+        category: 'contrast',
+        title: `색상 대비 부족: ${rule.label} (${ratio.toFixed(2)}:1)`,
+        detail: `WCAG 권장 기준(${rule.minRatio.toFixed(1)}:1) 미만입니다. 추천 전경색: ${suggested}`,
+        platform: 'both',
+        focusScreen: rule.screen,
+        focusColorKey: rule.fgKey,
+        autoFix: {
+          type: 'fix-color',
+          key: rule.fgKey,
+          suggestedColor: suggested,
+        },
+      });
+    } else {
+      passedChecks += 1;
+    }
+  }
+
+  return {
+    kind: 'studio-project',
+    sourceName: theme.meta.name || '현재 스튜디오 테마',
+    checkedAt: new Date().toISOString(),
+    summary: buildSummary(issues, passedChecks),
+    detectedMeta: {
+      name: theme.meta.name,
+      themeId: theme.meta.themeId,
+      version: theme.meta.version,
+      author: theme.meta.author,
+      styleMode: theme.meta.styleMode,
+    },
+    issues,
+  };
+}
+
+/**
+ * Optional browser RGBA decoder for .9.png 1px border inspection.
+ */
+async function decodePngRgbaInBrowser(
+  bytes: Uint8Array,
+): Promise<{ width: number; height: number; rgba: Uint8ClampedArray } | null> {
+  if (typeof document === 'undefined' || typeof Image === 'undefined') {
+    return null;
+  }
+  const url = bytesToDataUrl(bytes, 'image/png');
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const canvas = document.createElement('canvas');
+        canvas.width = img.naturalWidth;
+        canvas.height = img.naturalHeight;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(null);
+          return;
+        }
+        ctx.drawImage(img, 0, 0);
+        const data = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        resolve({ width: canvas.width, height: canvas.height, rgba: data.data });
+      } catch {
+        resolve(null);
+      }
+    };
+    img.onerror = () => resolve(null);
+    img.src = url;
+  });
+}
+
+function inferScaleTag(path: string): InspectedAssetEntry['scaleTag'] {
+  if (path.includes('@3x.')) return '@3x';
+  if (path.includes('@2x.')) return '@2x';
+  if (path.includes('drawable-xxhdpi')) return 'xxhdpi';
+  if (path.includes('drawable-xhdpi')) return 'xhdpi';
+  return 'other';
+}
+
+/**
+ * Universal client-side archive validator for .ktheme, Android Gradle project .zip, and compiled .apk.
+ */
+export async function validateArchiveBytes(
+  fileName: string,
+  bytes: Uint8Array,
+): Promise<ValidationReport> {
+  const issues: ValidationIssue[] = [];
+  let passedChecks = 0;
+
+  let zip: JSZip;
+  try {
+    zip = await JSZip.loadAsync(bytes);
+  } catch {
+    return {
+      kind: 'unknown',
+      sourceName: fileName,
+      checkedAt: new Date().toISOString(),
+      summary: { errors: 1, warnings: 0, infos: 0, passedChecks: 0 },
+      totalBytes: bytes.byteLength,
+      issues: [
+        {
+          id: 'archive-invalid-zip',
+          severity: 'error',
+          category: 'structure',
+          title: '유효한 ZIP/패키지 파일이 아닙니다',
+          detail: '.ktheme, Android 프로젝트 .zip, 또는 .apk 파일은 표준 ZIP 형식이어야 합니다.',
+        },
+      ],
+    };
+  }
+
+  const allPaths = Object.keys(zip.files).filter((p) => !zip.files[p].dir);
+  const junkFiles = allPaths.filter(
+    (p) => p.startsWith('__MACOSX/') || p.endsWith('/.DS_Store') || p === '.DS_Store',
+  );
+  const cleanPaths = allPaths.filter((p) => !junkFiles.includes(p));
+
+  if (junkFiles.length > 0) {
+    issues.push({
+      id: 'archive-macos-junk',
+      severity: 'warning',
+      category: 'structure',
+      title: `불필요한 macOS 시스템 파일이 ${junkFiles.length}개 포함되어 있습니다`,
+      detail: '__MACOSX 또는 .DS_Store 파일은 패키징 시 제외하는 것을 권장합니다.',
+      location: junkFiles[0],
+    });
+  } else {
+    passedChecks += 1;
+  }
+
+  if (bytes.byteLength > MAX_TOTAL_THEME_BYTES) {
+    issues.push({
+      id: 'archive-total-size',
+      severity: 'warning',
+      category: 'assets',
+      title: `전체 패키지 용량이 큽니다 (${(bytes.byteLength / 1024 / 1024).toFixed(2)}MB)`,
+      detail: '15MB를 넘으면 카카오톡 전송 및 테마 적용 속도가 느려질 수 있습니다.',
+    });
+  } else {
+    passedChecks += 1;
+  }
+
+  // Detect archive kind
+  const hasIosCss = cleanPaths.some((p) => /(^|\/)KakaoTalkTheme\.css$/.test(p));
+  const hasResourcesArsc = cleanPaths.includes('resources.arsc');
+  const hasRootManifest = cleanPaths.includes('AndroidManifest.xml');
+  const hasAndroidSourceXml = cleanPaths.some(
+    (p) =>
+      p.endsWith('src/main/AndroidManifest.xml') ||
+      p.endsWith('/values/colors.xml') ||
+      p.endsWith('colors.xml'),
+  );
+
+  let kind: DetectedArchiveKind = 'unknown';
+  if (hasIosCss) {
+    kind = 'ios-ktheme';
+  } else if (fileName.toLowerCase().endsWith('.apk') || (hasResourcesArsc && hasRootManifest)) {
+    kind = 'android-apk';
+  } else if (hasAndroidSourceXml) {
+    kind = 'android-project';
+  }
+
+  const assets: InspectedAssetEntry[] = [];
+  const detectedMeta: ValidationReport['detectedMeta'] = {};
+
+  if (kind === 'unknown') {
+    issues.push({
+      id: 'archive-unknown-format',
+      severity: 'error',
+      category: 'structure',
+      title: '카카오톡 iOS 또는 Android 테마 구조를 판별할 수 없습니다',
+      detail:
+        'iOS는 KakaoTalkTheme.css + Images/, Android는 AndroidManifest.xml + colors.xml 또는 컴파일된 APK 구조가 필요합니다.',
+    });
+    return {
+      kind,
+      sourceName: fileName,
+      checkedAt: new Date().toISOString(),
+      summary: buildSummary(issues, passedChecks),
+      fileCount: cleanPaths.length,
+      totalBytes: bytes.byteLength,
+      issues,
+    };
+  }
+
+  // ===== iOS .ktheme Validation =====
+  if (kind === 'ios-ktheme') {
+    const cssPath = cleanPaths.find((p) => /(^|\/)KakaoTalkTheme\.css$/.test(p))!;
+    const rootPrefix = cssPath === 'KakaoTalkTheme.css' ? '' : cssPath.replace('KakaoTalkTheme.css', '');
+
+    if (rootPrefix !== '') {
+      issues.push({
+        id: 'ios-nested-root',
+        severity: 'error',
+        category: 'structure',
+        title: 'ZIP 최상위에 불필요한 상위 폴더가 감싸져 있습니다',
+        detail: `KakaoTalkTheme.css가 '${cssPath}'에 위치합니다. iOS 카카오톡은 ZIP 루트에 KakaoTalkTheme.css와 Images/가 바로 있어야 인식합니다.`,
+        location: cssPath,
+        platform: 'ios',
+      });
+    } else {
+      passedChecks += 1;
+    }
+
+    const imagePaths = cleanPaths.filter((p) => p.startsWith(`${rootPrefix}Images/`));
+    if (imagePaths.length === 0) {
+      issues.push({
+        id: 'ios-missing-images-dir',
+        severity: 'error',
+        category: 'structure',
+        title: 'Images/ 폴더에 리소스 파일이 없습니다',
+        detail: 'iOS .ktheme 패키지에는 commonIcoTheme.png 및 UI PNG 파일이 포함된 Images/ 폴더가 필요합니다.',
+        platform: 'ios',
+      });
+    } else {
+      passedChecks += 1;
+    }
+
+    // Parse KakaoTalkTheme.css
+    const cssText = await zip.files[cssPath].async('string');
+    const parsedCss = parseKakaoCss(cssText);
+
+    if (parsedCss.errors.length === 0) {
+      passedChecks += 1;
+    } else {
+      for (const err of parsedCss.errors) {
+        issues.push({
+          id: `ios-css-syntax-${err.line}-${err.column}`,
+          severity: 'error',
+          category: 'syntax',
+          title: `CSS 문법 오류 (${err.line}행 ${err.column}열)`,
+          detail: err.message,
+          location: `${cssPath}:${err.line}`,
+          platform: 'ios',
+        });
+      }
+    }
+
+    // ManifestStyle metadata
+    const hasManifestBlock = parsedCss.blocks.some((b) => b.selector === 'ManifestStyle');
+    if (!hasManifestBlock) {
+      issues.push({
+        id: 'ios-missing-manifest',
+        severity: 'error',
+        category: 'metadata',
+        title: 'ManifestStyle 블록이 누락되었습니다',
+        detail: 'KakaoTalkTheme.css 상단에 테마 이름·버전·ID를 선언하는 ManifestStyle 블록이 필요합니다.',
+        location: cssPath,
+        platform: 'ios',
+      });
+    } else {
+      passedChecks += 1;
+      detectedMeta.name = parsedCss.manifest['-kakaotalk-theme-name'];
+      detectedMeta.version = parsedCss.manifest['-kakaotalk-theme-version'];
+      detectedMeta.author = parsedCss.manifest['-kakaotalk-author-name'];
+      detectedMeta.themeId =
+        parsedCss.manifest['-kakaotalk-theme-id'] || parsedCss.manifest['-kakaotalk-id'];
+      detectedMeta.styleMode = parsedCss.manifest['-kakaotalk-theme-style'];
+
+      for (const reqKey of IOS_REQUIRED_MANIFEST_KEYS) {
+        const value =
+          reqKey === '-kakaotalk-theme-id'
+            ? parsedCss.manifest['-kakaotalk-theme-id'] || parsedCss.manifest['-kakaotalk-id']
+            : parsedCss.manifest[reqKey];
+        if (!value) {
+          issues.push({
+            id: `ios-manifest-missing-${reqKey}`,
+            severity: 'error',
+            category: 'metadata',
+            title: `ManifestStyle 필수 속성 누락: ${reqKey}`,
+            detail: `KakaoTalkTheme.css의 ManifestStyle 블록에 ${reqKey} 값을 지정하세요.`,
+            location: cssPath,
+            platform: 'ios',
+          });
+        }
+      }
+
+      if (detectedMeta.themeId && RESERVED_SAMPLE_THEME_IDS.has(detectedMeta.themeId.toLowerCase())) {
+        issues.push({
+          id: 'ios-sample-id',
+          severity: 'warning',
+          category: 'metadata',
+          title: '공식 샘플 기본 ID가 그대로 사용되었습니다',
+          detail: `'${detectedMeta.themeId}'는 다른 테마와 충돌할 수 있습니다. 고유 ID로 변경하세요.`,
+          location: cssPath,
+          platform: 'ios',
+        });
+      }
+    }
+
+    // Selector/HEX validation & color+image precedence info
+    for (const block of parsedCss.blocks) {
+      if (!IOS_KNOWN_SELECTORS.has(block.selector)) {
+        issues.push({
+          id: `ios-unknown-selector-${block.selector}-${block.line}`,
+          severity: 'info',
+          category: 'syntax',
+          title: `프로파일 외 셀렉터 감지: ${block.selector}`,
+          detail: '신규 카카오톡 버전 전용 셀렉터이거나 오타일 수 있습니다. 의도한 셀렉터인지 확인하세요.',
+          location: `${cssPath}:${block.line}`,
+          platform: 'ios',
+        });
+      }
+      const hasBgColor = block.declarations.some(
+        (d) => d.property === 'background-color' || d.property === '-ios-background-color',
+      );
+      const hasBgImage = block.declarations.some(
+        (d) => d.property === 'background-image' || d.property === '-ios-background-image',
+      );
+      if (hasBgColor && hasBgImage) {
+        issues.push({
+          id: `ios-bg-precedence-${block.selector}`,
+          severity: 'info',
+          category: 'syntax',
+          title: `${block.selector}: 배경 이미지가 배경색보다 우선 적용됩니다`,
+          detail: 'background-image와 background-color가 함께 선언되어 이미지가 표시됩니다.',
+          location: `${cssPath}:${block.line}`,
+          platform: 'ios',
+        });
+      }
+
+      for (const decl of block.declarations) {
+        if (decl.property.endsWith('color') && decl.value.startsWith('#')) {
+          if (!isValidCssHex(decl.value)) {
+            issues.push({
+              id: `ios-bad-hex-${decl.line}`,
+              severity: 'error',
+              category: 'syntax',
+              title: `잘못된 색상 값 (${decl.property})`,
+              detail: `'${decl.value}'는 올바른 HEX 코드가 아닙니다.`,
+              location: `${cssPath}:${decl.line}`,
+              platform: 'ios',
+            });
+          }
+        }
+      }
+    }
+
+    // Inspect PNG assets & @2x/@3x pairing
+    const fileMap = new Map<string, InspectedAssetEntry>();
+    const retinaGroups = new Map<string, { x2?: InspectedAssetEntry; x3?: InspectedAssetEntry }>();
+
+    for (const imgPath of imagePaths) {
+      const raw = await zip.files[imgPath].async('uint8array');
+      const relName = imgPath.slice(`${rootPrefix}Images/`.length);
+      const pngInfo = inspectPngBytes(raw);
+      const entry: InspectedAssetEntry = {
+        path: relName,
+        width: pngInfo.width,
+        height: pngInfo.height,
+        byteSize: raw.byteLength,
+        isPng: pngInfo.isPng,
+        isNinePatch: false,
+        scaleTag: inferScaleTag(relName),
+        previewDataUrl:
+          pngInfo.isPng && raw.byteLength < 400_000 ? bytesToDataUrl(raw, 'image/png') : undefined,
+      };
+      assets.push(entry);
+      fileMap.set(relName, entry);
+
+      if (relName.toLowerCase().endsWith('.png') && !pngInfo.isPng) {
+        issues.push({
+          id: `ios-corrupt-png-${relName}`,
+          severity: 'error',
+          category: 'assets',
+          title: `손상되었거나 PNG 형식이 아닌 파일: ${relName}`,
+          detail: '확장자는 .png이지만 PNG 시그니처가 일치하지 않습니다.',
+          location: imgPath,
+          platform: 'ios',
+        });
+      }
+
+      if (raw.byteLength > MAX_SINGLE_ASSET_BYTES) {
+        issues.push({
+          id: `ios-large-asset-${relName}`,
+          severity: 'warning',
+          category: 'assets',
+          title: `대용량 에셋: ${relName} (${(raw.byteLength / 1024 / 1024).toFixed(2)}MB)`,
+          detail: '단일 이미지 2MB 이하를 권장합니다.',
+          location: imgPath,
+          platform: 'ios',
+        });
+      }
+
+      const scaleMatch = /^(.+)@(2x|3x)\.png$/i.exec(relName);
+      if (scaleMatch) {
+        const base = scaleMatch[1];
+        const group = retinaGroups.get(base) ?? {};
+        if (scaleMatch[2] === '2x') group.x2 = entry;
+        else group.x3 = entry;
+        retinaGroups.set(base, group);
+      }
+    }
+
+    // Check required images & commonIcoTheme 162x162
+    for (const spec of IOS_IMAGE_SPECS) {
+      if (spec.exactOnly) {
+        const exact = fileMap.get(`${spec.baseName}.png`);
+        if (!exact && spec.required) {
+          issues.push({
+            id: `ios-missing-req-${spec.baseName}`,
+            severity: 'error',
+            category: 'assets',
+            title: `필수 이미지 누락: ${spec.baseName}.png`,
+            detail: `${spec.label} (${spec.width1x}×${spec.height1x}px) 파일이 Images/에 없습니다.`,
+            platform: 'ios',
+          });
+        } else if (exact && (exact.width !== spec.width1x || exact.height !== spec.height1x)) {
+          issues.push({
+            id: `ios-dim-mismatch-${spec.baseName}`,
+            severity: 'warning',
+            category: 'assets',
+            title: `${spec.baseName}.png 크기 권장값 불일치`,
+            detail: `현재 ${exact.width}×${exact.height}px이며 권장 크기는 ${spec.width1x}×${spec.height1x}px입니다.`,
+            location: `Images/${spec.baseName}.png`,
+            platform: 'ios',
+          });
+        } else if (exact) {
+          passedChecks += 1;
+        }
+      } else if (spec.required) {
+        const hasAny =
+          fileMap.has(`${spec.baseName}.png`) ||
+          fileMap.has(`${spec.baseName}@2x.png`) ||
+          fileMap.has(`${spec.baseName}@3x.png`);
+        if (!hasAny) {
+          issues.push({
+            id: `ios-missing-req-${spec.baseName}`,
+            severity: 'warning',
+            category: 'assets',
+            title: `권장 핵심 이미지 누락: ${spec.baseName}`,
+            detail: `${spec.label}(@2x/@3x)이 없으면 기본 카카오톡 이미지로 대체됩니다.`,
+            platform: 'ios',
+          });
+        } else {
+          passedChecks += 1;
+        }
+      }
+    }
+
+    // Check @2x/@3x pairing & 2:3 pixel ratio
+    for (const [base, pair] of retinaGroups.entries()) {
+      if (!pair.x2 || !pair.x3) {
+        issues.push({
+          id: `ios-retina-pair-${base}`,
+          severity: 'warning',
+          category: 'assets',
+          title: `Retina 페어 누락: ${base}`,
+          detail: pair.x2
+            ? `${base}@2x.png만 있고 @3x.png가 없습니다. 고해상도 iPhone에서 흐려질 수 있습니다.`
+            : `${base}@3x.png만 있고 @2x.png가 없습니다.`,
+          platform: 'ios',
+        });
+      } else if (pair.x2.width && pair.x3.width && pair.x2.height && pair.x3.height) {
+        const expectedW = Math.round((pair.x2.width * 3) / 2);
+        const expectedH = Math.round((pair.x2.height * 3) / 2);
+        if (Math.abs(pair.x3.width - expectedW) > 2 || Math.abs(pair.x3.height - expectedH) > 2) {
+          issues.push({
+            id: `ios-retina-ratio-${base}`,
+            severity: 'warning',
+            category: 'assets',
+            title: `@2x/@3x 해상도 비율 불일치: ${base}`,
+            detail: `@2x(${pair.x2.width}×${pair.x2.height}) 대비 @3x(${pair.x3.width}×${pair.x3.height})가 2:3 비율(권장 ${expectedW}×${expectedH})과 다릅니다.`,
+            platform: 'ios',
+          });
+        } else {
+          passedChecks += 1;
+        }
+      }
+    }
+
+    // Check CSS dangling image references
+    for (const ref of parsedCss.referencedImages) {
+      const base = ref.fileName.replace(/(@2x|@3x)?\.png$/i, '');
+      const exists =
+        fileMap.has(ref.fileName) ||
+        fileMap.has(`${base}@2x.png`) ||
+        fileMap.has(`${base}@3x.png`) ||
+        fileMap.has(`${base}.png`);
+      if (!exists) {
+        issues.push({
+          id: `ios-dangling-ref-${ref.fileName}-${ref.line}`,
+          severity: 'error',
+          category: 'assets',
+          title: `CSS에서 참조한 이미지가 없습니다: ${ref.fileName}`,
+          detail: `${ref.selector} (${ref.line}행)에서 참조했지만 Images/에서 찾을 수 없습니다.`,
+          location: `${cssPath}:${ref.line}`,
+          platform: 'ios',
+        });
+      }
+    }
+
+    // Check key WCAG contrast pairs parsed from CSS
+    const getBlockHex = (sel: string, prop: string) =>
+      parsedCss.blocks
+        .find((b) => b.selector === sel)
+        ?.declarations.find((d) => d.property === prop)?.value;
+
+    const mainBg = getBlockHex('MainViewStyle-Primary', 'background-color');
+    const mainText = getBlockHex('MainViewStyle-Primary', '-ios-text-color');
+    if (mainBg && mainText) {
+      const ratio = getContrastRatio(mainText, mainBg);
+      if (ratio !== null && ratio < 4.5) {
+        issues.push({
+          id: 'ios-contrast-main',
+          severity: 'warning',
+          category: 'contrast',
+          title: `메인 텍스트 대비 부족 (${ratio.toFixed(2)}:1)`,
+          detail: `MainViewStyle-Primary 배경(${mainBg})과 텍스트(${mainText})의 대비가 WCAG 4.5:1 미만입니다.`,
+          location: cssPath,
+          platform: 'ios',
+        });
+      } else if (ratio !== null) {
+        passedChecks += 1;
+      }
+    }
+  }
+
+  // ===== Android Source Project Validation =====
+  if (kind === 'android-project') {
+    const manifestPath = cleanPaths.find((p) => p.endsWith('AndroidManifest.xml'));
+    const colorsPath = cleanPaths.find((p) => /(^|\/)values\/colors\.xml$/.test(p));
+    const stringsPath = cleanPaths.find((p) => /(^|\/)values\/strings\.xml$/.test(p));
+    const gradlePath = cleanPaths.find((p) => p.endsWith('app/build.gradle') || p.endsWith('app/build.gradle.kts'));
+
+    if (!manifestPath) {
+      issues.push({
+        id: 'android-missing-manifest',
+        severity: 'error',
+        category: 'structure',
+        title: 'AndroidManifest.xml이 없습니다',
+        detail: '카카오톡 테마 인식 인텐트 필터와 패키지 선언을 위해 AndroidManifest.xml이 필요합니다.',
+        platform: 'android',
+      });
+    } else {
+      const manifestXml = await zip.files[manifestPath].async('string');
+      const parsed = parseAndroidXml(manifestXml);
+      if (!parsed.valid) {
+        issues.push({
+          id: 'android-manifest-xml-err',
+          severity: 'error',
+          category: 'syntax',
+          title: 'AndroidManifest.xml 문법 오류',
+          detail: `${parsed.errorMessage ?? 'XML 형식이 올바르지 않습니다.'}${parsed.errorLine ? ` (${parsed.errorLine}행)` : ''}`,
+          location: manifestPath,
+          platform: 'android',
+        });
+      } else {
+        passedChecks += 1;
+        const hasExportedTrue = /android:exported\s*=\s*["']true["']/.test(manifestXml);
+        const hasThemeFilter =
+          manifestXml.includes('com.kakao.talk.theme.intent.action.THEME_BUNDLE') ||
+          manifestXml.includes('android:scheme="kakaotalk"');
+        detectedMeta.exported = hasExportedTrue;
+        detectedMeta.hasThemeIntentFilter = hasThemeFilter;
+
+        if (!hasExportedTrue) {
+          issues.push({
+            id: 'android-exported-missing',
+            severity: 'error',
+            category: 'metadata',
+            title: 'android:exported="true" 선언 누락',
+            detail: 'Android 12(API 31) 이상에서는 intent-filter가 있는 Activity에 android:exported="true"가 필수입니다.',
+            location: manifestPath,
+            platform: 'android',
+          });
+        } else {
+          passedChecks += 1;
+        }
+
+        if (!hasThemeFilter) {
+          issues.push({
+            id: 'android-theme-filter-missing',
+            severity: 'warning',
+            category: 'metadata',
+            title: '카카오톡 테마 인식용 intent-filter가 감지되지 않았습니다',
+            detail: 'MainActivity에 THEME_BUNDLE 액션 또는 kakaotalk 테마 필터가 포함되어 있는지 확인하세요.',
+            location: manifestPath,
+            platform: 'android',
+          });
+        } else {
+          passedChecks += 1;
+        }
+      }
+    }
+
+    if (gradlePath) {
+      const gradleText = await zip.files[gradlePath].async('string');
+      const idMatch = /applicationId\s*=?\s*['"]([^'"]+)['"]/.exec(gradleText);
+      const verMatch = /versionName\s*=?\s*['"]([^'"]+)['"]/.exec(gradleText);
+      if (idMatch) {
+        detectedMeta.themeId = idMatch[1];
+        if (!THEME_ID_REGEX.test(idMatch[1])) {
+          issues.push({
+            id: 'android-gradle-appid',
+            severity: 'warning',
+            category: 'metadata',
+            title: `applicationId가 com.kakao.talk.theme.* 규칙과 다릅니다`,
+            detail: `감지된 값: '${idMatch[1]}'`,
+            location: gradlePath,
+            platform: 'android',
+          });
+        } else {
+          passedChecks += 1;
+        }
+      }
+      if (verMatch) detectedMeta.version = verMatch[1];
+    }
+
+    if (!colorsPath) {
+      issues.push({
+        id: 'android-missing-colors',
+        severity: 'error',
+        category: 'structure',
+        title: 'values/colors.xml이 없습니다',
+        detail: 'Android 테마 색상을 정의하는 colors.xml 파일이 필요합니다.',
+        platform: 'android',
+      });
+    } else {
+      const colorsXml = await zip.files[colorsPath].async('string');
+      const parsed = parseAndroidXml<{
+        resources?: { color?: Array<{ '@_name'?: string; '#text'?: string }> | { '@_name'?: string; '#text'?: string } };
+      }>(colorsXml);
+      if (!parsed.valid) {
+        issues.push({
+          id: 'android-colors-xml-err',
+          severity: 'error',
+          category: 'syntax',
+          title: 'colors.xml 문법 오류',
+          detail: `${parsed.errorMessage ?? 'XML 문법 오류'}${parsed.errorLine ? ` (${parsed.errorLine}행)` : ''}`,
+          location: colorsPath,
+          platform: 'android',
+        });
+      } else {
+        passedChecks += 1;
+        const rawColors = parsed.data?.resources?.color;
+        const colorList = Array.isArray(rawColors) ? rawColors : rawColors ? [rawColors] : [];
+        const colorMap = new Map<string, string>();
+        for (const item of colorList) {
+          const name = item['@_name'];
+          const val = String(item['#text'] ?? '').trim();
+          if (!name) continue;
+          colorMap.set(name, val);
+          if (!parseAndroidHex(val) && !val.startsWith('@color/')) {
+            issues.push({
+              id: `android-bad-color-${name}`,
+              severity: 'error',
+              category: 'syntax',
+              title: `잘못된 Android 색상 형식: ${name}`,
+              detail: `'${val}'은 #RRGGBB 또는 #AARRGGBB 형식이 아닙니다.`,
+              location: colorsPath,
+              platform: 'android',
+            });
+          } else if (isSuspiciousAndroidAlphaOrder(val)) {
+            issues.push({
+              id: `android-alpha-order-${name}`,
+              severity: 'warning',
+              category: 'syntax',
+              title: `알파 채널 순서 주의: ${name} (${val})`,
+              detail: 'Android colors.xml은 웹 CSS(#RRGGBBAA)와 달리 #AARRGGBB 순서를 사용합니다.',
+              location: colorsPath,
+              platform: 'android',
+            });
+          }
+        }
+
+        for (const reqKey of ANDROID_REQUIRED_COLOR_KEYS) {
+          if (!colorMap.has(reqKey)) {
+            issues.push({
+              id: `android-missing-color-${reqKey}`,
+              severity: 'warning',
+              category: 'metadata',
+              title: `주요 색상 키 누락: ${reqKey}`,
+              detail: '누락 시 카카오톡 기본 테마 색상으로 폴백됩니다.',
+              location: colorsPath,
+              platform: 'android',
+            });
+          }
+        }
+      }
+    }
+
+    if (!stringsPath) {
+      issues.push({
+        id: 'android-missing-strings',
+        severity: 'warning',
+        category: 'structure',
+        title: 'values/strings.xml이 없습니다',
+        detail: 'theme_title 및 app_name 정의를 위해 strings.xml을 포함하세요.',
+        platform: 'android',
+      });
+    } else {
+      const stringsXml = await zip.files[stringsPath].async('string');
+      const parsed = parseAndroidXml<{
+        resources?: { string?: Array<{ '@_name'?: string; '#text'?: string }> | { '@_name'?: string; '#text'?: string } };
+      }>(stringsXml);
+      if (!parsed.valid) {
+        issues.push({
+          id: 'android-strings-xml-err',
+          severity: 'error',
+          category: 'syntax',
+          title: 'strings.xml 문법 오류',
+          detail: parsed.errorMessage ?? 'XML 문법 오류',
+          location: stringsPath,
+          platform: 'android',
+        });
+      } else {
+        passedChecks += 1;
+        const rawStrings = parsed.data?.resources?.string;
+        const list = Array.isArray(rawStrings) ? rawStrings : rawStrings ? [rawStrings] : [];
+        const strMap = new Map<string, string>();
+        for (const s of list) {
+          if (s['@_name']) {
+            const val = String(s['#text'] ?? '');
+            strMap.set(s['@_name'], val);
+            if (/(?<!\\)'/.test(val)) {
+              issues.push({
+                id: `android-unescaped-quote-${s['@_name']}`,
+                severity: 'error',
+                category: 'syntax',
+                title: `strings.xml 작은따옴표 미이스케이프: ${s['@_name']}`,
+                detail: "Android 리소스 문자열의 작은따옴표는 \\'로 이스케이프해야 빌드가 통과합니다.",
+                location: stringsPath,
+                platform: 'android',
+              });
+            }
+          }
+        }
+        detectedMeta.name = strMap.get('theme_title') || strMap.get('app_name');
+        for (const reqKey of ANDROID_REQUIRED_STRING_KEYS) {
+          if (!strMap.has(reqKey)) {
+            issues.push({
+              id: `android-missing-str-${reqKey}`,
+              severity: 'warning',
+              category: 'metadata',
+              title: `strings.xml 필수 키 누락: ${reqKey}`,
+              detail: '카카오톡 테마 목록 표시 이름에 필요합니다.',
+              location: stringsPath,
+              platform: 'android',
+            });
+          }
+        }
+      }
+    }
+
+    // Inspect drawables & .9.png borders
+    const drawablePaths = cleanPaths.filter((p) => /\.png$/i.test(p));
+    for (const dPath of drawablePaths) {
+      const raw = await zip.files[dPath].async('uint8array');
+      const pngInfo = inspectPngBytes(raw);
+      const isNinePatch = dPath.toLowerCase().endsWith('.9.png');
+      let ninePatchBorderValid: boolean | undefined;
+
+      if (isNinePatch && pngInfo.isPng) {
+        const decoded = await decodePngRgbaInBrowser(raw);
+        if (decoded) {
+          const border = inspectNinePatchRgba(decoded.rgba, decoded.width, decoded.height);
+          ninePatchBorderValid = border.valid;
+          if (!border.valid) {
+            issues.push({
+              id: `android-bad-9patch-${dPath}`,
+              severity: 'error',
+              category: 'assets',
+              title: `9-patch 1px 테두리 규칙 위반: ${dPath.split('/').pop()}`,
+              detail: `모서리 오류 ${border.invalidCornerCount}개, 경계 픽셀 오류 ${border.invalidBorderPixelCount}개, X늘림=${border.hasStretchX}, Y늘림=${border.hasStretchY}`,
+              location: dPath,
+              platform: 'android',
+            });
+          } else {
+            passedChecks += 1;
+          }
+        }
+      }
+
+      assets.push({
+        path: dPath,
+        width: pngInfo.width,
+        height: pngInfo.height,
+        byteSize: raw.byteLength,
+        isPng: pngInfo.isPng,
+        isNinePatch,
+        hasCompiledNinePatchChunk: pngInfo.hasNinePatchChunk,
+        ninePatchBorderValid,
+        scaleTag: inferScaleTag(dPath),
+        previewDataUrl:
+          pngInfo.isPng && raw.byteLength < 300_000 ? bytesToDataUrl(raw, 'image/png') : undefined,
+      });
+    }
+  }
+
+  // ===== Compiled Android APK Static Validation =====
+  if (kind === 'android-apk') {
+    const manifestEntry = zip.files['AndroidManifest.xml'];
+    if (!manifestEntry) {
+      issues.push({
+        id: 'apk-missing-manifest',
+        severity: 'error',
+        category: 'structure',
+        title: 'APK 루트에 AndroidManifest.xml이 없습니다',
+        detail: '손상된 APK 파일이거나 유효한 Android 패키지가 아닙니다.',
+        platform: 'android',
+      });
+    } else {
+      const manifestBytes = await manifestEntry.async('uint8array');
+      const axml = parseBinaryAxml(manifestBytes);
+      if (!axml.isBinaryAxml) {
+        issues.push({
+          id: 'apk-manifest-not-binary',
+          severity: 'error',
+          category: 'syntax',
+          title: 'AndroidManifest.xml이 컴파일된 바이너리(AXML) 형식이 아닙니다',
+          detail: 'aapt2로 정상 빌드된 APK인지 확인하세요.',
+          location: 'AndroidManifest.xml',
+          platform: 'android',
+        });
+      } else {
+        passedChecks += 1;
+        detectedMeta.themeId = axml.packageName;
+        detectedMeta.hasThemeIntentFilter = axml.hasThemeAction;
+        detectedMeta.exported = axml.hasExportedTrueHint;
+
+        if (!axml.packageName || !THEME_ID_REGEX.test(axml.packageName)) {
+          issues.push({
+            id: 'apk-pkg-name',
+            severity: 'warning',
+            category: 'metadata',
+            title: 'APK 패키지명이 com.kakao.talk.theme.* 규칙과 일치하지 않습니다',
+            detail: `추출된 패키지명: ${axml.packageName ?? '(감지 실패)'}`,
+            location: 'AndroidManifest.xml',
+            platform: 'android',
+          });
+        } else {
+          passedChecks += 1;
+        }
+
+        if (!axml.hasThemeAction) {
+          issues.push({
+            id: 'apk-theme-intent',
+            severity: 'warning',
+            category: 'metadata',
+            title: '카카오톡 테마 인식 액션이 Manifest 문자열 풀에서 감지되지 않았습니다',
+            detail: 'THEME_BUNDLE 액션 또는 kakaotalk 스킴 인텐트 필터를 확인하세요.',
+            location: 'AndroidManifest.xml',
+            platform: 'android',
+          });
+        } else {
+          passedChecks += 1;
+        }
+      }
+    }
+
+    if (!hasResourcesArsc) {
+      issues.push({
+        id: 'apk-missing-arsc',
+        severity: 'error',
+        category: 'structure',
+        title: 'resources.arsc 리소스 테이블이 누락되었습니다',
+        detail: '컴파일된 리소스 테이블이 없어 Android에 설치할 수 없습니다.',
+        platform: 'android',
+      });
+    } else {
+      passedChecks += 1;
+    }
+
+    // Check v1 (META-INF/*.SF + RSA/DSA/EC) or v2/v3 APK Signing Block magic
+    const hasV1Sig =
+      cleanPaths.some((p) => /^META-INF\/.+\.SF$/i.test(p)) &&
+      cleanPaths.some((p) => /^META-INF\/.+\.(RSA|DSA|EC)$/i.test(p));
+    const hasV2Block = hasApkSigningBlockMagic(bytes);
+    detectedMeta.signedBlockDetected = hasV1Sig || hasV2Block;
+
+    if (!hasV1Sig && !hasV2Block) {
+      issues.push({
+        id: 'apk-unsigned',
+        severity: 'error',
+        category: 'metadata',
+        title: 'APK 서명 정보가 감지되지 않았습니다',
+        detail: '미서명 APK는 Android 기기에 설치할 수 없습니다. Debug 또는 Release 키로 서명하세요.',
+        platform: 'android',
+      });
+    } else {
+      passedChecks += 1;
+      issues.push({
+        id: 'apk-sig-static-note',
+        severity: 'info',
+        category: 'metadata',
+        title: `서명 구조 감지됨 (${hasV2Block ? 'v2/v3 Signing Block' : 'v1 META-INF'})`,
+        detail:
+          '브라우저 정적 검사는 서명 블록 존재 여부만 확인합니다. 암호학적 무결성 검증은 apksigner verify로 확인하세요.',
+        platform: 'android',
+      });
+    }
+
+    // Inspect compiled PNGs and npTc chunks
+    const apkPngs = cleanPaths.filter((p) => p.startsWith('res/') && p.toLowerCase().endsWith('.png'));
+    for (const p of apkPngs.slice(0, 80)) {
+      const raw = await zip.files[p].async('uint8array');
+      const pngInfo = inspectPngBytes(raw);
+      const isNine = p.toLowerCase().endsWith('.9.png');
+      if (isNine && pngInfo.isPng && !pngInfo.hasNinePatchChunk) {
+        issues.push({
+          id: `apk-uncompiled-9patch-${p}`,
+          severity: 'error',
+          category: 'assets',
+          title: `컴파일되지 않은 9-patch 청크(npTc 누락): ${p.split('/').pop()}`,
+          detail: 'aapt2로 컴파일된 APK의 .9.png에는 npTc 청크가 포함되어야 말풍선이 깨지지 않습니다.',
+          location: p,
+          platform: 'android',
+        });
+      }
+      assets.push({
+        path: p,
+        width: pngInfo.width,
+        height: pngInfo.height,
+        byteSize: raw.byteLength,
+        isPng: pngInfo.isPng,
+        isNinePatch: isNine,
+        hasCompiledNinePatchChunk: pngInfo.hasNinePatchChunk,
+        scaleTag: inferScaleTag(p),
+      });
+    }
+  }
+
+  return {
+    kind,
+    sourceName: fileName,
+    checkedAt: new Date().toISOString(),
+    summary: buildSummary(issues, passedChecks),
+    detectedMeta,
+    fileCount: cleanPaths.length,
+    totalBytes: bytes.byteLength,
+    assets,
+    issues,
+    canImportToStudio: kind === 'ios-ktheme',
+  };
+}
+
+export function formatReportMarkdown(report: ValidationReport): string {
+  const lines: string[] = [
+    `# KakaoTalk Theme Validation Report`,
+    '',
+    `- **대상**: \`${report.sourceName}\` (\`${report.kind}\`)`,
+    `- **검사 시각**: ${report.checkedAt}`,
+    `- **결과 요약**: 오류 ${report.summary.errors}건 / 경고 ${report.summary.warnings}건 / 안내 ${report.summary.infos}건 / 통과 ${report.summary.passedChecks}건`,
+    '',
+  ];
+
+  if (report.detectedMeta?.themeId || report.detectedMeta?.name) {
+    lines.push('## 메타데이터');
+    if (report.detectedMeta.name) lines.push(`- 이름: ${report.detectedMeta.name}`);
+    if (report.detectedMeta.themeId) lines.push(`- ID: \`${report.detectedMeta.themeId}\``);
+    if (report.detectedMeta.version) lines.push(`- 버전: ${report.detectedMeta.version}`);
+    if (report.detectedMeta.author) lines.push(`- 제작자: ${report.detectedMeta.author}`);
+    lines.push('');
+  }
+
+  lines.push('## 진단 상세');
+  if (report.issues.length === 0) {
+    lines.push('발견된 문제가 없습니다.');
+  } else {
+    for (const issue of report.issues) {
+      const badge =
+        issue.severity === 'error' ? '[ERROR]' : issue.severity === 'warning' ? '[WARN]' : '[INFO]';
+      const loc = issue.location ? ` (\`${issue.location}\`)` : '';
+      lines.push(`- ${badge} **${issue.title}**${loc}: ${issue.detail}`);
+    }
+  }
+
+  return lines.join('\n');
+}

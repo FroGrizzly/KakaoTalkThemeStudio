@@ -1,0 +1,418 @@
+import JSZip from 'jszip';
+import { describe, expect, it } from 'vitest';
+import {
+  cssHexToAndroidHex,
+  getContrastRatio,
+  isSuspiciousAndroidAlphaOrder,
+  suggestAccessibleForeground,
+} from './colorUtils';
+import {
+  clampNormalizedPan,
+  computeFaceAutoCrop,
+  computeSalienceCentroid,
+  getOrientedDimensions,
+  mapOrientedPointToCropFrame,
+  mergeFaceBoxes,
+} from './cropMath';
+import { extractThemeFromIosCss, generateIosCss, parseKakaoCss } from './iosCssParser';
+import {
+  buildAndroidProjectUint8Array,
+  buildKthemeUint8Array,
+  importKthemeFromBytes,
+} from './packagers';
+import { bytesToDataUrl, encodeRgbaToPng, inspectNinePatchRgba, inspectPngBytes } from './pngUtils';
+import { cloneThemeProject, THEME_PRESETS } from './presets';
+import { THEME_IMAGE_SPECS } from './themeImageSpecs';
+import { formatReportMarkdown, validateArchiveBytes, validateThemeProject } from './validator';
+
+describe('colorUtils', () => {
+  it('computes accurate WCAG 2.1 contrast ratios', () => {
+    expect(getContrastRatio('#000000', '#FFFFFF')).toBeCloseTo(21, 1);
+    expect(getContrastRatio('#191919', '#FEE500')).toBeGreaterThan(10);
+    expect(getContrastRatio('#CCCCCC', '#FFFFFF')).toBeLessThan(2);
+  });
+
+  it('suggests accessible foreground color meeting target ratio', () => {
+    const fixed = suggestAccessibleForeground('#CCCCCC', '#FFFFFF', 4.5);
+    expect(getContrastRatio(fixed, '#FFFFFF') ?? 0).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('converts CSS #RRGGBBAA to Android #AARRGGBB and flags suspicious alpha order', () => {
+    expect(cssHexToAndroidHex('#11223380')).toBe('#80112233');
+    expect(cssHexToAndroidHex('#FEE500')).toBe('#FEE500');
+    expect(isSuspiciousAndroidAlphaOrder('#FFFFFF80')).toBe(true);
+    expect(isSuspiciousAndroidAlphaOrder('#80FFFFFF')).toBe(false);
+  });
+});
+
+describe('iosCssParser', () => {
+  it('parses generated KakaoTalkTheme.css with zero syntax errors', () => {
+    const preset = THEME_PRESETS[0].project;
+    const css = generateIosCss(preset);
+    const parsed = parseKakaoCss(css);
+    expect(parsed.errors).toEqual([]);
+    expect(parsed.manifest['-kakaotalk-theme-id']).toBe(preset.meta.themeId);
+    expect(parsed.manifest['-kakaotalk-theme-name']).toBe(preset.meta.name);
+    expect(parsed.referencedImages.some((r) => r.fileName === 'chatroomBubbleSend01.png')).toBe(true);
+  });
+
+  it('reports line/column syntax errors for malformed CSS', () => {
+    const broken = `ManifestStyle {\n  -kakaotalk-theme-name: 'Test'\n}\nHeaderStyle-Main {\n  background-color: #FFF;`;
+    const parsed = parseKakaoCss(broken);
+    expect(parsed.errors.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('round-trips ThemeProject via CSS extraction', () => {
+    const src = THEME_PRESETS[1].project;
+    const css = generateIosCss(src);
+    const restored = extractThemeFromIosCss(css);
+    expect(restored.meta.themeId).toBe(src.meta.themeId);
+    expect(restored.meta.styleMode).toBe('dark');
+    expect(restored.colors.chatBg).toBe(src.colors.chatBg);
+    expect(restored.colors.sendBubbleText).toBe(src.colors.sendBubbleText);
+  });
+});
+
+describe('pngUtils & 9-patch border checker', () => {
+  it('encodes valid PNG and reads IHDR dimensions back', () => {
+    const rgba = new Uint8ClampedArray(16 * 12 * 4).fill(255);
+    const png = encodeRgbaToPng(rgba, 16, 12);
+    const info = inspectPngBytes(png);
+    expect(info.isPng).toBe(true);
+    expect(info.width).toBe(16);
+    expect(info.height).toBe(12);
+    expect(info.hasNinePatchChunk).toBe(false);
+  });
+
+  it('validates 9-patch outer 1px border pixels accurately', () => {
+    const w = 10;
+    const h = 10;
+    const validRgba = new Uint8ClampedArray(w * h * 4);
+    // Top stretch marker (x=4..5, y=0)
+    for (let x = 4; x <= 5; x += 1) {
+      validRgba[(0 * w + x) * 4 + 3] = 255;
+    }
+    // Left stretch marker (x=0, y=4..5)
+    for (let y = 4; y <= 5; y += 1) {
+      validRgba[(y * w + 0) * 4 + 3] = 255;
+    }
+    expect(inspectNinePatchRgba(validRgba, w, h).valid).toBe(true);
+
+    // Corrupt corner pixel (0,0) with non-zero alpha
+    const brokenRgba = new Uint8ClampedArray(validRgba);
+    brokenRgba[3] = 255;
+    const res = inspectNinePatchRgba(brokenRgba, w, h);
+    expect(res.valid).toBe(false);
+    expect(res.invalidCornerCount).toBe(1);
+  });
+});
+
+describe('Built-in presets & live ThemeProject validator', () => {
+  it('passes all 4 built-in presets with zero errors and zero warnings', () => {
+    for (const preset of THEME_PRESETS) {
+      const report = validateThemeProject(preset.project);
+      expect(report.summary.errors, `${preset.id} errors`).toBe(0);
+      expect(report.summary.warnings, `${preset.id} warnings`).toBe(0);
+    }
+  });
+
+  it('flags low contrast and provides an auto-fix that resolves the warning', () => {
+    const theme = cloneThemeProject(THEME_PRESETS[0].project);
+    theme.colors.sendBubbleText = '#FFF599'; // very low contrast on #FEE500
+    const report = validateThemeProject(theme);
+    const contrastIssue = report.issues.find((i) => i.id === 'contrast-send-bubble');
+    expect(contrastIssue).toBeDefined();
+    expect(contrastIssue?.autoFix?.type).toBe('fix-color');
+    if (contrastIssue?.autoFix?.type === 'fix-color') {
+      theme.colors[contrastIssue.autoFix.key] = contrastIssue.autoFix.suggestedColor;
+    }
+    const after = validateThemeProject(theme);
+    expect(after.issues.find((i) => i.id === 'contrast-send-bubble')).toBeUndefined();
+  });
+});
+
+describe('End-to-end packagers & archive validator', () => {
+  it('builds a valid iOS .ktheme archive and validates it with 0 errors and 0 warnings', async () => {
+    const theme = THEME_PRESETS[0].project;
+    const bytes = await buildKthemeUint8Array(theme);
+    const report = await validateArchiveBytes('classic-amber.ktheme', bytes);
+    expect(report.kind).toBe('ios-ktheme');
+    expect(report.summary.errors).toBe(0);
+    expect(report.summary.warnings).toBe(0);
+    expect(report.canImportToStudio).toBe(true);
+    expect(report.detectedMeta?.themeId).toBe(theme.meta.themeId);
+
+    // Reverse import back into Studio
+    const imported = await importKthemeFromBytes(bytes);
+    expect(imported.meta.name).toBe(theme.meta.name);
+    expect(imported.assets.themeIcon?.width).toBe(162);
+    expect(imported.assets.themeIcon?.height).toBe(162);
+  });
+
+  it('detects nested root folder, missing @3x pair, and dangling CSS image refs in .ktheme', async () => {
+    const zip = new JSZip();
+    zip.file('__MACOSX/._KakaoTalkTheme.css', 'junk');
+    zip.file(
+      'MyFolder/KakaoTalkTheme.css',
+      `ManifestStyle {
+  -kakaotalk-theme-name: 'Broken';
+  -kakaotalk-theme-version: '1.0.0';
+  -kakaotalk-theme-id: 'com.kakao.talk.theme.sample';
+}
+MessageCellStyle-Send {
+  -ios-background-image: 'missingBubble.png' 8px 12px 8px 12px;
+}`,
+    );
+    const tinyPng = encodeRgbaToPng(new Uint8ClampedArray(20 * 20 * 4).fill(255), 20, 20);
+    zip.file('MyFolder/Images/commonIcoTheme.png', tinyPng);
+    zip.file('MyFolder/Images/chatroomBubbleSend01@2x.png', tinyPng);
+
+    const bytes = await zip.generateAsync({ type: 'uint8array' });
+    const report = await validateArchiveBytes('broken.ktheme', bytes);
+    expect(report.issues.some((i) => i.id === 'ios-nested-root')).toBe(true);
+    expect(report.issues.some((i) => i.id === 'archive-macos-junk')).toBe(true);
+    expect(report.issues.some((i) => i.id === 'ios-sample-id')).toBe(true);
+    expect(report.issues.some((i) => i.id === 'ios-dim-mismatch-commonIcoTheme')).toBe(true);
+    expect(report.issues.some((i) => i.id === 'ios-retina-pair-chatroomBubbleSend01')).toBe(true);
+    expect(report.issues.some((i) => i.id.startsWith('ios-dangling-ref-missingBubble.png'))).toBe(
+      true,
+    );
+  });
+
+  it('builds a valid Android Gradle project ZIP and validates it with 0 errors and 0 warnings', async () => {
+    const theme = THEME_PRESETS[2].project;
+    const bytes = await buildAndroidProjectUint8Array(theme, { includeGithubWorkflow: true });
+    const report = await validateArchiveBytes('sage-paper-android.zip', bytes);
+    expect(report.kind).toBe('android-project');
+    expect(report.summary.errors).toBe(0);
+    expect(report.summary.warnings).toBe(0);
+    expect(report.detectedMeta?.themeId).toBe(theme.meta.themeId);
+    expect(report.detectedMeta?.exported).toBe(true);
+    expect(report.detectedMeta?.hasThemeIntentFilter).toBe(true);
+
+    const zip = await JSZip.loadAsync(bytes);
+    expect(zip.files['.github/workflows/build-apk.yml']).toBeDefined();
+    expect(zip.files['app/src/main/theme/drawable-xxhdpi/theme_chatroom_bubble_me_01_image.9.png']).toBeDefined();
+  });
+
+  it('validates a synthetic APK with binary AXML string pool and signing block detection', async () => {
+    // Construct minimal valid RES_XML_TYPE (0x0003) + RES_STRING_POOL_TYPE (0x0001) UTF-8
+    const strings = [
+      'com.kakao.talk.theme.demoapk',
+      'com.kakao.talk.theme.intent.action.THEME_BUNDLE',
+      'exported',
+    ];
+    const encodedStrings = strings.map((s) => {
+      const b = new TextEncoder().encode(s);
+      const out = new Uint8Array(2 + b.length + 1);
+      out[0] = b.length;
+      out[1] = b.length;
+      out.set(b, 2);
+      out[2 + b.length] = 0;
+      return out;
+    });
+    const totalStrBytes = encodedStrings.reduce((acc, s) => acc + s.length, 0);
+    const poolHeaderSize = 28;
+    const offsetsSize = strings.length * 4;
+    const stringsStart = poolHeaderSize + offsetsSize;
+    const poolSize = stringsStart + totalStrBytes;
+    const totalAxmlSize = 8 + poolSize;
+
+    const axml = new Uint8Array(totalAxmlSize);
+    const view = new DataView(axml.buffer);
+    view.setUint16(0, 0x0003, true); // RES_XML_TYPE
+    view.setUint16(2, 8, true); // headerSize
+    view.setUint32(4, totalAxmlSize, true);
+
+    view.setUint16(8, 0x0001, true); // RES_STRING_POOL_TYPE
+    view.setUint16(10, poolHeaderSize, true);
+    view.setUint32(12, poolSize, true);
+    view.setUint32(16, strings.length, true); // stringCount
+    view.setUint32(20, 0, true); // styleCount
+    view.setUint32(24, 1 << 8, true); // UTF-8 flag
+    view.setUint32(28, stringsStart, true);
+    view.setUint32(32, 0, true);
+
+    let cursor = 0;
+    for (let i = 0; i < encodedStrings.length; i += 1) {
+      view.setUint32(8 + poolHeaderSize + i * 4, cursor, true);
+      axml.set(encodedStrings[i], 8 + stringsStart + cursor);
+      cursor += encodedStrings[i].length;
+    }
+
+    const zip = new JSZip();
+    zip.file('AndroidManifest.xml', axml);
+    zip.file('resources.arsc', new Uint8Array([0x02, 0x00, 0x0c, 0x00]));
+    zip.file('META-INF/CERT.SF', 'Signature-Version: 1.0');
+    zip.file('META-INF/CERT.RSA', new Uint8Array([0x30, 0x82]));
+
+    const apkBytes = await zip.generateAsync({ type: 'uint8array' });
+    const report = await validateArchiveBytes('demo.apk', apkBytes);
+    expect(report.kind).toBe('android-apk');
+    expect(report.summary.errors).toBe(0);
+    expect(report.detectedMeta?.themeId).toBe('com.kakao.talk.theme.demoapk');
+    expect(report.detectedMeta?.signedBlockDetected).toBe(true);
+
+    const md = formatReportMarkdown(report);
+    expect(md).toContain('demo.apk');
+    expect(md).toContain('com.kakao.talk.theme.demoapk');
+  });
+});
+
+describe('cropMath & face-centering geometry', () => {
+  it('computes oriented dimensions and clamps pan with zero blank margins', () => {
+    expect(getOrientedDimensions(1200, 800, 0)).toEqual({ width: 1200, height: 800 });
+    expect(getOrientedDimensions(1200, 800, 90)).toEqual({ width: 800, height: 1200 });
+
+    const clamped = clampNormalizedPan(5.0, -5.0, 1200, 800, 360, 360, 1.0);
+    // Cover scale on 1200x800 -> 360x360 gives drawW=540, drawH=360 => maxNormX=(540-360)/2/360=0.25, maxNormY=0
+    expect(clamped.normOffsetX).toBeCloseTo(0.25, 4);
+    expect(clamped.normOffsetY).toBeCloseTo(0, 4);
+  });
+
+  it('centers face eye-line onto slot safe anchor without exposing margins', () => {
+    const spec = THEME_IMAGE_SPECS.passcodeBgImage;
+    const face = {
+      x: 0.62,
+      y: 0.3,
+      w: 0.18,
+      h: 0.16,
+      score: 0.95,
+      rightEye: { x: 0.68, y: 0.36 },
+      leftEye: { x: 0.74, y: 0.36 },
+    };
+    const safeRes = computeFaceAutoCrop({
+      face,
+      srcW: 2000,
+      srcH: 2000,
+      rotation: 0,
+      targetW: spec.targetWidth,
+      targetH: spec.targetHeight,
+      safeX: spec.faceAnchor.safeX,
+      safeEyeY: spec.faceAnchor.safeEyeY,
+      targetFaceFill: spec.faceAnchor.targetFaceFill,
+      alignMode: 'safe-zone',
+    });
+
+    const mappedEye = mapOrientedPointToCropFrame({
+      u: 0.71,
+      v: 0.36,
+      srcW: 2000,
+      srcH: 2000,
+      rotation: 0,
+      targetW: spec.targetWidth,
+      targetH: spec.targetHeight,
+      zoom: safeRes.zoom,
+      normOffsetX: safeRes.normOffsetX,
+      normOffsetY: safeRes.normOffsetY,
+    });
+    // Passcode safeEyeY is 0.29 (above keypad); eye should land cleanly in upper half
+    expect(mappedEye.y).toBeLessThan(0.45);
+    expect(mappedEye.x).toBeGreaterThan(0.35);
+    expect(mappedEye.x).toBeLessThan(0.65);
+  });
+
+  it('merges multiple face bounding boxes cleanly', () => {
+    const merged = mergeFaceBoxes([
+      { x: 0.2, y: 0.3, w: 0.1, h: 0.15, score: 0.9 },
+      { x: 0.6, y: 0.25, w: 0.15, h: 0.2, score: 0.8 },
+    ]);
+    expect(merged?.x).toBeCloseTo(0.2, 4);
+    expect(merged?.y).toBeCloseTo(0.25, 4);
+    expect(merged?.w).toBeCloseTo(0.55, 4);
+    expect(merged?.h).toBeCloseTo(0.2, 4);
+  });
+
+  it('estimates salience centroid toward an off-center high-contrast subject', () => {
+    const w = 64;
+    const h = 64;
+    const rgba = new Uint8ClampedArray(w * h * 4);
+    // Uniform dark background
+    for (let i = 0; i < w * h; i += 1) rgba[i * 4 + 3] = 255;
+    // Bright square centered near (0.75, 0.3)
+    for (let y = 12; y < 28; y += 1) {
+      for (let x = 40; x < 56; x += 1) {
+        const o = (y * w + x) * 4;
+        rgba[o] = 255;
+        rgba[o + 1] = 255;
+        rgba[o + 2] = 255;
+      }
+    }
+    const c = computeSalienceCentroid(rgba, w, h);
+    expect(c.u).toBeGreaterThan(0.6);
+    expect(c.v).toBeLessThan(0.42);
+  });
+});
+
+describe('Multi-scale cropped assets & platform-specific packaging', () => {
+  it('exports @3x/@2x paired custom assets cleanly for iOS and Android (omitting splash on iOS)', async () => {
+    const theme = cloneThemeProject(THEME_PRESETS[0].project);
+    const makePngUrl = (w: number, h: number) =>
+      bytesToDataUrl(encodeRgbaToPng(new Uint8ClampedArray(w * h * 4).fill(200), w, h));
+
+    theme.assets.defaultProfile = {
+      slot: 'defaultProfile',
+      fileName: 'profile.png',
+      dataUrl: makePngUrl(36, 36),
+      width: 36,
+      height: 36,
+      byteSize: 2048,
+      dataUrl2x: makePngUrl(24, 24),
+      width2x: 24,
+      height2x: 24,
+    };
+    theme.assets.tabBarBgImage = {
+      slot: 'tabBarBgImage',
+      fileName: 'tabbg.png',
+      dataUrl: makePngUrl(90, 18),
+      width: 90,
+      height: 18,
+      byteSize: 2048,
+      dataUrl2x: makePngUrl(60, 12),
+      width2x: 60,
+      height2x: 12,
+    };
+    theme.assets.splashImage = {
+      slot: 'splashImage',
+      fileName: 'splash.png',
+      dataUrl: makePngUrl(36, 64),
+      width: 36,
+      height: 64,
+      byteSize: 2048,
+      dataUrl2x: makePngUrl(24, 42),
+      width2x: 24,
+      height2x: 42,
+    };
+
+    const iosBytes = await buildKthemeUint8Array(theme);
+    const iosZip = await JSZip.loadAsync(iosBytes);
+    expect(iosZip.files['Images/profileImg01@3x.png']).toBeDefined();
+    expect(iosZip.files['Images/profileImg01@2x.png']).toBeDefined();
+    expect(iosZip.files['Images/maintabBgImage@3x.png']).toBeDefined();
+    expect(iosZip.files['Images/maintabBgImage@2x.png']).toBeDefined();
+    expect(Object.keys(iosZip.files).some((k) => k.includes('splash'))).toBe(false);
+
+    const iosReport = await validateArchiveBytes('custom-assets.ktheme', iosBytes);
+    expect(iosReport.summary.errors).toBe(0);
+    expect(iosReport.summary.warnings).toBe(0);
+
+    const androidBytes = await buildAndroidProjectUint8Array(theme);
+    const androidZip = await JSZip.loadAsync(androidBytes);
+    expect(
+      androidZip.files['app/src/main/theme/drawable-xxhdpi/theme_profile_01_image.png'],
+    ).toBeDefined();
+    expect(
+      androidZip.files['app/src/main/theme/drawable-xxhdpi/theme_maintab_cell_image.png'],
+    ).toBeDefined();
+    expect(
+      androidZip.files['app/src/main/theme/drawable-xxhdpi/theme_splash_image.png'],
+    ).toBeDefined();
+    expect(
+      androidZip.files['app/src/main/theme/drawable-xhdpi/theme_splash_image.png'],
+    ).toBeDefined();
+
+    const androidReport = await validateArchiveBytes('custom-assets-android.zip', androidBytes);
+    expect(androidReport.summary.errors).toBe(0);
+    expect(androidReport.summary.warnings).toBe(0);
+  });
+});

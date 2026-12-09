@@ -1,9 +1,38 @@
 # KakaoTalk Theme Studio
 
-GitHub Pages 기반 카카오톡(Android / iOS) 테마 제너레이터 및 검증기 프로젝트.
+GitHub Pages 정적 웹 환경만으로 동작하는 카카오톡(iOS `.ktheme` / Android) 테마 제너레이터·미리보기·검증기입니다.  
+모든 생성·크롭·얼굴 인식·검증 로직은 브라우저 내부에서만 실행되며 파일은 외부 서버로 전송되지 않습니다.
 
-## 목표
-- **iOS (`.ktheme`)**: `KakaoTalkTheme.css`, `Images/`, 메타데이터 구조 생성·검증·미리보기
-- **Android**: 카카오톡 안드로이드 테마 리소스(`colors.xml`, `drawable`, manifest/패키지 규칙) 생성·검증 및 빌드/패키징 파이프라인
-- **검증기**: 업로드한 테마 파일 구조·누락 에셋·색상/대비·문법 오류 검사
-- **호스팅**: GitHub Pages 정적 웹 앱
+- 배포 URL (GitHub Pages): `https://frogrizzly.github.io/KakaoTalkThemeStudio/`
+
+## 주요 기능
+
+### 1. 통합 테마 스튜디오
+- 실시간 6화면 프리뷰: 친구 목록, 채팅 목록, 대화방, 암호 잠금화면, 테마 목록, Android 스플래시를 `iOS` / `Android` / `비교` 뷰로 확인합니다.
+- 시각 검증 오버레이: 선택(Pressed) 상태, iOS 1x Edge-Inset / Android 9-Patch 가이드라인, WCAG 2.1 명암비 수치를 화면 위에 표시합니다.
+- 색상·메타·말풍선 편집: 4종 내장 프리셋(WCAG 통과), 실행 취소/다시 실행, `localStorage` + `IndexedDB` 자동 저장을 지원합니다.
+- 실시간 코드 미리보기: `KakaoTalkTheme.css`, `colors.xml`, `strings.xml`, `AndroidManifest.xml`, `app/build.gradle`을 즉시 확인하고 복사합니다.
+
+### 2. 공식 스펙 기반 이미지 크롭 및 얼굴 찾기 중앙 정렬
+- 공식 이미지 슬롯 규격 대응: 테마 대표 아이콘(`162×162` / `192×192`), 기본 프로필(`360×360` / `240×240`), 대화방·메인·암호 잠금화면 배경(`1125×2436` iOS / `1080×1920` Android), Android 전용 스플래시, 하단 탭바 배경·5종 아이콘, 말풍선(Android `.9.png` 1px 테두리 자동 래핑).
+- 안전 영역·마스크 가이드: 대표 아이콘/프로필 스쿼클 마스킹, 암호 잠금화면 하단 44% 키패드 가림 영역, iOS/Android 9:16 이중 영역 표시.
+- 클라이언트 얼굴 찾기 중앙 정렬: 자체 호스팅 MediaPipe BlazeFace(CPU/WASM)로 눈 위치와 머리 여백을 반영해 중앙 또는 안전 영역 중앙에 자동 정렬합니다. 다중 인물 선택(`얼굴 1`, `얼굴 2`, `전체 포함`), 캐릭터·반려동물용 피사체 중심 추정, 직접 중심 찍기를 지원합니다.
+- `@3x`/`@2x` 및 `xxhdpi`/`xhdpi` 자동 다운스케일과 `IndexedDB` 원본 캐시 기반 무손실 재크롭을 지원합니다.
+
+### 3. 클라이언트 내보내기 및 파일 검증기
+- iOS `.ktheme`: `KakaoTalkTheme.css` + `Images/` 루트 평탄화 구조로 패키징합니다.
+- Android Gradle 프로젝트 ZIP: `AndroidManifest.xml`, `colors.xml`, `strings.xml`, `drawable-xhdpi`/`xxhdpi`, `.9.png` 말풍선과 선택형 `.github/workflows/build-apk.yml`을 포함합니다.
+- 파일 검증기(`.ktheme` · Android ZIP · `.apk`): 구조, 패키지 ID, CSS/XML 문법, PNG 해상도·`@2x`/`@3x` 비율·9-Patch 테두리, 컴파일 APK의 바이너리 `AXML`·`npTc` 청크·서명 블록 정적 확인, WCAG 2.1 명암비 검사 및 Markdown/JSON 리포트 저장을 지원합니다.
+
+## 로컬 개발 및 테스트
+
+```bash
+pnpm install
+pnpm dev      # 로컬 개발 서버
+pnpm test     # Vitest 단위 테스트
+pnpm build    # 프로덕션 정적 빌드 (dist/)
+```
+
+## GitHub Pages 배포 설정
+
+저장소 **Settings → Pages → Build and deployment → Source**를 **GitHub Actions**로 설정하면 `main` 브랜치 푸시 시 `.github/workflows/deploy-pages.yml`이 테스트·빌드·배포를 자동 수행합니다.
