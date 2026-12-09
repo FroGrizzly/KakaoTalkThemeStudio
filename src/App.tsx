@@ -1,20 +1,28 @@
 import {
   Download,
   FileSearch,
+  LayoutGrid,
   Palette,
   Redo2,
   Undo2,
   Upload,
   X,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ExportModal } from './components/ExportModal';
 import { FileValidatorView } from './components/FileValidatorView';
+import { GalleryView } from './components/GalleryView';
 import { InspectorPanel } from './components/InspectorPanel';
 import { LivePreview } from './components/LivePreview';
 import { LiveValidatorPanel } from './components/LiveValidatorPanel';
 import { importKthemeFromBytes } from './core/packagers';
 import { THEME_PRESETS } from './core/presets';
+import {
+  fetchGalleryIndex,
+  fetchRemoteBytes,
+  loadProjectFromGalleryEntry,
+  loadProjectFromGithubRepo,
+} from './core/remoteThemeLoader';
 import type { ThemeProject } from './core/types';
 import { useStudioStore } from './store/useStudioStore';
 
@@ -26,8 +34,10 @@ export function App() {
     future,
     statusMessage,
     setMode,
+    setPreviewScreen,
     applyPreset,
     loadProject,
+    openValidatorWithBytes,
     setStatusMessage,
     hydrateAssetsFromIdb,
     undo,
@@ -35,10 +45,76 @@ export function App() {
   } = useStudioStore();
 
   const [exportOpen, setExportOpen] = useState(false);
+  const deepLinkHandledRef = useRef(false);
 
   useEffect(() => {
     void hydrateAssetsFromIdb();
   }, [hydrateAssetsFromIdb]);
+
+  // Handle deep-link query params (?mode=gallery|validator, ?repo=owner/repo, ?theme=slug, ?ktheme=rawUrl)
+  useEffect(() => {
+    if (deepLinkHandledRef.current) return;
+    deepLinkHandledRef.current = true;
+
+    const params = new URLSearchParams(window.location.search);
+    const modeParam = params.get('mode');
+    const repoParam = params.get('repo');
+    const themeSlug = params.get('theme');
+    const kthemeUrl = params.get('ktheme');
+
+    if (!repoParam && !themeSlug && !kthemeUrl) {
+      if (modeParam === 'gallery' || modeParam === 'validator' || modeParam === 'studio') {
+        setMode(modeParam);
+      }
+      return;
+    }
+
+    const openTarget = modeParam === 'validator' ? 'validator' : 'studio';
+
+    void (async () => {
+      setStatusMessage({ kind: 'info', text: '원격 테마를 불러오는 중…' });
+      try {
+        if (themeSlug) {
+          const idx = await fetchGalleryIndex();
+          const entry = idx.themes.find((t) => t.slug === themeSlug);
+          if (!entry) throw new Error(`갤러리에서 '${themeSlug}' 테마를 찾지 못했어요.`);
+          const res = await loadProjectFromGalleryEntry(entry);
+          if (openTarget === 'validator') {
+            openValidatorWithBytes(res.fileName, res.kthemeBytes);
+            setStatusMessage({ kind: 'success', text: `${entry.name} 검증을 실행했어요.` });
+          } else {
+            setPreviewScreen('chatroom');
+            loadProject(res.project, entry.name);
+          }
+        } else if (repoParam) {
+          const res = await loadProjectFromGithubRepo(repoParam);
+          if (openTarget === 'validator') {
+            openValidatorWithBytes(res.fileName, res.kthemeBytes);
+            setStatusMessage({ kind: 'success', text: `${res.repoFullName} 검증을 실행했어요.` });
+          } else {
+            setPreviewScreen('chatroom');
+            loadProject(res.project, res.repoFullName);
+          }
+        } else if (kthemeUrl) {
+          const bytes = await fetchRemoteBytes(kthemeUrl);
+          const fileName = kthemeUrl.split('/').pop() || 'remote.ktheme';
+          if (openTarget === 'validator') {
+            openValidatorWithBytes(fileName, bytes);
+            setStatusMessage({ kind: 'success', text: `${fileName} 검증을 실행했어요.` });
+          } else {
+            const project = await importKthemeFromBytes(bytes);
+            setPreviewScreen('chatroom');
+            loadProject(project, fileName);
+          }
+        }
+      } catch (err) {
+        setStatusMessage({
+          kind: 'error',
+          text: err instanceof Error ? err.message : '원격 테마를 불러오지 못했어요.',
+        });
+      }
+    })();
+  }, [loadProject, openValidatorWithBytes, setMode, setPreviewScreen, setStatusMessage]);
 
   const handleImportFile = async (file: File | undefined) => {
     if (!file) return;
@@ -99,6 +175,19 @@ export function App() {
             >
               <Palette className="h-3.5 w-3.5" />
               <span>스튜디오</span>
+            </button>
+            <button
+              type="button"
+              aria-current={mode === 'gallery' ? 'page' : undefined}
+              onClick={() => setMode('gallery')}
+              className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
+                mode === 'gallery'
+                  ? 'bg-white text-slate-950 shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <LayoutGrid className="h-3.5 w-3.5" />
+              <span>갤러리</span>
             </button>
             <button
               type="button"
@@ -220,6 +309,8 @@ export function App() {
           <LivePreview />
           <LiveValidatorPanel />
         </div>
+      ) : mode === 'gallery' ? (
+        <GalleryView />
       ) : (
         <FileValidatorView />
       )}

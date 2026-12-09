@@ -19,7 +19,12 @@ GitHub Pages 정적 웹 환경만으로 동작하는 카카오톡(iOS `.ktheme` 
 - 클라이언트 얼굴 찾기 중앙 정렬: 자체 호스팅 MediaPipe BlazeFace(CPU/WASM)로 눈 위치와 머리 여백을 반영해 중앙 또는 안전 영역 중앙에 자동 정렬합니다. 다중 인물 선택(`얼굴 1`, `얼굴 2`, `전체 포함`), 캐릭터·반려동물용 피사체 중심 추정, 직접 중심 찍기를 지원합니다.
 - `@3x`/`@2x` 및 `xxhdpi`/`xhdpi` 자동 다운스케일과 `IndexedDB` 원본 캐시 기반 무손실 재크롭을 지원합니다.
 
-### 3. 클라이언트 내보내기 및 파일 검증기
+### 3. 테마 갤러리 및 리포 등록 (Swift Package Index 방식 · GitHub Pages + CI)
+- `registry/themes.json`에 공개 테마 리포 URL(`https://github.com/<owner>/<repo>.git`)을 알파벳 순으로 추가해 PR을 열면 `validate-registry.yml`이 JSON 정렬·중복 검사와 원격 `.ktheme` 검증(오류 0건)을 자동 실행합니다.
+- `main` 머지 및 매일 정각 스케줄(`deploy-pages.yml`)로 CI가 `public/gallery-index.json`을 정적 빌드해 GitHub Pages에 배포하므로, 브라우저에서 GitHub API 호출 제한 없이 갤러리를 탐색하고 원클릭으로 스튜디오·검증기에서 열 수 있습니다.
+- 딥링크 지원: `?repo=owner/repo`, `?theme=<slug>`, `?ktheme=<raw_url>`, `?mode=gallery|validator`.
+
+### 4. 클라이언트 내보내기 및 파일 검증기
 - iOS `.ktheme`: `KakaoTalkTheme.css` + `Images/` 루트 평탄화 구조로 패키징합니다.
 - Android Gradle 프로젝트 ZIP: `AndroidManifest.xml`, `colors.xml`, `strings.xml`, `drawable-xhdpi`/`xxhdpi`, `.9.png` 말풍선과 선택형 `.github/workflows/build-apk.yml`을 포함합니다.
 - 파일 검증기(`.ktheme` · Android ZIP · `.apk`): 구조, 패키지 ID, CSS/XML 문법, PNG 해상도·`@2x`/`@3x` 비율·9-Patch 테두리, 컴파일 APK의 바이너리 `AXML`·`npTc` 청크·서명 블록 정적 확인, WCAG 2.1 명암비 검사 및 Markdown/JSON 리포트 저장을 지원합니다.

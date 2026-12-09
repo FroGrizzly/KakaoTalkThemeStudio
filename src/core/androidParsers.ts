@@ -178,6 +178,8 @@ jobs:
           java-version: '17'
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
       - name: Build Debug APK
         run: gradle assembleDebug
       - name: Upload APK Artifact

@@ -433,9 +433,12 @@ PasscodeStyle {
  */
 export function extractThemeFromIosCss(cssText: string): ThemeProject {
   const parsed = parseKakaoCss(cssText);
-  const project = cloneThemeProject(THEME_PRESETS[0].project);
-
   const m = parsed.manifest;
+  const isDark = m['-kakaotalk-theme-style'] === 'dark';
+  const project = cloneThemeProject(
+    isDark ? THEME_PRESETS[1].project : THEME_PRESETS[0].project,
+  );
+
   if (m['-kakaotalk-theme-name']) project.meta.name = m['-kakaotalk-theme-name'];
   if (m['-kakaotalk-theme-version']) project.meta.version = m['-kakaotalk-theme-version'];
   if (m['-kakaotalk-author-name']) project.meta.author = m['-kakaotalk-author-name'];
@@ -497,6 +500,17 @@ export function extractThemeFromIosCss(cssText: string): ThemeProject {
   applyColor('inputFieldBg', 'InputBarStyle-Chat', ['-ios-input-field-background-color']);
   applyColor('inputText', 'InputBarStyle-Chat', ['-ios-input-field-text-color']);
   applyColor('inputAccent', 'InputBarStyle-Chat', ['-ios-button-text-color']);
+
+  // Derive non-CSS iOS bitmap colors from parsed CSS palette when importing standalone .ktheme
+  const inputAccent = getHex('InputBarStyle-Chat', ['-ios-button-text-color']);
+  if (inputAccent) {
+    project.colors.tabIconSelected = inputAccent;
+    project.colors.passcodeBulletFilled = inputAccent;
+  }
+  const inputFieldBg = getHex('InputBarStyle-Chat', ['-ios-input-field-background-color']);
+  if (inputFieldBg && isDark) {
+    project.colors.receiveBubbleBg = inputFieldBg;
+  }
 
   applyColor('passcodeBg', 'PasscodeStyle', ['background-color']);
   applyColor('passcodeTitleText', 'PasscodeStyle', ['-ios-title-text-color']);

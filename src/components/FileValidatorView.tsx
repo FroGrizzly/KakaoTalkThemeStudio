@@ -10,7 +10,7 @@ import {
   Loader2,
   Upload,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   buildAndroidProjectUint8Array,
   buildKthemeUint8Array,
@@ -36,26 +36,42 @@ function formatBytes(bytes: number): string {
 }
 
 export function FileValidatorView() {
-  const { project, loadProject, setStatusMessage } = useStudioStore();
+  const {
+    project,
+    pendingValidatorFile,
+    loadProject,
+    clearPendingValidatorFile,
+    setStatusMessage,
+  } = useStudioStore();
   const [dragging, setDragging] = useState(false);
   const [loading, setLoading] = useState(false);
   const [report, setReport] = useState<ValidationReport | null>(null);
   const [lastBytes, setLastBytes] = useState<Uint8Array | null>(null);
   const [severityFilter, setSeverityFilter] = useState<'all' | IssueSeverity>('all');
 
-  const runValidation = async (fileName: string, bytes: Uint8Array) => {
-    setLoading(true);
-    try {
-      const res = await validateArchiveBytes(fileName, bytes);
-      setReport(res);
-      setLastBytes(bytes);
-      setSeverityFilter('all');
-    } catch {
-      setStatusMessage({ kind: 'error', text: '파일 검사 중 오류가 발생했어요.' });
-    } finally {
-      setLoading(false);
-    }
-  };
+  const runValidation = useCallback(
+    async (fileName: string, bytes: Uint8Array) => {
+      setLoading(true);
+      try {
+        const res = await validateArchiveBytes(fileName, bytes);
+        setReport(res);
+        setLastBytes(bytes);
+        setSeverityFilter('all');
+      } catch {
+        setStatusMessage({ kind: 'error', text: '파일 검사 중 오류가 발생했어요.' });
+      } finally {
+        setLoading(false);
+      }
+    },
+    [setStatusMessage],
+  );
+
+  useEffect(() => {
+    if (!pendingValidatorFile) return;
+    const { fileName, bytes } = pendingValidatorFile;
+    clearPendingValidatorFile();
+    void runValidation(fileName, bytes);
+  }, [pendingValidatorFile, clearPendingValidatorFile, runValidation]);
 
   const handleFile = async (file: File | undefined) => {
     if (!file) return;

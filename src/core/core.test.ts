@@ -14,6 +14,11 @@ import {
   mapOrientedPointToCropFrame,
   mergeFaceBoxes,
 } from './cropMath';
+import {
+  isTrustedThemeUrl,
+  parseGithubRepoSpec,
+  validateRegistryList,
+} from './galleryTypes';
 import { extractThemeFromIosCss, generateIosCss, parseKakaoCss } from './iosCssParser';
 import {
   buildAndroidProjectUint8Array,
@@ -414,5 +419,53 @@ describe('Multi-scale cropped assets & platform-specific packaging', () => {
     const androidReport = await validateArchiveBytes('custom-assets-android.zip', androidBytes);
     expect(androidReport.summary.errors).toBe(0);
     expect(androidReport.summary.warnings).toBe(0);
+  });
+});
+
+describe('SPI-style theme registry validator & remote URL helpers', () => {
+  it('validates canonical sorted .git URLs and rejects duplicates or unsorted entries', () => {
+    const ok = validateRegistryList([
+      'https://github.com/Alpha/ThemeA.git',
+      'https://github.com/FroGrizzly/KakaoTalkTheme-RESCENE-Liv.git',
+    ]);
+    expect(ok.valid).toBe(true);
+    expect(ok.entries).toHaveLength(2);
+
+    const unsorted = validateRegistryList([
+      'https://github.com/Zeta/ThemeZ.git',
+      'https://github.com/Alpha/ThemeA.git',
+    ]);
+    expect(unsorted.valid).toBe(false);
+    expect(unsorted.errors.some((e) => e.includes('정렬'))).toBe(true);
+
+    const dup = validateRegistryList([
+      'https://github.com/FroGrizzly/KakaoTalkTheme-RESCENE-Liv.git',
+      'https://github.com/frogrizzly/kakaotalktheme-rescene-liv.git',
+    ]);
+    expect(dup.valid).toBe(false);
+    expect(dup.errors.some((e) => e.includes('중복'))).toBe(true);
+
+    const badUrl = validateRegistryList(['https://github.com/FroGrizzly/NoDotGit']);
+    expect(badUrl.valid).toBe(false);
+  });
+
+  it('parses flexible GitHub repo specs and enforces trusted remote hosts', () => {
+    expect(parseGithubRepoSpec('FroGrizzly/KakaoTalkTheme-RESCENE-Liv')?.fullName).toBe(
+      'FroGrizzly/KakaoTalkTheme-RESCENE-Liv',
+    );
+    expect(
+      parseGithubRepoSpec('https://github.com/FroGrizzly/KakaoTalkTheme-RESCENE-Liv.git')?.fullName,
+    ).toBe('FroGrizzly/KakaoTalkTheme-RESCENE-Liv');
+    expect(parseGithubRepoSpec('not-a-repo')).toBeNull();
+
+    expect(
+      isTrustedThemeUrl(
+        'https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Liv/main/ios/rescene-liv.ktheme',
+      ),
+    ).toBe(true);
+    expect(isTrustedThemeUrl('https://frogrizzly.github.io/KakaoTalkThemeStudio/test.ktheme')).toBe(
+      true,
+    );
+    expect(isTrustedThemeUrl('http://evil.example.com/theme.ktheme')).toBe(false);
   });
 });

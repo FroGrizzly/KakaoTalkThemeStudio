@@ -17,7 +17,7 @@ import type {
   ThemeProject,
 } from '../core/types';
 
-export type AppMode = 'studio' | 'validator';
+export type AppMode = 'studio' | 'gallery' | 'validator';
 export type InspectorTab = 'meta' | 'colors' | 'assets' | 'code';
 
 const STORAGE_KEY = 'kakaotalk-theme-studio:v1:project';
@@ -80,12 +80,15 @@ interface StudioState {
   highlightedColorKey: keyof ThemeColors | null;
   highlightedMetaField: keyof ThemeMeta | null;
   statusMessage: { kind: 'info' | 'success' | 'error'; text: string } | null;
+  pendingValidatorFile: { fileName: string; bytes: Uint8Array } | null;
 
   project: ThemeProject;
   past: ThemeProject[];
   future: ThemeProject[];
 
   setMode: (mode: AppMode) => void;
+  openValidatorWithBytes: (fileName: string, bytes: Uint8Array) => void;
+  clearPendingValidatorFile: () => void;
   setInspectorTab: (tab: InspectorTab) => void;
   setPreviewScreen: (screen: PreviewScreen) => void;
   setPreviewPlatform: (platform: PlatformTarget) => void;
@@ -131,12 +134,19 @@ export const useStudioStore = create<StudioState>((set, get) => {
     highlightedColorKey: null,
     highlightedMetaField: null,
     statusMessage: null,
+    pendingValidatorFile: null,
 
     project: loadInitialProject(),
     past: [],
     future: [],
 
     setMode: (mode) => set({ mode }),
+    openValidatorWithBytes: (fileName, bytes) =>
+      set({
+        mode: 'validator',
+        pendingValidatorFile: { fileName, bytes },
+      }),
+    clearPendingValidatorFile: () => set({ pendingValidatorFile: null }),
     setInspectorTab: (inspectorTab) => set({ inspectorTab }),
     setPreviewScreen: (previewScreen) => set({ previewScreen }),
     setPreviewPlatform: (previewPlatform) => set({ previewPlatform }),

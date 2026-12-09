@@ -3,6 +3,9 @@ name: Deploy KakaoTalk Theme Studio to GitHub Pages
 on:
   push:
     branches: [ main ]
+  schedule:
+    # Refresh external theme repo metadata daily at 03:00 UTC (12:00 KST)
+    - cron: '0 3 * * *'
   workflow_dispatch:
 
 permissions:
@@ -37,6 +40,11 @@ jobs:
 
       - name: Run unit tests
         run: pnpm test
+
+      - name: Build static gallery index from registry/themes.json
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: pnpm run gallery:build
 
       - name: Build static site
         env:

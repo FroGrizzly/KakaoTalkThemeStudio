@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-09T05:21:31.737Z",
+  "registryUrl": "https://github.com/FroGrizzly/KakaoTalkThemeStudio/blob/main/registry/themes.json",
+  "themes": [
+    {
+      "slug": "frogrizzly-kakaotalktheme-rescene-liv",
+      "repo": "FroGrizzly/KakaoTalkTheme-RESCENE-Liv",
+      "repoUrl": "https://github.com/FroGrizzly/KakaoTalkTheme-RESCENE-Liv",
+      "branch": "main",
+      "name": "RESCENE Liv · Velvet Rose",
+      "summary": "리센느(RESCENE) 리브의 상징색(블랙)과 상징향(레드 로즈)을 바탕으로 제작한 다크 카카오톡 테마",
+      "author": "FroGrizzly (KakaoTalk Theme Studio)",
+      "themeId": "com.kakao.talk.theme.resceneliv",
+      "version": "1.0.0",
+      "styleMode": "dark",
+      "tags": [
+        "RESCENE",
+        "리센느",
+        "Liv",
+        "리브",
+        "다크",
+        "Velvet Rose"
+      ],
+      "palette": {
+        "headerBg": "#0F111A",
+        "mainBg": "#0B0D14",
+        "chatBg": "#0F1526",
+        "sendBubbleBg": "#BE123C",
+        "receiveBubbleBg": "#1A2033",
+        "accent": "#FB7185"
+      },
+      "platforms": {
+        "ios": true,
+        "android": true
+      },
+      "urls": {
+        "kthemeRaw": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Liv/main/ios/rescene-liv.ktheme",
+        "androidSplashRaw": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Liv/main/android/app/src/main/theme/drawable-xxhdpi/theme_splash_image.png",
+        "creditsUrl": "https://github.com/FroGrizzly/KakaoTalkTheme-RESCENE-Liv/blob/main/CREDITS.md",
+        "iconPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Liv/main/previews/theme-icon.png",
+        "profilePreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Liv/main/previews/default-profile.png",
+        "chatPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Liv/main/previews/chat-bg.jpg",
+        "passcodePreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Liv/main/previews/passcode-bg.jpg",
+        "splashPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Liv/main/previews/splash-android.jpg"
+      },
+      "validation": {
+        "errors": 0,
+        "warnings": 0,
+        "infos": 2,
+        "passedChecks": 35,
+        "kthemeBytes": 5508496
+      },
+      "updatedAt": "2026-12-09T05:18:43Z"
+    }
+  ]
+}
