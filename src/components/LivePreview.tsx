@@ -373,7 +373,7 @@ function PhoneMockup({
                   <ContrastPill fg={colors.primaryText} bg={colors.mainBg} label="본문" />
                 ) : undefined,
               )}
-              <div className="flex gap-3 overflow-hidden px-4 pb-3">
+              <div className="flex gap-3 overflow-hidden px-4 pt-1 pb-3">
                 {['민지', '도윤', '서연', '현우'].map((name) => (
                   <div key={name} className="flex w-12 shrink-0 flex-col items-center gap-1">
                     <div
