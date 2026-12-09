@@ -1,0 +1,11 @@
+.DS_Store
+node_modules/
+dist/
+build/
+.vite/
+.next/
+.cache/
+coverage/
+*.log
+.env
+.env.*
