@@ -44,7 +44,7 @@ interface ColorFieldDef {
   minRatio?: number;
 }
 
-const COLOR_GROUPS: Array<{ title: string; fields: ColorFieldDef[] }> = [
+export const COLOR_GROUPS: Array<{ title: string; fields: ColorFieldDef[] }> = [
   {
     title: '상단 헤더',
     fields: [

@@ -2,6 +2,9 @@ import JSZip from 'jszip';
 import { describe, expect, it } from 'vitest';
 import { generateAndroidColorsXml, generateAndroidManifestXml } from './androidParsers';
 import { renderBubblePng } from './assetRenderer';
+import { CS_SYMPTOMS, diagnoseReport } from './csDiagnosis';
+import { buildColorEntries, buildImageEntries, buildVersionEntries, searchGuideEntries } from './guideReference';
+import { compatNotesFor } from './kakaoVersionCompat';
 import {
   cssHexToAndroidHex,
   getContrastRatio,
@@ -872,5 +875,158 @@ describe('Decorated bubble images (character drawn on the bubble)', () => {
   it('flags a cap whose stretch line runs through the drawing', async () => {
     const report = await validateArchiveBytes('bad-cap.ktheme', await buildDecoratedKtheme('60px 49px'));
     expect(report.issues.some((i) => i.id.startsWith('ios-bubble-cap-corner-chatroomBubbleSend01'))).toBe(true);
+  });
+});
+
+describe('CS-driven checks: style mode and theme ID collisions', () => {
+  it('warns when a dark background ships as a light theme, and auto-fix flips it', () => {
+    const theme = cloneThemeProject(THEME_PRESETS[0].project);
+    theme.meta.name = '내 다크 테마';
+    theme.meta.themeId = 'com.kakao.talk.theme.mydarktheme';
+    theme.colors.mainBg = '#101014';
+    theme.meta.styleMode = 'light';
+    const issue = validateThemeProject(theme).issues.find((i) => i.id === 'style-mode-dark-background');
+    expect(issue?.autoFix).toEqual({ type: 'fix-style-mode', suggestedMode: 'dark' });
+
+    theme.meta.styleMode = 'dark';
+    expect(validateThemeProject(theme).issues.some((i) => i.id.startsWith('style-mode-'))).toBe(false);
+
+    theme.colors.mainBg = '#FFFFFF';
+    expect(validateThemeProject(theme).issues.some((i) => i.id === 'style-mode-light-background')).toBe(true);
+  });
+
+  it('flags an Android project with a dark background but no dark-style meta-data', async () => {
+    const theme = cloneThemeProject(THEME_PRESETS[1].project); // dark preset
+    const zip = await JSZip.loadAsync(await buildAndroidProjectUint8Array(theme));
+    const manifestPath = Object.keys(zip.files).find((p) => p.endsWith('AndroidManifest.xml'))!;
+    const okReport = await validateArchiveBytes('dark.zip', await zip.generateAsync({ type: 'uint8array' }));
+    expect(okReport.issues.some((i) => i.id === 'android-dark-style-missing')).toBe(false);
+
+    const manifest = await zip.files[manifestPath].async('string');
+    zip.file(manifestPath, manifest.replace(/<meta-data\s+android:name="com\.kakao\.talk\.theme_style"[^>]*\/>/, ''));
+    const badReport = await validateArchiveBytes('dark.zip', await zip.generateAsync({ type: 'uint8array' }));
+    expect(badReport.issues.some((i) => i.id === 'android-dark-style-missing')).toBe(true);
+  });
+
+  it('warns when a renamed theme keeps its preset ID or reuses a gallery theme ID', () => {
+    const theme = cloneThemeProject(THEME_PRESETS[0].project);
+    theme.meta.name = '내가 만든 테마';
+    const presetIssue = validateThemeProject(theme).issues.find((i) => i.id === 'meta-preset-id-reused');
+    expect(presetIssue?.autoFix?.type).toBe('fix-theme-id');
+    expect(presetIssue?.autoFix && 'suggestedId' in presetIssue.autoFix && presetIssue.autoFix.suggestedId).not.toBe(
+      theme.meta.themeId,
+    );
+
+    theme.meta.themeId = 'com.kakao.talk.theme.resceneliv';
+    const knownThemes = [{ themeId: 'com.kakao.talk.theme.resceneliv', name: 'RESCENE Liv · Velvet Rose' }];
+    expect(
+      validateThemeProject(theme, { knownThemes }).issues.some((i) => i.id === 'meta-published-id-collision'),
+    ).toBe(true);
+
+    // Updating the same published theme (same name) is not a collision
+    theme.meta.name = 'RESCENE Liv · Velvet Rose';
+    expect(
+      validateThemeProject(theme, { knownThemes }).issues.some((i) => i.id === 'meta-published-id-collision'),
+    ).toBe(false);
+  });
+});
+
+describe('File validator: style mode and theme ID collisions', () => {
+  it('flags an iOS .ktheme whose dark main background is not marked dark', async () => {
+    const theme = cloneThemeProject(THEME_PRESETS[1].project); // dark preset
+    const zip = await JSZip.loadAsync(await buildKthemeUint8Array(theme));
+    const ok = await validateArchiveBytes('dark.ktheme', await zip.generateAsync({ type: 'uint8array' }));
+    expect(ok.issues.some((i) => i.id.startsWith('ios-style-'))).toBe(false);
+
+    const css = await zip.files['KakaoTalkTheme.css'].async('string');
+    zip.file('KakaoTalkTheme.css', css.replace(/\s*-kakaotalk-theme-style:[^;]+;/, ''));
+    const bad = await validateArchiveBytes('dark.ktheme', await zip.generateAsync({ type: 'uint8array' }));
+    expect(bad.issues.some((i) => i.id === 'ios-style-dark-background')).toBe(true);
+  });
+
+  it('flags files that reuse a preset or gallery theme ID under another name', async () => {
+    const theme = cloneThemeProject(THEME_PRESETS[0].project);
+    const samePreset = await validateArchiveBytes('preset.ktheme', await buildKthemeUint8Array(theme));
+    expect(samePreset.issues.some((i) => i.id === 'archive-preset-id-reused')).toBe(false);
+
+    theme.meta.name = '내가 만든 테마';
+    const renamed = await validateArchiveBytes('renamed.ktheme', await buildKthemeUint8Array(theme));
+    expect(renamed.issues.some((i) => i.id === 'archive-preset-id-reused')).toBe(true);
+
+    theme.meta.themeId = 'com.kakao.talk.theme.resceneliv';
+    const knownThemes = [{ themeId: 'com.kakao.talk.theme.resceneliv', name: 'RESCENE Liv · Velvet Rose' }];
+    const androidReport = await validateArchiveBytes(
+      'clash.zip',
+      await buildAndroidProjectUint8Array(theme),
+      { knownThemes },
+    );
+    expect(androidReport.issues.some((i) => i.id === 'archive-published-id-collision')).toBe(true);
+  });
+});
+
+describe('Version compatibility: 3rd tab icon names', () => {
+  it('maps versions to the right notes', () => {
+    const old = compatNotesFor('25.7.2', 'android').map((n) => n.id);
+    expect(old).toContain('android-tab3-openchat-name');
+    expect(old).not.toContain('android-tab3-now-name');
+    expect(old).not.toContain('android-tabbar-image-removed');
+    const latest = compatNotesFor('26.9.1', 'android').map((n) => n.id);
+    expect(latest).toContain('android-tab3-now-name');
+    expect(latest).toContain('android-tabbar-image-removed');
+    expect(latest).not.toContain('ios-liquid-glass');
+  });
+
+  it('exports legacy openchat tab names by default and checks them in the file validator', async () => {
+    const theme = cloneThemeProject(THEME_PRESETS[0].project);
+    const bytes = await buildAndroidProjectUint8Array(theme);
+    const zip = await JSZip.loadAsync(bytes);
+    const names = Object.keys(zip.files);
+    expect(names.some((n) => n.endsWith('drawable-xxhdpi/theme_maintab_ico_openchat_image.png'))).toBe(true);
+    expect(names.some((n) => n.endsWith('drawable-xxhdpi/theme_maintab_ico_now_focused_image.png'))).toBe(true);
+    const ok = await validateArchiveBytes('both.zip', bytes);
+    expect(ok.issues.some((i) => i.id.startsWith('android-tab-'))).toBe(false);
+
+    const nowOnly = await validateArchiveBytes(
+      'now.zip',
+      await buildAndroidProjectUint8Array(theme, { includeLegacyTabAliases: false }),
+    );
+    expect(nowOnly.issues.find((i) => i.id === 'android-tab-openchat-legacy-missing')?.severity).toBe('info');
+
+    for (const n of names.filter((x) => /theme_maintab_ico_now_/.test(x))) zip.remove(n);
+    const openchatOnly = await validateArchiveBytes('old.zip', await zip.generateAsync({ type: 'uint8array' }));
+    expect(openchatOnly.issues.find((i) => i.id === 'android-tab-now-missing')?.severity).toBe('warning');
+  });
+});
+
+describe('CS diagnosis', () => {
+  it('finds the status bar cause and drafts an answer with the manifest snippet', async () => {
+    const theme = cloneThemeProject(THEME_PRESETS[1].project); // dark preset
+    const zip = await JSZip.loadAsync(await buildAndroidProjectUint8Array(theme));
+    const manifestPath = Object.keys(zip.files).find((p) => p.endsWith('AndroidManifest.xml'))!;
+    const manifest = await zip.files[manifestPath].async('string');
+    zip.file(manifestPath, manifest.replace(/\s*<meta-data[^>]*theme_style[^>]*\/>/, ''));
+    const report = await validateArchiveBytes('dark.zip', await zip.generateAsync({ type: 'uint8array' }));
+
+    const d = diagnoseReport(report, 'status-bar');
+    expect(d.causes.map((c) => c.issue.id)).toContain('android-dark-style-missing');
+    expect(d.answer).toContain('com.kakao.talk.theme_style');
+
+    // A symptom with no file-side cause gets the fallback answer
+    const none = diagnoseReport(report, 'theme-replaced');
+    expect(none.causes).toHaveLength(0);
+    expect(none.answer).toContain(CS_SYMPTOMS.find((s) => s.id === 'theme-replaced')!.noFileCause);
+  });
+});
+
+describe('Guide reference', () => {
+  it('probes color keys from the generators', () => {
+    const [entry] = buildColorEntries([{ key: 'sendBubbleText', label: '내 말풍선 글자', group: '대화방' }]);
+    expect(entry.android).toEqual(
+      expect.arrayContaining(['theme_chatroom_bubble_me_color', 'theme_chatroom_bubble_me_text_color']),
+    );
+    expect(entry.ios.length).toBeGreaterThan(0);
+    const all = [...buildImageEntries(), ...buildVersionEntries()];
+    const hits = searchGuideEntries(all, '지금 탭');
+    expect(hits.some((e) => e.android.some((a) => a.startsWith('theme_maintab_ico_openchat_image.png')))).toBe(true);
   });
 });

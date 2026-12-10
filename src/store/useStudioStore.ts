@@ -17,7 +17,7 @@ import type {
   ThemeProject,
 } from '../core/types';
 
-export type AppMode = 'studio' | 'gallery' | 'validator';
+export type AppMode = 'studio' | 'gallery' | 'validator' | 'guide';
 export type InspectorTab = 'meta' | 'colors' | 'assets' | 'code';
 
 const STORAGE_KEY = 'kakaotalk-theme-studio:v1:project';
@@ -258,6 +258,8 @@ export const useStudioStore = create<StudioState>((set, get) => {
         next.colors[fix.key] = fix.suggestedColor;
       } else if (fix.type === 'fix-insets') {
         next.bubbles.insets = { top: 8, left: 12, bottom: 8, right: 12 };
+      } else if (fix.type === 'fix-style-mode') {
+        next.meta.styleMode = fix.suggestedMode;
       }
       pushHistory(next);
       set({

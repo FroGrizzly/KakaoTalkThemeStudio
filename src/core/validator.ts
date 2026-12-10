@@ -8,12 +8,16 @@ import {
 } from './androidParsers';
 import {
   getContrastRatio,
+  getRelativeLuminance,
   isSuspiciousAndroidAlphaOrder,
   isValidCssHex,
   parseAndroidHex,
+  parseCssHex,
   suggestAccessibleForeground,
+  type RgbaColor,
 } from './colorUtils';
 import { parseKakaoCss } from './iosCssParser';
+import { THEME_PRESETS } from './presets';
 import { BUBBLE_SLOTS, isBubbleStretchSeamless } from './bubbleImage';
 import { bytesToDataUrl, decodePngRgba, inspectNinePatchRgba, inspectPngBytes } from './pngUtils';
 import {
@@ -141,6 +145,56 @@ function buildSummary(issues: ValidationIssue[], passedChecks: number) {
   };
 }
 
+/** Short deterministic suffix so a suggested replacement ID differs from the colliding one. */
+function themeIdSuffix(input: string): string {
+  let h = 0;
+  for (const ch of input) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return h.toString(36).slice(0, 4);
+}
+
+function uniqueThemeIdFor(theme: ThemeProject): string {
+  return `com.kakao.talk.theme.${sanitizeThemeSlug(theme.meta.name)}${themeIdSuffix(theme.meta.name + theme.meta.author)}`;
+}
+
+/** Below this main-background luminance the status bar needs light (dark-style) icons. */
+const DARK_BACKGROUND_LUMINANCE = 0.18;
+/** Above this, dark-style (light) status bar icons would vanish on the background. */
+const LIGHT_BACKGROUND_LUMINANCE = 0.45;
+
+export interface ThemeValidationOptions {
+  /** Themes already published (e.g. the public gallery) — used to catch theme ID collisions. */
+  knownThemes?: Array<{ themeId: string; name: string }>;
+}
+
+/**
+ * Finds a theme that already uses this ID under a different name. Same ID = KakaoTalk treats
+ * both as one theme, so installing one replaces the other.
+ */
+function findThemeIdCollision(
+  themeId: string,
+  name: string,
+  knownThemes: ThemeValidationOptions['knownThemes'] = [],
+): { source: 'preset' | 'published'; name: string } | null {
+  const id = themeId.trim().toLowerCase();
+  if (!id) return null;
+  const sameName = (other: string) => other.trim() === name.trim();
+  const preset = THEME_PRESETS.find((p) => p.project.meta.themeId.toLowerCase() === id);
+  if (preset && !sameName(preset.project.meta.name)) {
+    return { source: 'preset', name: preset.project.meta.name };
+  }
+  const published = knownThemes.find((t) => t.themeId.trim().toLowerCase() === id && !sameName(t.name));
+  return published ? { source: 'published', name: published.name } : null;
+}
+
+/** Status-bar style vs. main background: 'dark-bg' = needs dark style, 'light-bg' = needs light style. */
+function styleModeMismatch(mainBg: RgbaColor | null, isDarkStyle: boolean): 'dark-bg' | 'light-bg' | null {
+  if (!mainBg) return null;
+  const lum = getRelativeLuminance(mainBg);
+  if (!isDarkStyle && lum < DARK_BACKGROUND_LUMINANCE) return 'dark-bg';
+  if (isDarkStyle && lum > LIGHT_BACKGROUND_LUMINANCE) return 'light-bg';
+  return null;
+}
+
 function sanitizeThemeSlug(input: string): string {
   const cleaned = input
     .toLowerCase()
@@ -152,7 +206,10 @@ function sanitizeThemeSlug(input: string): string {
 /**
  * Validates the live ThemeProject inside the Studio editor.
  */
-export function validateThemeProject(theme: ThemeProject): ValidationReport {
+export function validateThemeProject(
+  theme: ThemeProject,
+  options: ThemeValidationOptions = {},
+): ValidationReport {
   const issues: ValidationIssue[] = [];
   let passedChecks = 0;
 
@@ -218,6 +275,66 @@ export function validateThemeProject(theme: ThemeProject): ValidationReport {
         type: 'fix-theme-id',
         suggestedId: `com.kakao.talk.theme.${sanitizeThemeSlug(theme.meta.name)}custom`,
       },
+    });
+  } else {
+    passedChecks += 1;
+  }
+
+  // Same theme ID = KakaoTalk treats it as the same theme and replaces the installed one
+  // (CS: "새 테마를 받으면 기존 테마가 사라져요").
+  if (themeId) {
+    const collision = findThemeIdCollision(themeId, theme.meta.name, options.knownThemes);
+    if (collision?.source === 'preset') {
+      issues.push({
+        id: 'meta-preset-id-reused',
+        severity: 'warning',
+        category: 'metadata',
+        title: '시작한 프리셋의 테마 ID를 그대로 쓰고 있습니다',
+        detail: `'${themeId}'는 '${collision.name}' 프리셋의 ID입니다. 같은 프리셋에서 만든 다른 테마와 ID가 같으면, 설치할 때 먼저 깔린 테마가 교체되어 사라집니다.`,
+        platform: 'both',
+        focusMetaField: 'themeId',
+        autoFix: { type: 'fix-theme-id', suggestedId: uniqueThemeIdFor(theme) },
+      });
+    } else if (collision) {
+      issues.push({
+        id: 'meta-published-id-collision',
+        severity: 'warning',
+        category: 'metadata',
+        title: '갤러리의 다른 테마와 테마 ID가 같습니다',
+        detail: `'${collision.name}' 테마가 이미 '${themeId}'를 쓰고 있습니다. 두 테마를 함께 설치하면 나중에 설치한 테마가 기존 테마를 교체합니다.`,
+        platform: 'both',
+        focusMetaField: 'themeId',
+        autoFix: { type: 'fix-theme-id', suggestedId: uniqueThemeIdFor(theme) },
+      });
+    } else {
+      passedChecks += 1;
+    }
+  }
+
+  // Android status bar icons follow the dark-style meta-data, not the background
+  // (CS: "어두운 테마인데 상단 시계가 안 보여요").
+  const styleMismatch = styleModeMismatch(parseCssHex(theme.colors.mainBg), theme.meta.styleMode === 'dark');
+  if (styleMismatch === 'dark-bg') {
+    issues.push({
+      id: 'style-mode-dark-background',
+      severity: 'warning',
+      category: 'metadata',
+      title: '배경은 어두운데 테마 스타일이 라이트입니다',
+      detail: 'Android에서 친구·채팅·더보기 탭 상단의 시계·배터리 아이콘이 검은색으로 나와 보이지 않습니다. 스타일을 다크로 바꾸면 AndroidManifest.xml에 다크 모드 meta-data가 들어가 흰색으로 바뀝니다.',
+      platform: 'both',
+      focusMetaField: 'styleMode',
+      autoFix: { type: 'fix-style-mode', suggestedMode: 'dark' },
+    });
+  } else if (styleMismatch === 'light-bg') {
+    issues.push({
+      id: 'style-mode-light-background',
+      severity: 'warning',
+      category: 'metadata',
+      title: '배경은 밝은데 테마 스타일이 다크입니다',
+      detail: 'Android 상단의 시계·배터리 아이콘이 흰색으로 나와 밝은 배경에서 보이지 않습니다. 스타일을 라이트로 바꾸세요.',
+      platform: 'both',
+      focusMetaField: 'styleMode',
+      autoFix: { type: 'fix-style-mode', suggestedMode: 'light' },
     });
   } else {
     passedChecks += 1;
@@ -478,6 +595,7 @@ function inferScaleTag(path: string): InspectedAssetEntry['scaleTag'] {
 export async function validateArchiveBytes(
   fileName: string,
   bytes: Uint8Array,
+  options: ThemeValidationOptions = {},
 ): Promise<ValidationReport> {
   const issues: ValidationIssue[] = [];
   let passedChecks = 0;
@@ -680,6 +798,34 @@ export async function validateArchiveBytes(
           location: cssPath,
           platform: 'ios',
         });
+      }
+
+      // Main background vs. -kakaotalk-theme-style (missing style = light)
+      const mainBgDecl = parsedCss.blocks
+        .find((b) => b.selector === 'MainViewStyle-Primary')
+        ?.declarations.find((d) => d.property === 'background-color');
+      const iosMismatch = styleModeMismatch(
+        mainBgDecl ? parseCssHex(mainBgDecl.value) : null,
+        (detectedMeta.styleMode ?? '').trim().replace(/['"]/g, '').toLowerCase() === 'dark',
+      );
+      if (iosMismatch) {
+        issues.push({
+          id: iosMismatch === 'dark-bg' ? 'ios-style-dark-background' : 'ios-style-light-background',
+          severity: 'warning',
+          category: 'metadata',
+          title:
+            iosMismatch === 'dark-bg'
+              ? '메인 배경은 어두운데 테마 스타일이 다크가 아닙니다'
+              : '메인 배경은 밝은데 테마 스타일이 다크입니다',
+          detail:
+            iosMismatch === 'dark-bg'
+              ? `MainViewStyle-Primary 배경색(${mainBgDecl?.value})이 어두운데 ManifestStyle에 -kakaotalk-theme-style: 'dark'가 없습니다. 상단 상태바와 시스템 요소가 어두운 글자로 나와 잘 안 보일 수 있습니다.`
+              : `MainViewStyle-Primary 배경색(${mainBgDecl?.value})이 밝은데 -kakaotalk-theme-style이 'dark'입니다. 상단 상태바 글자가 흰색으로 나와 안 보일 수 있습니다.`,
+          location: cssPath,
+          platform: 'ios',
+        });
+      } else if (mainBgDecl) {
+        passedChecks += 1;
       }
     }
 
@@ -1081,6 +1227,7 @@ export async function validateArchiveBytes(
   if (kind === 'android-project') {
     const manifestPath = cleanPaths.find((p) => p.endsWith('AndroidManifest.xml'));
     const colorsPath = cleanPaths.find((p) => /(^|\/)values\/colors\.xml$/.test(p));
+    let manifestDeclaresDark: boolean | null = null;
     const stringsPath = cleanPaths.find((p) => /(^|\/)values\/strings\.xml$/.test(p));
     const gradlePath = cleanPaths.find((p) => p.endsWith('app/build.gradle') || p.endsWith('app/build.gradle.kts'));
 
@@ -1095,6 +1242,9 @@ export async function validateArchiveBytes(
       });
     } else {
       const manifestXml = await zip.files[manifestPath].async('string');
+      manifestDeclaresDark =
+        /android:name\s*=\s*["']com\.kakao\.talk\.theme[_.]style["'][^>]*android:value\s*=\s*["']dark["']/.test(manifestXml) ||
+        /android:value\s*=\s*["']dark["'][^>]*android:name\s*=\s*["']com\.kakao\.talk\.theme[_.]style["']/.test(manifestXml);
       const parsed = parseAndroidXml(manifestXml);
       if (!parsed.valid) {
         issues.push({
@@ -1262,6 +1412,21 @@ export async function validateArchiveBytes(
           }
         }
 
+        // Dark background without the dark-style meta-data → black status bar icons on dark tabs
+        const bgRgb = parseAndroidHex(colorMap.get('theme_background_color') ?? '');
+        if (bgRgb && manifestDeclaresDark === false && getRelativeLuminance(bgRgb) < DARK_BACKGROUND_LUMINANCE) {
+          issues.push({
+            id: 'android-dark-style-missing',
+            severity: 'warning',
+            category: 'metadata',
+            title: '배경이 어두운데 다크 모드 meta-data가 없습니다',
+            detail:
+              '친구·채팅·더보기 탭 상단의 시계·배터리 아이콘이 검은색으로 나와 보이지 않습니다. AndroidManifest.xml의 <application> 안에 <meta-data android:name="com.kakao.talk.theme_style" android:value="dark" />를 넣으세요.',
+            location: manifestPath ?? colorsPath,
+            platform: 'android',
+          });
+        }
+
         for (const reqKey of ANDROID_REQUIRED_COLOR_KEYS) {
           if (!colorMap.has(reqKey)) {
             issues.push({
@@ -1276,6 +1441,46 @@ export async function validateArchiveBytes(
           }
         }
       }
+    }
+
+    // 3rd main tab icon: file name differs by KakaoTalk version (≤25.7 openchat, later now)
+    const drawableNames = new Set(
+      cleanPaths
+        .filter((p) => /(^|\/)(res|theme)\/drawable[^/]*\//.test(p))
+        .map((p) => p.split('/').pop()!.replace(/\.9\.png$|\.png$/, '')),
+    );
+    const hasTabNow = drawableNames.has('theme_maintab_ico_now_image');
+    const hasTabOpenchat = drawableNames.has('theme_maintab_ico_openchat_image');
+    if (hasTabOpenchat && !hasTabNow) {
+      issues.push({
+        id: 'android-tab-now-missing',
+        severity: 'warning',
+        category: 'assets',
+        title: '3번째 탭 아이콘이 예전 이름(openchat)만 있습니다',
+        detail:
+          '카카오톡 25.8 이후는 theme_maintab_ico_now_image.png / theme_maintab_ico_now_focused_image.png를 읽습니다. 지금 이름만으로는 최신 버전에서 3번째 탭이 기본 아이콘으로 나옵니다. 같은 그림을 now 이름으로도 넣으세요.',
+        platform: 'android',
+      });
+    } else if (hasTabNow && !hasTabOpenchat) {
+      issues.push({
+        id: 'android-tab-openchat-legacy-missing',
+        severity: 'info',
+        category: 'assets',
+        title: '구버전(25.7 이하)용 3번째 탭 아이콘 이름이 없습니다',
+        detail:
+          '카카오톡 25.7 이하 사용자는 theme_maintab_ico_openchat_image.png를 읽어서 3번째 탭이 기본 아이콘으로 나옵니다. 구버전도 지원하려면 같은 그림을 openchat 이름으로도 넣으세요.',
+        platform: 'android',
+      });
+    }
+    if (drawableNames.has('theme_maintab_cell_image')) {
+      issues.push({
+        id: 'android-tabbar-image-unsupported',
+        severity: 'info',
+        category: 'assets',
+        title: '하단 탭바 이미지(theme_maintab_cell_image)는 26.9부터 쓰이지 않습니다',
+        detail: '하단 탭바는 theme_navigationbar_background_color 색만 적용됩니다. 이미지는 무시됩니다.',
+        platform: 'android',
+      });
     }
 
     if (!stringsPath) {
@@ -1515,6 +1720,28 @@ export async function validateArchiveBytes(
         isNinePatch: isNine,
         hasCompiledNinePatchChunk: pngInfo.hasNinePatchChunk,
         scaleTag: inferScaleTag(p),
+      });
+    }
+  }
+
+  // Theme ID already used by a studio preset or a published gallery theme under another name
+  if (detectedMeta.themeId) {
+    const collision = findThemeIdCollision(
+      detectedMeta.themeId,
+      detectedMeta.name ?? '',
+      options.knownThemes,
+    );
+    if (collision) {
+      issues.push({
+        id: collision.source === 'preset' ? 'archive-preset-id-reused' : 'archive-published-id-collision',
+        severity: 'warning',
+        category: 'metadata',
+        title:
+          collision.source === 'preset'
+            ? '스튜디오 프리셋의 테마 ID를 그대로 쓰고 있습니다'
+            : '갤러리의 다른 테마와 테마 ID가 같습니다',
+        detail: `'${collision.name}' ${collision.source === 'preset' ? '프리셋' : '테마'}이 이미 '${detectedMeta.themeId}'를 쓰고 있습니다. 같은 ID의 테마를 설치하면 먼저 깔린 테마가 교체되어 사라집니다. 고유한 ID로 바꾸세요.`,
+        platform: kind === 'ios-ktheme' ? 'ios' : 'android',
       });
     }
   }

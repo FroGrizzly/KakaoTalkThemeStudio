@@ -145,6 +145,14 @@ function PhoneMockup({
   const recvImage = imageBubble('receiveBubble1', colors.receiveBubbleText);
   const sendImage = imageBubble('sendBubble1', colors.sendBubbleText);
   const sendGroupImage = imageBubble('sendBubble2', colors.sendBubbleText);
+  const recvGroupImage = imageBubble('receiveBubble2', colors.receiveBubbleText);
+  const recvGroupStyle: CSSProperties = recvGroupImage?.style ?? {
+    backgroundColor: recvBg,
+    color: colors.receiveBubbleText,
+    borderRadius: bubbleRadius,
+    padding: bubblePad,
+    outline: showNinePatch ? '1.5px dashed var(--dw-color-danger)' : undefined,
+  };
   const [typed, setTyped] = useState(false);
   // Time the current screen was opened, shown as KakaoTalk's "오후 3:05" style
   const enteredAt = useMemo(() => new Date(), [screen]);
@@ -696,6 +704,15 @@ function PhoneMockup({
                         <div className="pointer-events-none absolute inset-0 border border-cyan-400/80" />
                       )}
                     </div>
+                  </div>
+                  {/* Consecutive multi-line bubble: checks how the group image stretches vertically */}
+                  <div className="mt-1 flex items-end gap-1.5">
+                    <div className="relative text-xs leading-relaxed shadow-xs" style={recvGroupStyle}>
+                      {recvGroupImage?.layer}
+                      투게더에 약과까지 다 없어졌어
+                      <br />
+                      분명 아침엔 있었는데
+                    </div>
                     <span className="shrink-0 text-[9px]" style={{ color: colors.dateText }}>
                       오후 2:10
                     </span>
@@ -743,6 +760,11 @@ function PhoneMockup({
                     }}
                   >
                     {sendImage?.layer}
+                    {/* Reply (답장): quoted message above a divider, all in the bubble text color */}
+                    <div className="mb-1 border-b pb-1" style={{ borderColor: tint(colors.sendBubbleText, 25) }}>
+                      <div className="text-[10px] font-bold">원이에게 답장</div>
+                      <div className="truncate text-[10px] opacity-70">누가 내 과자먹었냐?</div>
+                    </div>
                     제가 안 먹었어요
                     {showNinePatch && (
                       <div className="pointer-events-none absolute inset-1 border border-emerald-500/80" />
@@ -774,6 +796,38 @@ function PhoneMockup({
                     <ContrastPill fg={colors.sendBubbleText} bg={sendBg} label="내 말풍선" />
                   </div>
                 )}
+              </div>
+
+              {/* Typing indicator (입력 중): drawn with the receive bubble image */}
+              <div className="flex items-end gap-2 pl-10" aria-label="원이 입력 중">
+                <div
+                  className="relative flex items-center gap-1 text-xs leading-relaxed shadow-xs"
+                  style={recvImage?.style ?? {
+                    backgroundColor: recvBg,
+                    color: colors.receiveBubbleText,
+                    borderRadius: bubbleRadius,
+                    borderTopLeftRadius:
+                      bubbles.tailStyle === 'none'
+                        ? bubbleRadius
+                        : bubbles.tailStyle === 'sharp'
+                          ? '2px'
+                          : '5px',
+                    padding: bubblePad,
+                  }}
+                >
+                  {recvImage?.layer}
+                  {[0, 1, 2].map((d) => (
+                    <span
+                      key={d}
+                      className="inline-block h-1.5 w-1.5 animate-pulse rounded-full"
+                      style={{
+                        backgroundColor: colors.receiveBubbleText,
+                        opacity: 0.55,
+                        animationDelay: `${d * 200}ms`,
+                      }}
+                    />
+                  ))}
+                </div>
               </div>
             </div>
 

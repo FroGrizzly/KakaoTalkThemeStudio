@@ -18,13 +18,19 @@ import {
 } from '../core/packagers';
 import { validateThemeProject } from '../core/validator';
 import { useStudioStore } from '../store/useStudioStore';
+import { useKnownGalleryThemes } from '../hooks/useKnownGalleryThemes';
 
 export function ExportModal({ onClose }: { onClose: () => void }) {
   const { project, setStatusMessage } = useStudioStore();
   const [busy, setBusy] = useState<'ios' | 'android' | null>(null);
   const [includeWorkflow, setIncludeWorkflow] = useState(true);
+  const [includeLegacyTabs, setIncludeLegacyTabs] = useState(true);
 
-  const report = useMemo(() => validateThemeProject(project), [project]);
+  const knownThemes = useKnownGalleryThemes();
+  const report = useMemo(
+    () => validateThemeProject(project, { knownThemes }),
+    [project, knownThemes],
+  );
   const safeSlug = project.meta.themeId.split('.').pop() || 'kakaotalk-theme';
   const canNativeShare = useMemo(() => supportsNativeFileShare(), []);
 
@@ -69,6 +75,7 @@ export function ExportModal({ onClose }: { onClose: () => void }) {
     try {
       const blob = await buildAndroidProjectBlob(project, {
         includeGithubWorkflow: includeWorkflow,
+        includeLegacyTabAliases: includeLegacyTabs,
       });
       const fileName = `${safeSlug}-android-project.zip`;
       triggerBlobDownload(blob, fileName);
@@ -209,6 +216,18 @@ export function ExportModal({ onClose }: { onClose: () => void }) {
                   <span>
                     <code className="font-mono text-[11px]">.github/workflows/build-apk.yml</code>{' '}
                     자동 APK 빌드 워크플로우 포함
+                  </span>
+                </label>
+                <label className="mt-1.5 flex cursor-pointer items-start gap-2 text-xs text-text-primary">
+                  <input
+                    type="checkbox"
+                    checked={includeLegacyTabs}
+                    onChange={(e) => setIncludeLegacyTabs(e.target.checked)}
+                    className="mt-0.5 h-4 w-4 shrink-0 rounded accent-accent"
+                  />
+                  <span>
+                    구버전(카카오톡 25.7 이하) 3번째 탭 아이콘 이름도 함께 넣기{' '}
+                    <code className="font-mono text-[11px]">theme_maintab_ico_openchat_*</code>
                   </span>
                 </label>
               </div>

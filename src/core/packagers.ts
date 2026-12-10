@@ -30,6 +30,7 @@ import {
   rgbaPixelHex,
 } from './pngUtils';
 import type { AssetSlotId, CustomAsset, ThemeProject } from './types';
+import { ANDROID_LEGACY_TAB3_BASE } from './kakaoVersionCompat';
 
 function addIosRetinaPair(
   imagesFolder: JSZip,
@@ -301,6 +302,11 @@ export async function buildKthemeBlob(theme: ThemeProject): Promise<Blob> {
 
 export interface AndroidExportOptions {
   includeGithubWorkflow?: boolean;
+  /**
+   * Also write the 3rd tab icon under its pre-25.8 name (theme_maintab_ico_openchat_*),
+   * so users on older KakaoTalk versions see the custom icon too. Default on.
+   */
+  includeLegacyTabAliases?: boolean;
 }
 
 /**
@@ -311,7 +317,7 @@ export async function buildAndroidProjectUint8Array(
   theme: ThemeProject,
   options: AndroidExportOptions = {},
 ): Promise<Uint8Array> {
-  const { includeGithubWorkflow = true } = options;
+  const { includeGithubWorkflow = true, includeLegacyTabAliases = true } = options;
   const zip = new JSZip();
   const safeName = theme.meta.themeId.split('.').pop() || 'customtheme';
 
@@ -481,6 +487,20 @@ ${
           renderTabIconPng(t.kind, theme.colors.tabIconSelected, scale),
         ),
       );
+      if (t.kind === 'openchats' && includeLegacyTabAliases) {
+        zip.file(
+          `${dir}/${ANDROID_LEGACY_TAB3_BASE}_image.png`,
+          getAndroidAssetBytes(theme.assets[t.slot], scale, () =>
+            renderTabIconPng(t.kind, theme.colors.tabIconNormal, scale),
+          ),
+        );
+        zip.file(
+          `${dir}/${ANDROID_LEGACY_TAB3_BASE}_focused_image.png`,
+          getAndroidSelectedAssetBytes(theme.assets[t.slot], scale, () =>
+            renderTabIconPng(t.kind, theme.colors.tabIconSelected, scale),
+          ),
+        );
+      }
     }
 
     // Optional custom Android drawables

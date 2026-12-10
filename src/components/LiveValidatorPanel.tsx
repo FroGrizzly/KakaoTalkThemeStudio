@@ -3,12 +3,17 @@ import { useMemo, useState } from 'react';
 import type { IssueSeverity } from '../core/types';
 import { validateThemeProject } from '../core/validator';
 import { useStudioStore } from '../store/useStudioStore';
+import { useKnownGalleryThemes } from '../hooks/useKnownGalleryThemes';
 
 export function LiveValidatorPanel() {
   const { project, focusIssueTarget, applyAutoFix } = useStudioStore();
   const [filter, setFilter] = useState<'all' | IssueSeverity>('all');
 
-  const report = useMemo(() => validateThemeProject(project), [project]);
+  const knownThemes = useKnownGalleryThemes();
+  const report = useMemo(
+    () => validateThemeProject(project, { knownThemes }),
+    [project, knownThemes],
+  );
 
   const filteredIssues = useMemo(
     () =>

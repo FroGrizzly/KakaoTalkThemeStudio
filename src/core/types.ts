@@ -164,7 +164,8 @@ export type AutoFixAction =
   | { type: 'fix-theme-id'; suggestedId: string }
   | { type: 'fix-version'; suggestedVersion: string }
   | { type: 'fix-color'; key: keyof ThemeColors; suggestedColor: string }
-  | { type: 'fix-insets' };
+  | { type: 'fix-insets' }
+  | { type: 'fix-style-mode'; suggestedMode: ThemeStyleMode };
 
 export interface ValidationIssue {
   id: string;

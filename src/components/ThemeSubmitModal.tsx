@@ -20,6 +20,7 @@ import {
 import { loadProjectFromGithubRepo } from '../core/remoteThemeLoader';
 import type { ValidationReport } from '../core/types';
 import { validateArchiveBytes, validateThemeProject } from '../core/validator';
+import { useKnownGalleryThemes } from '../hooks/useKnownGalleryThemes';
 
 interface PreflightResult {
   entry: LocalGalleryThemeEntry;
@@ -37,6 +38,7 @@ export function ThemeSubmitModal({
   onAddLocalEntry: (entry: LocalGalleryThemeEntry) => void;
   onClose: () => void;
 }) {
+  const knownThemes = useKnownGalleryThemes();
   const [repoInput, setRepoInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -73,8 +75,10 @@ export function ThemeSubmitModal({
 
     try {
       const loaded = await loadProjectFromGithubRepo(trimmed);
-      const archiveReport = await validateArchiveBytes(loaded.fileName, loaded.kthemeBytes);
-      const liveReport = validateThemeProject(loaded.project);
+      const archiveReport = await validateArchiveBytes(loaded.fileName, loaded.kthemeBytes, {
+        knownThemes,
+      });
+      const liveReport = validateThemeProject(loaded.project, { knownThemes });
       const entry = buildLocalGalleryEntry({
         repoFullName: loaded.repoFullName,
         branch: loaded.branch,

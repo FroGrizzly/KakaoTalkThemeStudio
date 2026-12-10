@@ -1,4 +1,5 @@
 import {
+  BookOpen,
   CheckCircle2,
   Download,
   FileSearch,
@@ -16,6 +17,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ExportModal } from './components/ExportModal';
 import { FileValidatorView } from './components/FileValidatorView';
 import { GalleryView } from './components/GalleryView';
+import { GuideReferenceView } from './components/GuideReferenceView';
 import { InspectorPanel } from './components/InspectorPanel';
 import { LivePreview } from './components/LivePreview';
 import { LiveValidatorPanel } from './components/LiveValidatorPanel';
@@ -31,6 +33,7 @@ import {
 import type { ThemeProject } from './core/types';
 import { validateThemeProject } from './core/validator';
 import { useStudioStore } from './store/useStudioStore';
+import { useKnownGalleryThemes } from './hooks/useKnownGalleryThemes';
 
 type MobileStudioPane = 'preview' | 'edit' | 'validate';
 
@@ -57,7 +60,11 @@ export function App() {
   const deepLinkHandledRef = useRef(false);
   const canNativeShare = useMemo(() => supportsNativeFileShare(), []);
 
-  const liveSummary = useMemo(() => validateThemeProject(project).summary, [project]);
+  const knownThemes = useKnownGalleryThemes();
+  const liveSummary = useMemo(
+    () => validateThemeProject(project, { knownThemes }).summary,
+    [project, knownThemes],
+  );
   const issueBadgeCount = liveSummary.errors + liveSummary.warnings;
 
   useEffect(() => {
@@ -83,7 +90,7 @@ export function App() {
     const kthemeUrl = params.get('ktheme');
 
     if (!repoParam && !themeSlug && !kthemeUrl) {
-      if (modeParam === 'gallery' || modeParam === 'validator' || modeParam === 'studio') {
+      if (modeParam === 'gallery' || modeParam === 'validator' || modeParam === 'studio' || modeParam === 'guide') {
         setMode(modeParam);
       }
       return;
@@ -160,7 +167,13 @@ export function App() {
   };
 
   const mobilePageTitle =
-    mode === 'gallery' ? '테마 갤러리' : mode === 'studio' ? project.meta.name : '파일 검증기';
+    mode === 'gallery'
+      ? '테마 갤러리'
+      : mode === 'studio'
+        ? project.meta.name
+        : mode === 'guide'
+          ? '가이드 검색'
+          : '파일 검증기';
 
   return (
     <div className="flex h-full flex-col bg-canvas text-text-primary">
@@ -194,7 +207,7 @@ export function App() {
                 type="button"
                 aria-current={mode === 'gallery' ? 'page' : undefined}
                 onClick={() => setMode('gallery')}
-                className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
+                className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
                   mode === 'gallery'
                     ? 'bg-white text-text-primary shadow-xs'
                     : 'text-text-secondary hover:text-text-primary'
@@ -207,7 +220,7 @@ export function App() {
                 type="button"
                 aria-current={mode === 'studio' ? 'page' : undefined}
                 onClick={() => setMode('studio')}
-                className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
+                className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
                   mode === 'studio'
                     ? 'bg-white text-text-primary shadow-xs'
                     : 'text-text-secondary hover:text-text-primary'
@@ -220,7 +233,7 @@ export function App() {
                 type="button"
                 aria-current={mode === 'validator' ? 'page' : undefined}
                 onClick={() => setMode('validator')}
-                className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
+                className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
                   mode === 'validator'
                     ? 'bg-white text-text-primary shadow-xs'
                     : 'text-text-secondary hover:text-text-primary'
@@ -228,6 +241,19 @@ export function App() {
               >
                 <FileSearch className="h-3.5 w-3.5" />
                 <span>파일 검증기</span>
+              </button>
+              <button
+                type="button"
+                aria-current={mode === 'guide' ? 'page' : undefined}
+                onClick={() => setMode('guide')}
+                className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  mode === 'guide'
+                    ? 'bg-white text-text-primary shadow-xs'
+                    : 'text-text-secondary hover:text-text-primary'
+                }`}
+              >
+                <BookOpen className="h-3.5 w-3.5" />
+                <span>가이드</span>
               </button>
             </nav>
           </div>
@@ -436,6 +462,8 @@ export function App() {
         </div>
       ) : mode === 'gallery' ? (
         <GalleryView />
+      ) : mode === 'guide' ? (
+        <GuideReferenceView />
       ) : (
         <FileValidatorView />
       )}
@@ -445,7 +473,7 @@ export function App() {
         aria-label="모바일 하단 탐색"
         className="safe-bottom shrink-0 border-t border-border bg-white/95 backdrop-blur-md md:hidden"
       >
-        <div className="grid grid-cols-3 gap-1 px-2 py-1.5">
+        <div className="grid grid-cols-4 gap-1 px-2 py-1.5">
           <button
             type="button"
             aria-current={mode === 'gallery' ? 'page' : undefined}
@@ -484,6 +512,19 @@ export function App() {
           >
             <FileSearch className="h-5 w-5" />
             <span>파일 검증기</span>
+          </button>
+          <button
+            type="button"
+            aria-current={mode === 'guide' ? 'page' : undefined}
+            onClick={() => setMode('guide')}
+            className={`flex min-h-[46px] flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] font-bold transition-colors ${
+              mode === 'guide'
+                ? 'bg-accent text-accent-foreground'
+                : 'text-text-secondary active:bg-canvas'
+            }`}
+          >
+            <BookOpen className="h-5 w-5" />
+            <span>가이드</span>
           </button>
         </div>
       </nav>

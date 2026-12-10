@@ -19,6 +19,8 @@ import {
 } from '../core/packagers';
 import type { DetectedArchiveKind, IssueSeverity, ValidationReport } from '../core/types';
 import { formatReportMarkdown, validateArchiveBytes } from '../core/validator';
+import { useKnownGalleryThemes } from '../hooks/useKnownGalleryThemes';
+import { CsDiagnosisPanel, CsFileRequestButton } from './CsDiagnosisPanel';
 import { useStudioStore } from '../store/useStudioStore';
 
 const KIND_LABELS: Record<DetectedArchiveKind, string> = {
@@ -43,6 +45,7 @@ export function FileValidatorView() {
     clearPendingValidatorFile,
     setStatusMessage,
   } = useStudioStore();
+  const knownThemes = useKnownGalleryThemes();
   const [dragging, setDragging] = useState(false);
   const [loading, setLoading] = useState(false);
   const [report, setReport] = useState<ValidationReport | null>(null);
@@ -53,7 +56,7 @@ export function FileValidatorView() {
     async (fileName: string, bytes: Uint8Array) => {
       setLoading(true);
       try {
-        const res = await validateArchiveBytes(fileName, bytes);
+        const res = await validateArchiveBytes(fileName, bytes, { knownThemes });
         setReport(res);
         setLastBytes(bytes);
         setSeverityFilter('all');
@@ -63,7 +66,7 @@ export function FileValidatorView() {
         setLoading(false);
       }
     },
-    [setStatusMessage],
+    [setStatusMessage, knownThemes],
   );
 
   useEffect(() => {
@@ -212,6 +215,9 @@ export function FileValidatorView() {
                 <span>스튜디오 테마 → Android ZIP 자가 검증</span>
               </button>
             </div>
+            <div className="mt-3">
+              <CsFileRequestButton />
+            </div>
           </div>
         </div>
 
@@ -310,6 +316,8 @@ export function FileValidatorView() {
                 </div>
               </div>
             </div>
+
+            <CsDiagnosisPanel report={report} />
 
             {/* Diagnostics list */}
             <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs">
