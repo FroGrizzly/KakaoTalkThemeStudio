@@ -14,7 +14,8 @@ import {
   suggestAccessibleForeground,
 } from './colorUtils';
 import { parseKakaoCss } from './iosCssParser';
-import { bytesToDataUrl, inspectNinePatchRgba, inspectPngBytes } from './pngUtils';
+import { BUBBLE_SLOTS, isBubbleStretchSeamless } from './bubbleImage';
+import { bytesToDataUrl, decodePngRgba, inspectNinePatchRgba, inspectPngBytes } from './pngUtils';
 import {
   ANDROID_REQUIRED_COLOR_KEYS,
   ANDROID_REQUIRED_STRING_KEYS,
@@ -268,7 +269,11 @@ export function validateThemeProject(theme: ThemeProject): ValidationReport {
 
   // 3. Bubble insets & geometry sanity
   const { top, left, bottom, right } = theme.bubbles.insets;
-  if (top < 6 || left < 8 || bottom < 6 || right < 8 || top > 20 || left > 24) {
+  // Bubble images that carry their own text insets (imported themes) don't use the shared insets
+  const sharedInsetsUnused = BUBBLE_SLOTS.every((slot) => theme.assets[slot]?.bubbleTextInsets);
+  if (sharedInsetsUnused) {
+    passedChecks += 1;
+  } else if (top < 6 || left < 8 || bottom < 6 || right < 8 || top > 20 || left > 24) {
     issues.push({
       id: 'bubble-insets-range',
       severity: 'warning',
@@ -828,6 +833,7 @@ export async function validateArchiveBytes(
 
     // Inspect PNG assets & @2x/@3x pairing
     const fileMap = new Map<string, InspectedAssetEntry>();
+    const bubbleRawMap = new Map<string, Uint8Array>();
     const retinaGroups = new Map<string, { x2?: InspectedAssetEntry; x3?: InspectedAssetEntry }>();
 
     for (const imgPath of imagePaths) {
@@ -847,6 +853,7 @@ export async function validateArchiveBytes(
       };
       assets.push(entry);
       fileMap.set(relName, entry);
+      if (/^chatroomBubble/i.test(relName) && pngInfo.isPng) bubbleRawMap.set(relName, raw);
 
       if (relName.toLowerCase().endsWith('.png') && !pngInfo.isPng) {
         issues.push({
@@ -960,6 +967,24 @@ export async function validateArchiveBytes(
     }
 
     // Cross-check bubble cap-insets against actual decoded PNG 1x dimensions (prevents oval corner stretching)
+    // A cap is safe when the stretched 1px column/row matches its neighbors in the decoded image.
+    // Falls back to the center-band rule when the PNG can't be decoded.
+    const isCapStretchSafe = async (
+      fileName: string,
+      capX: number,
+      capY: number,
+      w1x: number,
+      h1x: number,
+    ): Promise<boolean> => {
+      const base = fileName.replace(/(@2x|@3x)?\.png$/i, '');
+      for (const [suffix, scale] of [['@3x', 3], ['@2x', 2], ['', 1]] as const) {
+        const raw = bubbleRawMap.get(`${base}${suffix}.png`);
+        if (!raw) continue;
+        const png = await decodePngRgba(raw);
+        if (png) return isBubbleStretchSeamless(png, capX * scale, capY * scale);
+      }
+      return capX >= w1x * 0.35 && capX <= w1x * 0.65 && capY >= h1x * 0.35 && capY <= h1x * 0.65;
+    };
     for (const capDecl of bubbleCapDeclarations) {
       const base = capDecl.fileName.replace(/(@2x|@3x)?\.png$/i, '');
       const x3 = fileMap.get(`${base}@3x.png`);
@@ -990,18 +1015,13 @@ export async function validateArchiveBytes(
           location: `${cssPath}:${capDecl.line}`,
           platform: 'ios',
         });
-      } else if (
-        capX < w1x * 0.35 ||
-        capX > w1x * 0.65 ||
-        capY < h1x * 0.35 ||
-        capY > h1x * 0.65
-      ) {
+      } else if (!(await isCapStretchSafe(capDecl.fileName, capX, capY, w1x, h1x))) {
         issues.push({
           id: `ios-bubble-cap-corner-${capDecl.fileName}-${capDecl.line}`,
           severity: 'error',
           category: 'assets',
           title: `말풍선 늘림 기준점(cap)이 모서리 곡률 영역을 침범합니다: ${capDecl.fileName}`,
-          detail: `지정값(${capX}px, ${capY}px)이 중앙 평탄 구간(권장 ${Math.round(w1x / 2)}px ${Math.round(h1x / 2)}px)에서 벗어나 말풍선이 타원형으로 찌그러집니다.`,
+          detail: `지정값(${capX}px, ${capY}px)에서 늘어나는 1px 줄이 이웃 픽셀과 달라 말풍선이 찌그러지거나 그림이 늘어납니다. 모양이 고른 구간(단순 말풍선은 중앙 ${Math.round(w1x / 2)}px ${Math.round(h1x / 2)}px)을 지정하세요.`,
           location: `${cssPath}:${capDecl.line}`,
           platform: 'ios',
         });

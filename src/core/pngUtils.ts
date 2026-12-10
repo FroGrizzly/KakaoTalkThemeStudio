@@ -323,11 +323,18 @@ async function inflateZlib(zlibData: Uint8Array): Promise<Uint8Array> {
   throw new Error('DecompressionStream unavailable');
 }
 
+export interface DecodedPng {
+  width: number;
+  height: number;
+  /** Straight (non-premultiplied) RGBA, 4 bytes per pixel, row-major */
+  rgba: Uint8Array;
+}
+
 /**
- * Decodes an 8-bit RGB/RGBA/indexed PNG in pure JS/Web Streams and returns the center pixel as #RRGGBB.
- * Used when importing `.ktheme` archives so Studio recovers the true bubble fill colors from bubble PNGs.
+ * Decodes an 8-bit, non-interlaced PNG (gray, gray+alpha, RGB, RGBA or indexed with tRNS)
+ * into straight RGBA in pure JS/Web Streams. Returns null for formats it does not handle.
  */
-export async function samplePngCenterHex(bytes: Uint8Array): Promise<string | null> {
+export async function decodePngRgba(bytes: Uint8Array): Promise<DecodedPng | null> {
   if (!isPngBytes(bytes)) return null;
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   let offset = 8;
@@ -337,6 +344,7 @@ export async function samplePngCenterHex(bytes: Uint8Array): Promise<string | nu
   let colorType = 0;
   let interlace = 0;
   let palette: Uint8Array | null = null;
+  let paletteAlpha: Uint8Array | null = null;
   const idatChunks: Uint8Array[] = [];
 
   while (offset + 12 <= bytes.length) {
@@ -358,6 +366,8 @@ export async function samplePngCenterHex(bytes: Uint8Array): Promise<string | nu
       interlace = bytes[dataStart + 12];
     } else if (type === 'PLTE') {
       palette = bytes.subarray(dataStart, dataStart + length);
+    } else if (type === 'tRNS') {
+      paletteAlpha = bytes.subarray(dataStart, dataStart + length);
     } else if (type === 'IDAT') {
       idatChunks.push(bytes.subarray(dataStart, dataStart + length));
     } else if (type === 'IEND') {
@@ -370,8 +380,10 @@ export async function samplePngCenterHex(bytes: Uint8Array): Promise<string | nu
     return null;
   }
 
-  const bpp = colorType === 6 ? 4 : colorType === 2 ? 3 : colorType === 3 ? 1 : 0;
+  const bpp =
+    colorType === 6 ? 4 : colorType === 2 ? 3 : colorType === 4 ? 2 : colorType === 3 || colorType === 0 ? 1 : 0;
   if (bpp === 0) return null;
+  if (colorType === 3 && !palette) return null;
 
   const totalLen = idatChunks.reduce((acc, c) => acc + c.length, 0);
   const merged = new Uint8Array(totalLen);
@@ -389,17 +401,14 @@ export async function samplePngCenterHex(bytes: Uint8Array): Promise<string | nu
   }
 
   const stride = width * bpp;
-  const cy = Math.floor(height / 2);
-  const cx = Math.floor(width / 2);
-  if (raw.length < (cy + 1) * (stride + 1)) return null;
+  if (raw.length < height * (stride + 1)) return null;
 
+  const rgba = new Uint8Array(width * height * 4);
   let prevRow = new Uint8Array(stride);
-  let currRow = new Uint8Array(stride);
-
-  for (let y = 0; y <= cy; y += 1) {
+  for (let y = 0; y < height; y += 1) {
     const rowStart = y * (stride + 1);
     const filter = raw[rowStart];
-    currRow = new Uint8Array(stride);
+    const currRow = new Uint8Array(stride);
     for (let i = 0; i < stride; i += 1) {
       const xByte = raw[rowStart + 1 + i];
       const a = i >= bpp ? currRow[i - bpp] : 0;
@@ -412,27 +421,58 @@ export async function samplePngCenterHex(bytes: Uint8Array): Promise<string | nu
       else if (filter === 4) val = (xByte + paethPredictor(a, b, c)) & 0xff;
       currRow[i] = val;
     }
+
+    for (let x = 0; x < width; x += 1) {
+      const o = (y * width + x) * 4;
+      const s = x * bpp;
+      if (colorType === 6) {
+        rgba[o] = currRow[s];
+        rgba[o + 1] = currRow[s + 1];
+        rgba[o + 2] = currRow[s + 2];
+        rgba[o + 3] = currRow[s + 3];
+      } else if (colorType === 2) {
+        rgba[o] = currRow[s];
+        rgba[o + 1] = currRow[s + 1];
+        rgba[o + 2] = currRow[s + 2];
+        rgba[o + 3] = 255;
+      } else if (colorType === 3) {
+        const idx = currRow[s];
+        const p = idx * 3;
+        rgba[o] = palette![p] ?? 0;
+        rgba[o + 1] = palette![p + 1] ?? 0;
+        rgba[o + 2] = palette![p + 2] ?? 0;
+        rgba[o + 3] = paletteAlpha && idx < paletteAlpha.length ? paletteAlpha[idx] : 255;
+      } else if (colorType === 4) {
+        rgba[o] = rgba[o + 1] = rgba[o + 2] = currRow[s];
+        rgba[o + 3] = currRow[s + 1];
+      } else {
+        rgba[o] = rgba[o + 1] = rgba[o + 2] = currRow[s];
+        rgba[o + 3] = 255;
+      }
+    }
     prevRow = currRow;
   }
 
-  let r = 0;
-  let g = 0;
-  let b = 0;
-  if (colorType === 3) {
-    if (!palette) return null;
-    const idx = currRow[cx] * 3;
-    if (idx + 2 >= palette.length) return null;
-    r = palette[idx];
-    g = palette[idx + 1];
-    b = palette[idx + 2];
-  } else {
-    const off = cx * bpp;
-    if (colorType === 6 && currRow[off + 3] < 200) return null;
-    r = currRow[off];
-    g = currRow[off + 1];
-    b = currRow[off + 2];
-  }
+  return { width, height, rgba };
+}
 
+/** Returns the pixel at (x, y) as #RRGGBB, or null when it is out of range or mostly transparent. */
+export function rgbaPixelHex(png: DecodedPng, x: number, y: number): string | null {
+  const px = Math.round(x);
+  const py = Math.round(y);
+  if (px < 0 || py < 0 || px >= png.width || py >= png.height) return null;
+  const o = (py * png.width + px) * 4;
+  if (png.rgba[o + 3] < 200) return null;
   const hex = (n: number) => n.toString(16).padStart(2, '0').toUpperCase();
-  return `#${hex(r)}${hex(g)}${hex(b)}`;
+  return `#${hex(png.rgba[o])}${hex(png.rgba[o + 1])}${hex(png.rgba[o + 2])}`;
+}
+
+/**
+ * Decodes a PNG and returns the center pixel as #RRGGBB.
+ * Used when importing `.ktheme` archives so Studio recovers the true bubble fill colors from bubble PNGs.
+ */
+export async function samplePngCenterHex(bytes: Uint8Array): Promise<string | null> {
+  const png = await decodePngRgba(bytes);
+  if (!png) return null;
+  return rgbaPixelHex(png, Math.floor(png.width / 2), Math.floor(png.height / 2));
 }

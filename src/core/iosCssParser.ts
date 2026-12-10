@@ -1,4 +1,4 @@
-import { BUBBLE_CAP_X_1X, BUBBLE_CAP_Y_1X } from './assetRenderer';
+import { resolveBubbleCap, type BubbleImageMetrics, type BubbleSlot } from './bubbleImage';
 import { isValidCssHex, normalizeHex } from './colorUtils';
 import { cloneThemeProject, THEME_PRESETS } from './presets';
 import type { ThemeProject } from './types';
@@ -294,20 +294,67 @@ function escapeCssSingleQuote(text: string): string {
   return text.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
 }
 
+const formatPt = (n: number) => String(Math.round(n * 100) / 100);
+
+const BUBBLE_IMAGE_DECLS: Array<{
+  selector: string;
+  imageProp: string;
+  insetsProp: string;
+  slot: BubbleSlot;
+}> = [
+  { selector: 'MessageCellStyle-Send', imageProp: '-ios-background-image', insetsProp: '-ios-title-edgeinsets', slot: 'sendBubble1' },
+  { selector: 'MessageCellStyle-Send', imageProp: '-ios-group-background-image', insetsProp: '-ios-group-title-edgeinsets', slot: 'sendBubble2' },
+  { selector: 'MessageCellStyle-Receive', imageProp: '-ios-background-image', insetsProp: '-ios-title-edgeinsets', slot: 'receiveBubble1' },
+  { selector: 'MessageCellStyle-Receive', imageProp: '-ios-group-background-image', insetsProp: '-ios-group-title-edgeinsets', slot: 'receiveBubble2' },
+];
+
+/**
+ * Reads each bubble's stretch point (`'x.png' <x>px <y>px`) and text edge insets
+ * (top, left, bottom, right) from KakaoTalkTheme.css, in 1x pt.
+ * Tolerates a missing unit (`44x`) as seen in hand-written themes.
+ */
+export function extractIosBubbleImageMetrics(
+  cssText: string,
+): Partial<Record<BubbleSlot, BubbleImageMetrics>> {
+  const parsed = parseKakaoCss(cssText);
+  const result: Partial<Record<BubbleSlot, BubbleImageMetrics>> = {};
+  const numbersIn = (text: string) =>
+    Array.from(text.matchAll(/-?\d+(?:\.\d+)?/g)).map((m) => Number(m[0]));
+
+  for (const { selector, imageProp, insetsProp, slot } of BUBBLE_IMAGE_DECLS) {
+    const block = parsed.blocks.find((b) => b.selector === selector);
+    if (!block) continue;
+    const metrics: BubbleImageMetrics = {};
+    const imageDecl = block.declarations.find((d) => d.property === imageProp);
+    if (imageDecl) {
+      const imgMatch = /['"][^'"]+\.png['"]/i.exec(imageDecl.value);
+      const trailing = imgMatch
+        ? imageDecl.value.slice(imgMatch.index + imgMatch[0].length)
+        : imageDecl.value;
+      const nums = numbersIn(trailing);
+      if (nums.length >= 2 && nums[0] > 0 && nums[1] > 0) metrics.cap = { x: nums[0], y: nums[1] };
+    }
+    const insetsDecl = block.declarations.find((d) => d.property === insetsProp);
+    if (insetsDecl) {
+      const nums = numbersIn(insetsDecl.value);
+      if (nums.length >= 4) {
+        metrics.textInsets = { top: nums[0], left: nums[1], bottom: nums[2], right: nums[3] };
+      }
+    }
+    if (metrics.cap || metrics.textInsets) result[slot] = metrics;
+  }
+  return result;
+}
+
 /**
  * Generates KakaoTalkTheme.css from a Unified ThemeProject IR.
  */
 export function generateIosCss(theme: ThemeProject): string {
   const { meta, colors, bubbles, assets } = theme;
   // iOS -ios-background-image uses 2 cap-inset coordinates: <leftCapWidth>px <topCapHeight>px (1x pt)
-  const capFor = (slot: 'sendBubble1' | 'sendBubble2' | 'receiveBubble1' | 'receiveBubble2') => {
-    const custom = assets[slot];
-    if (custom && custom.width > 0 && custom.height > 0) {
-      const w1x = Math.max(12, Math.round(custom.width / 3));
-      const h1x = Math.max(12, Math.round(custom.height / 3));
-      return `${Math.floor(w1x / 2)}px ${Math.floor(h1x / 2)}px`;
-    }
-    return `${BUBBLE_CAP_X_1X}px ${BUBBLE_CAP_Y_1X}px`;
+  const capFor = (slot: BubbleSlot) => {
+    const cap = resolveBubbleCap(assets[slot]);
+    return `${formatPt(cap.x)}px ${formatPt(cap.y)}px`;
   };
   // Include 5pt outer bubble image margin into title edgeinsets so text sits safely inside the bubble body
   const padTop = Math.max(9, bubbles.insets.top + 1);
@@ -315,6 +362,13 @@ export function generateIosCss(theme: ThemeProject): string {
   const padHoriz = Math.max(15, Math.max(bubbles.insets.left, bubbles.insets.right) + 4);
   const edgeInsetsText = `${padTop}px ${padHoriz}px ${padBottom}px ${padHoriz}px`;
   const groupEdgeInsetsText = `${padTop}px ${Math.max(13, padHoriz - 1)}px ${padBottom}px ${Math.max(13, padHoriz - 1)}px`;
+  // Imported bubble images keep their own text insets so decorated bubbles (characters) stay intact
+  const insetsFor = (slot: BubbleSlot, fallback: string) => {
+    const own = assets[slot]?.bubbleTextInsets;
+    return own
+      ? `${formatPt(own.top)}px ${formatPt(own.left)}px ${formatPt(own.bottom)}px ${formatPt(own.right)}px`
+      : fallback;
+  };
 
   const defaultProfileBlock = assets.defaultProfile
     ? `\nDefaultProfileStyle {\n    -ios-profile-images: 'profileImg01.png';\n}\n`
@@ -411,8 +465,8 @@ MessageCellStyle-Send {
     -ios-selected-background-image: 'chatroomBubbleSend01Selected.png' ${capFor('sendBubble1')};
     -ios-group-background-image: 'chatroomBubbleSend02.png' ${capFor('sendBubble2')};
     -ios-group-selected-background-image: 'chatroomBubbleSend02Selected.png' ${capFor('sendBubble2')};
-    -ios-title-edgeinsets: ${edgeInsetsText};
-    -ios-group-title-edgeinsets: ${groupEdgeInsetsText};
+    -ios-title-edgeinsets: ${insetsFor('sendBubble1', edgeInsetsText)};
+    -ios-group-title-edgeinsets: ${insetsFor('sendBubble2', groupEdgeInsetsText)};
     -ios-text-color: ${normalizeHex(colors.sendBubbleText)};
     -ios-selected-text-color: ${normalizeHex(colors.sendBubbleText)};
     -ios-unread-text-color: ${normalizeHex(colors.unreadCountText)};
@@ -424,8 +478,8 @@ MessageCellStyle-Receive {
     -ios-selected-background-image: 'chatroomBubbleReceive01Selected.png' ${capFor('receiveBubble1')};
     -ios-group-background-image: 'chatroomBubbleReceive02.png' ${capFor('receiveBubble2')};
     -ios-group-selected-background-image: 'chatroomBubbleReceive02Selected.png' ${capFor('receiveBubble2')};
-    -ios-title-edgeinsets: ${edgeInsetsText};
-    -ios-group-title-edgeinsets: ${groupEdgeInsetsText};
+    -ios-title-edgeinsets: ${insetsFor('receiveBubble1', edgeInsetsText)};
+    -ios-group-title-edgeinsets: ${insetsFor('receiveBubble2', groupEdgeInsetsText)};
     -ios-text-color: ${normalizeHex(colors.receiveBubbleText)};
     -ios-selected-text-color: ${normalizeHex(colors.receiveBubbleText)};
     -ios-unread-text-color: ${normalizeHex(colors.unreadCountText)};

@@ -74,6 +74,14 @@ export interface CustomAsset {
   /** Optional selected/focused state variant (e.g. active tab bar icon) */
   dataUrlSelected?: string;
   dataUrlSelected2x?: string;
+  /**
+   * Bubble images only: iOS stretch point in 1x pt (`-ios-background-image: 'x.png' <x>px <y>px`).
+   * The 1pt column at x and row at y are stretched; everything else (e.g. a character drawn
+   * on the bubble) keeps its size. Kept from imported themes so they round-trip unchanged.
+   */
+  bubbleCap?: { x: number; y: number };
+  /** Bubble images only: text edge insets in 1x pt (`-ios-title-edgeinsets`), top/left/bottom/right. */
+  bubbleTextInsets?: { top: number; left: number; bottom: number; right: number };
   /** Saved crop parameters for re-editing */
   cropMeta?: CropMetadata;
   /** Indicates original source blob is cached in IndexedDB for lossless re-crop */

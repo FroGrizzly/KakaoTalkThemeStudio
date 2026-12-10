@@ -26,6 +26,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { getContrastRatio, getRelativeLuminance, parseCssHex } from '../core/colorUtils';
+import { bubbleBorderImageLayout, type BubbleSlot } from '../core/bubbleImage';
 import { computePreviewFitScale } from '../core/previewFit';
 import type { PlatformTarget, PreviewScreen, ThemeProject } from '../core/types';
 import { useStudioStore } from '../store/useStudioStore';
@@ -105,6 +106,46 @@ function PhoneMockup({
   const recvBg = pressed ? colors.receiveBubblePressedBg : colors.receiveBubbleBg;
   const bubbleRadius = `${bubbles.cornerRadius}px`;
   const bubblePad = `${bubbles.insets.top}px ${bubbles.insets.right}px ${bubbles.insets.bottom}px ${bubbles.insets.left}px`;
+
+  // Bubble images are drawn like KakaoTalk does: only the 1px column/row at the cap stretches,
+  // so decorations (e.g. a character above the bubble) keep their size, and text sits at the
+  // image's own edge insets.
+  const imageBubble = (slot: BubbleSlot, textColor: string) => {
+    const asset = assets[slot];
+    if (!asset) return null;
+    const layout = bubbleBorderImageLayout(asset);
+    const insets = asset.bubbleTextInsets ?? bubbles.insets;
+    const src = pressed && asset.dataUrlSelected ? asset.dataUrlSelected : asset.dataUrl;
+    const { slice, border } = layout;
+    const style: CSSProperties = {
+      position: 'relative',
+      isolation: 'isolate',
+      color: textColor,
+      padding: `${insets.top}px ${insets.right}px ${insets.bottom}px ${insets.left}px`,
+      minWidth: layout.widthPt,
+      minHeight: layout.heightPt,
+      boxShadow: 'none',
+      outline: showNinePatch ? '1.5px dashed var(--dw-color-danger)' : undefined,
+    };
+    const layer = (
+      <span
+        aria-hidden
+        className="pointer-events-none absolute inset-0"
+        style={{
+          zIndex: -1,
+          borderStyle: 'solid',
+          borderWidth: `${border.top}px ${border.right}px ${border.bottom}px ${border.left}px`,
+          borderImageSource: `url(${src})`,
+          borderImageSlice: `${slice.top} ${slice.right} ${slice.bottom} ${slice.left} fill`,
+          borderImageRepeat: 'stretch',
+        }}
+      />
+    );
+    return { style, layer };
+  };
+  const recvImage = imageBubble('receiveBubble1', colors.receiveBubbleText);
+  const sendImage = imageBubble('sendBubble1', colors.sendBubbleText);
+  const sendGroupImage = imageBubble('sendBubble2', colors.sendBubbleText);
   const [typed, setTyped] = useState(false);
 
   // Friends & chats tabs: the main background (color + image) runs behind the status bar and header.
@@ -620,12 +661,9 @@ function PhoneMockup({
                   </div>
                   <div className="flex items-end gap-1.5">
                     <div
-                      className="relative bg-cover bg-center text-xs leading-relaxed shadow-xs"
-                      style={{
+                      className="relative text-xs leading-relaxed shadow-xs"
+                      style={recvImage?.style ?? {
                         backgroundColor: recvBg,
-                        backgroundImage: assets.receiveBubble1
-                          ? `url(${assets.receiveBubble1.dataUrl})`
-                          : undefined,
                         color: colors.receiveBubbleText,
                         borderRadius: bubbleRadius,
                         borderTopLeftRadius:
@@ -638,6 +676,7 @@ function PhoneMockup({
                         outline: showNinePatch ? '1.5px dashed var(--dw-color-danger)' : undefined,
                       }}
                     >
+                      {recvImage?.layer}
                       새로 만든 테마 느낌 어때요?
                       {showNinePatch && (
                         <div className="pointer-events-none absolute inset-0 border border-cyan-400/80" />
@@ -674,12 +713,9 @@ function PhoneMockup({
                     </span>
                   </div>
                   <div
-                    className="relative max-w-[180px] bg-cover bg-center text-xs leading-relaxed shadow-xs"
-                    style={{
+                    className="relative max-w-[180px] text-xs leading-relaxed shadow-xs"
+                    style={sendImage?.style ?? {
                       backgroundColor: sendBg,
-                      backgroundImage: assets.sendBubble1
-                        ? `url(${assets.sendBubble1.dataUrl})`
-                        : undefined,
                       color: colors.sendBubbleText,
                       borderRadius: bubbleRadius,
                       borderTopRightRadius:
@@ -692,6 +728,7 @@ function PhoneMockup({
                       outline: showNinePatch ? '1.5px dashed var(--dw-color-danger)' : undefined,
                     }}
                   >
+                    {sendImage?.layer}
                     iOS랑 Android 둘 다 깔끔하게 나와요!
                     {showNinePatch && (
                       <div className="pointer-events-none absolute inset-1 border border-emerald-500/80" />
@@ -700,18 +737,16 @@ function PhoneMockup({
                 </div>
                 {/* Consecutive bubble (no tail) */}
                 <div
-                  className="max-w-[170px] bg-cover bg-center text-xs leading-relaxed shadow-xs"
-                  style={{
+                  className="max-w-[170px] text-xs leading-relaxed shadow-xs"
+                  style={sendGroupImage?.style ?? {
                     backgroundColor: sendBg,
-                    backgroundImage: assets.sendBubble2
-                      ? `url(${assets.sendBubble2.dataUrl})`
-                      : undefined,
                     color: colors.sendBubbleText,
                     borderRadius: bubbleRadius,
                     padding: bubblePad,
                     outline: showNinePatch ? '1.5px dashed var(--dw-color-danger)' : undefined,
                   }}
                 >
+                  {sendGroupImage?.layer}
                   연속 말풍선 간격 확인 중
                 </div>
                 {showContrast && (

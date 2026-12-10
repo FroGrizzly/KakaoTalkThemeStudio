@@ -13,8 +13,22 @@ import {
   renderTabIconPng,
   renderThemeIconPng,
 } from './assetRenderer';
-import { extractThemeFromIosCss, generateIosCss } from './iosCssParser';
-import { bytesToDataUrl, dataUrlToBytes, inspectPngBytes, samplePngCenterHex } from './pngUtils';
+import {
+  BUBBLE_IOS_BASE_NAMES,
+  BUBBLE_SLOTS,
+  bubbleMasterScale,
+  resolveBubbleCap,
+  wrapBubbleAsNinePatch,
+  type BubbleSlot,
+} from './bubbleImage';
+import { extractIosBubbleImageMetrics, extractThemeFromIosCss, generateIosCss } from './iosCssParser';
+import {
+  bytesToDataUrl,
+  dataUrlToBytes,
+  decodePngRgba,
+  inspectPngBytes,
+  rgbaPixelHex,
+} from './pngUtils';
 import type { AssetSlotId, CustomAsset, ThemeProject } from './types';
 
 function addIosRetinaPair(
@@ -47,7 +61,8 @@ function getIosSelectedAssetBytes(
   if (scale === 2 && asset.dataUrlSelected2x) {
     return dataUrlToBytes(asset.dataUrlSelected2x);
   }
-  if (asset.dataUrlSelected) {
+  // dataUrlSelected is the @3x master; never ship it as @2x
+  if (scale === 3 && asset.dataUrlSelected) {
     return dataUrlToBytes(asset.dataUrlSelected);
   }
   return getIosAssetBytes(asset, scale, fallback);
@@ -118,7 +133,7 @@ export async function buildKthemeUint8Array(theme: ThemeProject): Promise<Uint8A
     ),
   );
   addIosRetinaPair(images, 'chatroomBubbleSend01Selected', (scale) =>
-    getIosAssetBytes(theme.assets.sendBubble1, scale, () =>
+    getIosSelectedAssetBytes(theme.assets.sendBubble1, scale, () =>
       renderBubblePng({
         bgColor: theme.colors.sendBubblePressedBg,
         bubbles: theme.bubbles,
@@ -140,7 +155,7 @@ export async function buildKthemeUint8Array(theme: ThemeProject): Promise<Uint8A
     ),
   );
   addIosRetinaPair(images, 'chatroomBubbleSend02Selected', (scale) =>
-    getIosAssetBytes(theme.assets.sendBubble2, scale, () =>
+    getIosSelectedAssetBytes(theme.assets.sendBubble2, scale, () =>
       renderBubblePng({
         bgColor: theme.colors.sendBubblePressedBg,
         bubbles: theme.bubbles,
@@ -166,7 +181,7 @@ export async function buildKthemeUint8Array(theme: ThemeProject): Promise<Uint8A
     ),
   );
   addIosRetinaPair(images, 'chatroomBubbleReceive01Selected', (scale) =>
-    getIosAssetBytes(theme.assets.receiveBubble1, scale, () =>
+    getIosSelectedAssetBytes(theme.assets.receiveBubble1, scale, () =>
       renderBubblePng({
         bgColor: theme.colors.receiveBubblePressedBg,
         borderColor: receiveBorder,
@@ -190,7 +205,7 @@ export async function buildKthemeUint8Array(theme: ThemeProject): Promise<Uint8A
     ),
   );
   addIosRetinaPair(images, 'chatroomBubbleReceive02Selected', (scale) =>
-    getIosAssetBytes(theme.assets.receiveBubble2, scale, () =>
+    getIosSelectedAssetBytes(theme.assets.receiveBubble2, scale, () =>
       renderBubblePng({
         bgColor: theme.colors.receiveBubblePressedBg,
         borderColor: receiveBorder,
@@ -682,37 +697,75 @@ export async function importKthemeFromBytes(bytes: Uint8Array): Promise<ThemePro
     [/Images\/passcodeKeypadPressed@2x\.png$/i],
   );
 
-  // Recover exact bubble fill colors from actual bubble PNGs rather than relying on CSS preset defaults
-  const sampleBubbleColor = async (patterns: RegExp[]): Promise<string | null> => {
+  // Bubble images are kept as-is (they may carry decorations such as a character drawn above
+  // the bubble), together with their own stretch point and text insets from the CSS.
+  const bubbleMetrics = extractIosBubbleImageMetrics(cssText);
+  const readPng = async (patterns: RegExp[]) => {
     const matchPath = paths.find((p) => patterns.some((re) => re.test(p)));
     if (!matchPath) return null;
     const raw = await zip.files[matchPath].async('uint8array');
-    return samplePngCenterHex(raw);
+    return inspectPngBytes(raw).isPng ? raw : null;
   };
+  const scalePatterns = (base: string, scale: '@3x' | '@2x' | '') => [
+    new RegExp(`Images/${base}${scale}\\.png$`, 'i'),
+  ];
 
-  const sendHex = await sampleBubbleColor([
-    /Images\/chatroomBubbleSend01@3x\.png$/i,
-    /Images\/chatroomBubbleSend01@2x\.png$/i,
-    /Images\/chatroomBubbleSend01\.png$/i,
-  ]);
-  const sendSelHex = await sampleBubbleColor([
-    /Images\/chatroomBubbleSend01Selected@3x\.png$/i,
-    /Images\/chatroomBubbleSend01Selected@2x\.png$/i,
-  ]);
-  const recvHex = await sampleBubbleColor([
-    /Images\/chatroomBubbleReceive01@3x\.png$/i,
-    /Images\/chatroomBubbleReceive01@2x\.png$/i,
-    /Images\/chatroomBubbleReceive01\.png$/i,
-  ]);
-  const recvSelHex = await sampleBubbleColor([
-    /Images\/chatroomBubbleReceive01Selected@3x\.png$/i,
-    /Images\/chatroomBubbleReceive01Selected@2x\.png$/i,
-  ]);
+  const bubbleFill: Partial<Record<BubbleSlot, { normal?: string; selected?: string }>> = {};
+  for (const slot of BUBBLE_SLOTS) {
+    const base = BUBBLE_IOS_BASE_NAMES[slot];
+    await tryLoadAsset(
+      slot,
+      [...scalePatterns(base, '@3x'), ...scalePatterns(base, '')],
+      scalePatterns(base, '@2x'),
+    );
+    const asset = project.assets[slot];
+    if (!asset) continue;
 
-  if (sendHex) project.colors.sendBubbleBg = sendHex;
-  if (sendSelHex) project.colors.sendBubblePressedBg = sendSelHex;
-  if (recvHex) project.colors.receiveBubbleBg = recvHex;
-  if (recvSelHex) project.colors.receiveBubblePressedBg = recvSelHex;
+    const metrics = bubbleMetrics[slot];
+    if (metrics?.cap) asset.bubbleCap = metrics.cap;
+    if (metrics?.textInsets) asset.bubbleTextInsets = metrics.textInsets;
+
+    const sel3 = await readPng(scalePatterns(`${base}Selected`, '@3x'));
+    const sel2 = await readPng(scalePatterns(`${base}Selected`, '@2x'));
+    if (sel3) asset.dataUrlSelected = bytesToDataUrl(sel3, 'image/png');
+    if (sel2) asset.dataUrlSelected2x = bytesToDataUrl(sel2, 'image/png');
+
+    // Masters are @3x unless the archive only ships 1x/@2x images
+    const masterScale = bubbleMasterScale(asset);
+    const cap = resolveBubbleCap(asset);
+    const textInsets = asset.bubbleTextInsets ?? project.bubbles.insets;
+    const master = await decodePngRgba(dataUrlToBytes(asset.dataUrl));
+    if (master) {
+      // Bubble fill = the pixel at the stretch point, which is always inside the bubble body
+      bubbleFill[slot] = {
+        normal: rgbaPixelHex(master, cap.x * masterScale, cap.y * masterScale) ?? undefined,
+      };
+      if (masterScale === 3) {
+        const nine = wrapBubbleAsNinePatch(master, cap, textInsets, 3);
+        asset.dataUrlAndroid = bytesToDataUrl(nine, 'image/png');
+        asset.widthAndroid = master.width + 2;
+        asset.heightAndroid = master.height + 2;
+      }
+    }
+    if (sel3 && bubbleFill[slot]) {
+      const selected = await decodePngRgba(sel3);
+      if (selected) bubbleFill[slot].selected = rgbaPixelHex(selected, cap.x * 3, cap.y * 3) ?? undefined;
+    }
+    if (asset.dataUrl2x) {
+      const x2 = await decodePngRgba(dataUrlToBytes(asset.dataUrl2x));
+      if (x2) {
+        const nine = wrapBubbleAsNinePatch(x2, cap, textInsets, 2);
+        asset.dataUrlAndroidXhdpi = bytesToDataUrl(nine, 'image/png');
+        asset.widthAndroidXhdpi = x2.width + 2;
+        asset.heightAndroidXhdpi = x2.height + 2;
+      }
+    }
+  }
+
+  if (bubbleFill.sendBubble1?.normal) project.colors.sendBubbleBg = bubbleFill.sendBubble1.normal;
+  if (bubbleFill.sendBubble1?.selected) project.colors.sendBubblePressedBg = bubbleFill.sendBubble1.selected;
+  if (bubbleFill.receiveBubble1?.normal) project.colors.receiveBubbleBg = bubbleFill.receiveBubble1.normal;
+  if (bubbleFill.receiveBubble1?.selected) project.colors.receiveBubblePressedBg = bubbleFill.receiveBubble1.selected;
 
   return project;
 }

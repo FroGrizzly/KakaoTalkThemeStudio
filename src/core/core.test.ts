@@ -1,6 +1,7 @@
 import JSZip from 'jszip';
 import { describe, expect, it } from 'vitest';
 import { generateAndroidColorsXml, generateAndroidManifestXml } from './androidParsers';
+import { renderBubblePng } from './assetRenderer';
 import {
   cssHexToAndroidHex,
   getContrastRatio,
@@ -21,7 +22,12 @@ import {
   parseGithubRepoSpec,
   validateRegistryList,
 } from './galleryTypes';
-import { extractThemeFromIosCss, generateIosCss, parseKakaoCss } from './iosCssParser';
+import {
+  extractIosBubbleImageMetrics,
+  extractThemeFromIosCss,
+  generateIosCss,
+  parseKakaoCss,
+} from './iosCssParser';
 import {
   buildShareableRepoUrl,
   buildThemeRegistrationIssueUrl,
@@ -33,6 +39,7 @@ import {
 } from './packagers';
 import {
   bytesToDataUrl,
+  decodePngRgba,
   encodeRgbaToPng,
   inspectNinePatchRgba,
   inspectPngBytes,
@@ -513,8 +520,17 @@ MessageCellStyle-Send {
     badZip.file('Images/chatroomBgImage@2x.png', bubble2x);
     badZip.file('Images/chatroomBubbleSend01@3x.png', bubble3x);
     badZip.file('Images/chatroomBubbleSend01@2x.png', bubble2x);
-    badZip.file('Images/chatroomBubbleSend02@3x.png', bubble3x);
-    badZip.file('Images/chatroomBubbleSend02@2x.png', bubble2x);
+    // A real rounded bubble: a cap inside the corner curve stretches the curve itself
+    const roundedBubble = (scale: 2 | 3) =>
+      renderBubblePng({
+        bgColor: '#FEE500',
+        bubbles: THEME_PRESETS[0].project.bubbles,
+        side: 'send',
+        withTail: false,
+        scale,
+      });
+    badZip.file('Images/chatroomBubbleSend02@3x.png', roundedBubble(3));
+    badZip.file('Images/chatroomBubbleSend02@2x.png', roundedBubble(2));
     const badReport = await validateArchiveBytes(
       'broken-bubble.ktheme',
       await badZip.generateAsync({ type: 'uint8array' }),
@@ -758,5 +774,103 @@ describe('Official user-theme guide 26.9.0 compliance', () => {
 }`;
     const project = extractThemeFromIosCss(css);
     expect(project.bubbles.insets).toEqual({ top: 10, left: 16, bottom: 7, right: 12 });
+  });
+});
+
+describe('Decorated bubble images (character drawn on the bubble)', () => {
+  // 80×66pt bubble: pink body bottom-left, blue "character" top-right with a 1px dark stripe at x=60pt
+  const drawDecoratedBubble = (scale: 2 | 3) => {
+    const w = 80 * scale;
+    const h = 66 * scale;
+    const rgba = new Uint8Array(w * h * 4);
+    const put = (x: number, y: number, r: number, g: number, b: number) => {
+      const o = (y * w + x) * 4;
+      rgba.set([r, g, b, 255], o);
+    };
+    for (let y = 0; y < h; y += 1) {
+      for (let x = 0; x < w; x += 1) {
+        if (x >= 2 * scale && x < 50 * scale && y >= 33 * scale && y < 63 * scale) put(x, y, 0xfb, 0xe4, 0xe8);
+        if (x >= 50 * scale && x < 77 * scale && y >= 3 * scale && y < 37 * scale) put(x, y, 0xa8, 0xc8, 0xf0);
+      }
+    }
+    for (let y = 3 * scale; y < 37 * scale; y += 1) put(60 * scale, y, 0x30, 0x30, 0x30);
+    return encodeRgbaToPng(rgba, w, h);
+  };
+
+  const buildDecoratedKtheme = async (sendCap: string) => {
+    const base = await buildKthemeUint8Array(cloneThemeProject(THEME_PRESETS[0].project));
+    const zip = await JSZip.loadAsync(base);
+    for (const scale of [2, 3] as const) {
+      zip.file(`Images/chatroomBubbleSend01@${scale}x.png`, drawDecoratedBubble(scale));
+      zip.file(`Images/chatroomBubbleSend01Selected@${scale}x.png`, drawDecoratedBubble(scale));
+    }
+    let css = await zip.files['KakaoTalkTheme.css'].async('string');
+    css = css
+      .replace(/(-ios-background-image: 'chatroomBubbleSend01\.png') [^;]+;/, `$1 ${sendCap};`)
+      .replace(/(-ios-selected-background-image: 'chatroomBubbleSend01Selected\.png') [^;]+;/, `$1 ${sendCap};`)
+      .replace(
+        /(MessageCellStyle-Send \{[^}]*?-ios-title-edgeinsets:) [^;]+;/,
+        '$1 39px 18px 7px 56px;',
+      );
+    zip.file('KakaoTalkTheme.css', css);
+    return zip.generateAsync({ type: 'uint8array' });
+  };
+
+  it('parses per-bubble caps and insets, tolerating a missing px unit', () => {
+    const metrics = extractIosBubbleImageMetrics(`MessageCellStyle-Send {
+    -ios-background-image: 'chatroomBubbleSend01.png' 12.5px 44x;
+    -ios-group-background-image: 'chatroomBubbleSend02.png' 20px 20px;
+    -ios-title-edgeinsets: 38px 12px 8px 14px;
+    -ios-group-title-edgeinsets: 10px 12px 8px 14px;
+}`);
+    expect(metrics.sendBubble1).toEqual({
+      cap: { x: 12.5, y: 44 },
+      textInsets: { top: 38, left: 12, bottom: 8, right: 14 },
+    });
+    expect(metrics.sendBubble2?.textInsets).toEqual({ top: 10, left: 12, bottom: 8, right: 14 });
+    expect(metrics.receiveBubble1).toBeUndefined();
+  });
+
+  it('keeps the bubble image, stretch point and text insets through import → export', async () => {
+    const imported = await importKthemeFromBytes(await buildDecoratedKtheme('19px 49px'));
+    const send = imported.assets.sendBubble1;
+    expect(send?.width).toBe(240);
+    expect(send?.dataUrlSelected).toBeDefined();
+    expect(send?.bubbleCap).toEqual({ x: 19, y: 49 });
+    expect(send?.bubbleTextInsets).toEqual({ top: 39, left: 18, bottom: 7, right: 56 });
+    // Fill color comes from the stretch point (bubble body), not the image center (character)
+    expect(imported.colors.sendBubbleBg).toBe('#FBE4E8');
+
+    const css = generateIosCss(imported);
+    expect(css).toContain("-ios-background-image: 'chatroomBubbleSend01.png' 19px 49px;");
+    expect(css).toMatch(/MessageCellStyle-Send \{[^}]*-ios-title-edgeinsets: 39px 18px 7px 56px;/);
+
+    const reExported = await JSZip.loadAsync(await buildKthemeUint8Array(imported));
+    const sendBytes = await reExported.files['Images/chatroomBubbleSend01@3x.png'].async('uint8array');
+    expect(inspectPngBytes(sendBytes).width).toBe(240);
+
+    const report = await validateArchiveBytes('decorated.ktheme', await buildKthemeUint8Array(imported));
+    expect(report.issues.filter((i) => i.id.startsWith('ios-bubble-cap'))).toEqual([]);
+  });
+
+  it('wraps imported bubbles into Android 9-patches that stretch at the iOS cap', async () => {
+    const imported = await importKthemeFromBytes(await buildDecoratedKtheme('19px 49px'));
+    const androidZip = await JSZip.loadAsync(await buildAndroidProjectUint8Array(imported));
+    const nine = await androidZip.files[
+      'app/src/main/theme/drawable-xxhdpi/theme_chatroom_bubble_me_01_image.9.png'
+    ].async('uint8array');
+    const png = await decodePngRgba(nine);
+    expect(png?.width).toBe(242);
+    expect(png && inspectNinePatchRgba(png.rgba, png.width, png.height).valid).toBe(true);
+    // Single stretch pixel at x = 19pt * 3 + 1px border on the top edge
+    const topAlpha = (x: number) => png!.rgba[x * 4 + 3];
+    expect(topAlpha(58)).toBe(255);
+    expect(topAlpha(57)).toBe(0);
+    expect(topAlpha(59)).toBe(0);
+  });
+
+  it('flags a cap whose stretch line runs through the drawing', async () => {
+    const report = await validateArchiveBytes('bad-cap.ktheme', await buildDecoratedKtheme('60px 49px'));
+    expect(report.issues.some((i) => i.id.startsWith('ios-bubble-cap-corner-chatroomBubbleSend01'))).toBe(true);
   });
 });
