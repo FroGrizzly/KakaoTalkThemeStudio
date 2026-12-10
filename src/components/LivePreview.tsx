@@ -391,9 +391,9 @@ function PhoneMockup({
             {/* Friends tab navigation: my profile on the left, actions on the right */}
             <div className="relative flex h-11 shrink-0 items-center justify-between px-4">
               <div className="flex min-w-0 items-center gap-2">
-                {renderAvatar('나', 'h-7 w-7', 'rounded-[11px]', '내 프로필')}
+                {renderAvatar('리', 'h-7 w-7', 'rounded-[11px]', '내 프로필')}
                 <span className="truncate text-[15px] font-bold" style={{ color: colors.headerText }}>
-                  {meta.author || '내 프로필'}
+                  리마인
                 </span>
               </div>
               <div className="flex items-center gap-3" style={{ color: colors.headerIcon }}>
@@ -455,13 +455,13 @@ function PhoneMockup({
 
               {[
                 { title: '즐겨찾기 2', friends: [
-                  { name: '원이', status: '주말에 카페 갈 사람 ☕' },
-                  { name: '리브', status: '새 테마 적용해봤다' },
+                  { name: '원이', status: '오이쉬' },
+                  { name: '리브', status: '액~션~~ 가면' },
                 ] },
                 { title: '친구 24', friends: [
-                  { name: '미나미', status: '점심 메뉴 추천 받아요' },
-                  { name: '메이', status: '회의 10분 전' },
-                  { name: '제나', status: '' },
+                  { name: '미나미', status: '마떼루요' },
+                  { name: '메이', status: '나쁜 어른의 표본이세요' },
+                  { name: '제나', status: '아뉘이~' },
                 ] },
               ].map((section) => (
                 <div key={section.title}>
@@ -653,7 +653,7 @@ function PhoneMockup({
                       color: colors.receiveBubbleText,
                     }}
                   >
-                    민
+                    원
                   </div>
                 )}
                 <div className="max-w-[72%]">
@@ -678,7 +678,7 @@ function PhoneMockup({
                       }}
                     >
                       {recvImage?.layer}
-                      새로 만든 테마 느낌 어때요?
+                      누가 내 과자먹었냐?
                       {showNinePatch && (
                         <div className="pointer-events-none absolute inset-0 border border-cyan-400/80" />
                       )}
@@ -730,7 +730,7 @@ function PhoneMockup({
                     }}
                   >
                     {sendImage?.layer}
-                    iOS랑 Android 둘 다 깔끔하게 나와요!
+                    제가 안 먹었어요
                     {showNinePatch && (
                       <div className="pointer-events-none absolute inset-1 border border-emerald-500/80" />
                     )}
@@ -748,7 +748,7 @@ function PhoneMockup({
                   }}
                 >
                   {sendGroupImage?.layer}
-                  연속 말풍선 간격 확인 중
+                  비포즈 중에 한 명일껄요?
                 </div>
                 {showContrast && (
                   <div className="flex gap-1">
@@ -1294,13 +1294,13 @@ function PhoneMockup({
               className="absolute top-1 right-2 left-2 flex items-center gap-2 rounded-2xl px-3 py-2 shadow-lg"
               style={{ backgroundColor: colors.primaryText }}
             >
-              {renderAvatar('민', 'h-7 w-7', 'rounded-[10px]', '알림 보낸 사람')}
+              {renderAvatar('원', 'h-7 w-7', 'rounded-[10px]', '알림 보낸 사람')}
               <div className="min-w-0 flex-1">
                 <div className="truncate text-[11px] font-bold" style={{ color: colors.mainBg }}>
                   원이
                 </div>
                 <div className="truncate text-[10px]" style={{ color: colors.mainBg, opacity: 0.85 }}>
-                  새로 만든 테마 느낌 어때요?
+                  누가 내 과자먹었냐?
                 </div>
               </div>
               <span className="text-[9px]" style={{ color: colors.mainBg, opacity: 0.7 }}>
