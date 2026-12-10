@@ -8,7 +8,6 @@ export type PreviewScreen =
   | 'chatroom'
   | 'passcode'
   | 'banners'
-  | 'tablet'
   | 'themes'
   | 'splash';
 export type ThemeStyleMode = 'light' | 'dark';

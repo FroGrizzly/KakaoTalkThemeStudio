@@ -24,7 +24,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { getContrastRatio, getRelativeLuminance, parseCssHex } from '../core/colorUtils';
 import { bubbleBorderImageLayout, type BubbleSlot } from '../core/bubbleImage';
 import { computePreviewFitScale } from '../core/previewFit';
@@ -40,7 +40,6 @@ const SCREEN_TABS: Array<{ id: PreviewScreen; label: string }> = [
   { id: 'chatroom', label: '대화방' },
   { id: 'passcode', label: '잠금' },
   { id: 'banners', label: '배너·알림' },
-  { id: 'tablet', label: '가로·태블릿' },
   { id: 'themes', label: '테마 목록' },
   { id: 'splash', label: '스플래시' },
 ];
@@ -147,6 +146,11 @@ function PhoneMockup({
   const sendImage = imageBubble('sendBubble1', colors.sendBubbleText);
   const sendGroupImage = imageBubble('sendBubble2', colors.sendBubbleText);
   const [typed, setTyped] = useState(false);
+  // Time the current screen was opened, shown as KakaoTalk's "오후 3:05" style
+  const enteredAt = useMemo(() => new Date(), [screen]);
+  const enteredAtLabel = `${enteredAt.getHours() < 12 ? '오전' : '오후'} ${
+    enteredAt.getHours() % 12 || 12
+  }:${String(enteredAt.getMinutes()).padStart(2, '0')}`;
 
   // Friends & chats tabs: the main background (color + image) runs behind the status bar and header.
   // Guide: "헤더 배경: 상단/센터 기준 크롭" (iOS), "이미지 상단기준 크롭" (Android).
@@ -156,7 +160,6 @@ function PhoneMockup({
     screen === 'now' ||
     screen === 'more' ||
     screen === 'banners';
-  const isLandscape = screen === 'tablet';
   // Guide 26.9.0: only the friends & chats tabs take the background image.
   // The 더보기 and 지금 tabs list a background color only.
   const showsMainBgImage = screen !== 'now' && screen !== 'more';
@@ -336,13 +339,9 @@ function PhoneMockup({
       {/* Device Shell — scales smoothly on narrow 375px iPhone screens; fixed 294x584 inside auto-fit fullscreen */}
       <div
         className={`relative flex flex-col overflow-hidden border-[6px] border-slate-900 bg-slate-900 shadow-xl ${
-          isLandscape
-            ? fixedFullSize
-              ? 'h-[294px] w-[584px]'
-              : 'h-[276px] w-[548px] sm:h-[294px] sm:w-[584px]'
-            : fixedFullSize
-              ? 'h-[584px] w-[294px]'
-              : 'h-[548px] w-[276px] sm:h-[584px] sm:w-[294px]'
+          fixedFullSize
+            ? 'h-[584px] w-[294px]'
+            : 'h-[548px] w-[276px] sm:h-[584px] sm:w-[294px]'
         } ${os === 'ios' ? 'rounded-[38px]' : 'rounded-[28px]'}`}
         style={
           isMainScreen
@@ -359,9 +358,7 @@ function PhoneMockup({
             backgroundColor:
               isMainScreen || screen === 'shortform'
                 ? 'transparent'
-                : screen === 'tablet'
-                  ? colors.mainBg
-                  : screen === 'chatroom'
+                : screen === 'chatroom'
                 ? colors.chatBg
                 : screen === 'passcode'
                   ? colors.passcodeBg
@@ -522,9 +519,17 @@ function PhoneMockup({
                 },
                 {
                   name: '원이',
-                  msg: '말풍선 여백 딱 보기 좋아요',
-                  time: '오후 1:08',
+                  msg: '비포즈 중에 한 명일껄요?',
+                  time: '오후 2:11',
                   unread: 0,
+                },
+                {
+                  name: '비포즈',
+                  msg: '운동 끝나고 투게더에 약과 콜?',
+                  time: enteredAtLabel,
+                  unread: 2,
+                  // Owner-provided room photo, only downscaled to the thumbnail size (no crop)
+                  roomImage: `${import.meta.env.BASE_URL}preview/bpos-room.jpg`,
                 },
                 {
                   name: '안드로이드 빌드 채널',
@@ -547,15 +552,23 @@ function PhoneMockup({
                     borderBottom: `1px solid ${colors.divider}`,
                   }}
                 >
-                  <div
-                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl text-xs font-bold"
-                    style={{
-                      backgroundColor: i === 0 ? colors.sendBubbleBg : tint(colors.primaryText, 10),
-                      color: i === 0 ? colors.sendBubbleText : colors.primaryText,
-                    }}
-                  >
-                    {chat.name[0]}
-                  </div>
+                  {'roomImage' in chat && chat.roomImage ? (
+                    <img
+                      src={chat.roomImage}
+                      alt={`${chat.name} 방 이미지`}
+                      className="h-10 w-10 shrink-0 rounded-2xl object-cover"
+                    />
+                  ) : (
+                    <div
+                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl text-xs font-bold"
+                      style={{
+                        backgroundColor: i === 0 ? colors.sendBubbleBg : tint(colors.primaryText, 10),
+                        color: i === 0 ? colors.sendBubbleText : colors.primaryText,
+                      }}
+                    >
+                      {chat.name[0]}
+                    </div>
+                  )}
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-2">
                       <span
@@ -1344,58 +1357,6 @@ function PhoneMockup({
           </div>
         )}
 
-        {screen === 'tablet' && (
-          // Landscape / tablet split: Android navigation rail (theme_navigationrail_background_color),
-          // iOS sidebar (TabbarStyle-Main background-sidebar-color); right pane is the placeholder
-          // painted with the chat room background color. The tab bar color stands in for the rail color.
-          <div className="flex min-h-0 flex-1">
-            <div
-              className="flex w-14 shrink-0 flex-col items-center gap-4 border-r py-3"
-              style={{ backgroundColor: colors.tabBarBg, borderColor: colors.divider }}
-            >
-              {tabItems.map((item, idx) => (
-                <div key={item.label}>{renderTabIcon(item, idx === 0)}</div>
-              ))}
-            </div>
-            <div
-              className="flex w-52 shrink-0 flex-col border-r"
-              style={{ ...mainBackground, borderColor: colors.divider }}
-            >
-              <div className="flex h-10 shrink-0 items-center justify-between px-3">
-                <span className="text-sm font-bold" style={{ color: colors.headerText }}>
-                  친구
-                </span>
-                <div className="flex items-center gap-2.5" style={{ color: colors.headerIcon }}>
-                  <Search className="h-3.5 w-3.5" />
-                  <Settings className="h-3.5 w-3.5" />
-                </div>
-              </div>
-              <div className="min-h-0 flex-1 overflow-hidden">
-                {['원이', '리브', '미나미', '메이'].map((name, i) => (
-                  <div
-                    key={name}
-                    className="flex items-center gap-2 px-3 py-1.5"
-                    style={{ backgroundColor: i === 0 ? colors.pressedCellBg : 'transparent' }}
-                  >
-                    {renderAvatar(name[0], 'h-7 w-7', 'rounded-[10px]', `${name} 프로필`)}
-                    <span className="truncate text-[12px] font-semibold" style={{ color: colors.primaryText }}>
-                      {name}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-            <div
-              className="flex min-w-0 flex-1 flex-col items-center justify-center gap-1.5"
-              style={{ backgroundColor: colors.chatBg }}
-            >
-              <MessageCircle className="h-8 w-8" style={{ color: tint(colors.dateText, 50) }} />
-              <span className="text-[10px]" style={{ color: colors.dateText }}>
-                {os === 'ios' ? '사이드바 + 플레이스홀더' : '내비게이션 레일 + 플레이스홀더'}
-              </span>
-            </div>
-          </div>
-        )}
 
         {screen === 'splash' && (
           <div
@@ -1447,7 +1408,7 @@ function PhoneMockup({
                 ? colors.inputBarBg
                 : screen === 'passcode'
                   ? colors.passcodeKeypadBg
-                  : screen === 'themes' || screen === 'tablet'
+                  : screen === 'themes'
                     ? colors.mainBg
                     : screen === 'shortform'
                       ? SHORT_FORM_TAB_BAR
@@ -1533,8 +1494,7 @@ export function LivePreview() {
   }, [fullscreenOpen, previewScreen, setPreviewScreen]);
 
   const showBothInFullscreen = previewPlatform === 'both';
-  // The landscape/tablet screen swaps the device frame to 584x294
-  const [frameW, frameH] = previewScreen === 'tablet' ? [584, 294] : [294, 584];
+  const [frameW, frameH] = [294, 584];
   const fsContentW = showBothInFullscreen ? frameW * 2 + 24 : frameW;
   const fsContentH = showBothInFullscreen ? frameH + 32 : frameH;
   const fsScale = computePreviewFitScale({
