@@ -58,20 +58,22 @@ function mediapipeWasmPlugin(): Plugin {
 }
 
 /**
- * CS diagnosis is company-only. In builds without VITE_ENABLE_CS_MODE=true, CsDiagnosisPanel resolves to
- * an empty stand-in, so the CS code and answer text are not in the bundle at all (not just hidden).
- * scripts/check-public-bundle.mjs fails the build if any of it slips through.
+ * CS diagnosis is company-only and never committed: the real panel lives in src/internal/
+ * (git-ignored). When that folder exists and CS mode is on (local dev server, or a build with
+ * VITE_ENABLE_CS_MODE=true), the CsDiagnosisSlot stand-in is swapped for it. Otherwise the slot
+ * renders nothing. scripts/check-public-bundle.mjs fails a public build if any CS text ships.
  */
-function excludeCompanyOnlyPlugin(csModeEnabled: boolean): Plugin {
-  const real = resolve(__dirname, 'src/components/CsDiagnosisPanel.tsx');
-  const stub = resolve(__dirname, 'src/components/CsDiagnosisPanel.public.tsx');
+function companyOnlyCsPlugin(csModeEnabled: boolean): Plugin {
+  const slot = resolve(__dirname, 'src/components/CsDiagnosisSlot.tsx');
+  const internal = resolve(__dirname, 'src/internal/CsDiagnosisPanel.tsx');
+  const useInternal = csModeEnabled && existsSync(internal);
   return {
-    name: 'exclude-company-only',
+    name: 'company-only-cs',
     enforce: 'pre',
     async resolveId(source, importer, options) {
-      if (csModeEnabled || !source.includes('CsDiagnosisPanel') || source.includes('.public')) return null;
+      if (!useInternal || !source.includes('CsDiagnosisSlot')) return null;
       const resolved = await this.resolve(source, importer, { ...options, skipSelf: true });
-      return resolved?.id === real ? stub : null;
+      return resolved?.id === slot ? internal : null;
     },
   };
 }
@@ -82,7 +84,7 @@ export default defineConfig(({ command, mode }) => ({
     (command === 'build' ? '/KakaoTalkThemeStudio/' : '/'),
   plugins: [
     // Local dev server always has CS mode; builds only with VITE_ENABLE_CS_MODE=true.
-    excludeCompanyOnlyPlugin(
+    companyOnlyCsPlugin(
       command === 'serve' ||
         (process.env.VITE_ENABLE_CS_MODE ?? loadEnv(mode, __dirname, 'VITE_').VITE_ENABLE_CS_MODE) === 'true',
     ),

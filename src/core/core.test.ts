@@ -2,7 +2,6 @@ import JSZip from 'jszip';
 import { describe, expect, it } from 'vitest';
 import { generateAndroidColorsXml, generateAndroidManifestXml } from './androidParsers';
 import { renderBubblePng } from './assetRenderer';
-import { CS_SYMPTOMS, diagnoseReport } from './csDiagnosis';
 import { buildColorEntries, buildImageEntries, buildVersionEntries, searchGuideEntries } from './guideReference';
 import { compatNotesFor } from './kakaoVersionCompat';
 import {
@@ -995,26 +994,6 @@ describe('Version compatibility: 3rd tab icon names', () => {
     for (const n of names.filter((x) => /theme_maintab_ico_now_/.test(x))) zip.remove(n);
     const openchatOnly = await validateArchiveBytes('old.zip', await zip.generateAsync({ type: 'uint8array' }));
     expect(openchatOnly.issues.find((i) => i.id === 'android-tab-now-missing')?.severity).toBe('warning');
-  });
-});
-
-describe('CS diagnosis', () => {
-  it('finds the status bar cause and drafts an answer with the manifest snippet', async () => {
-    const theme = cloneThemeProject(THEME_PRESETS[1].project); // dark preset
-    const zip = await JSZip.loadAsync(await buildAndroidProjectUint8Array(theme));
-    const manifestPath = Object.keys(zip.files).find((p) => p.endsWith('AndroidManifest.xml'))!;
-    const manifest = await zip.files[manifestPath].async('string');
-    zip.file(manifestPath, manifest.replace(/\s*<meta-data[^>]*theme_style[^>]*\/>/, ''));
-    const report = await validateArchiveBytes('dark.zip', await zip.generateAsync({ type: 'uint8array' }));
-
-    const d = diagnoseReport(report, 'status-bar');
-    expect(d.causes.map((c) => c.issue.id)).toContain('android-dark-style-missing');
-    expect(d.answer).toContain('com.kakao.talk.theme_style');
-
-    // A symptom with no file-side cause gets the fallback answer
-    const none = diagnoseReport(report, 'theme-replaced');
-    expect(none.causes).toHaveLength(0);
-    expect(none.answer).toContain(CS_SYMPTOMS.find((s) => s.id === 'theme-replaced')!.noFileCause);
   });
 });
 

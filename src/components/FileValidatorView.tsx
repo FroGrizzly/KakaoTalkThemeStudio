@@ -20,11 +20,11 @@ import {
 import type { DetectedArchiveKind, IssueSeverity, ValidationReport } from '../core/types';
 import { formatReportMarkdown, validateArchiveBytes } from '../core/validator';
 import { useKnownGalleryThemes } from '../hooks/useKnownGalleryThemes';
-import { CsDiagnosisPanel, CsFileRequestButton } from './CsDiagnosisPanel';
+import { CsDiagnosisPanel, CsFileRequestButton } from './CsDiagnosisSlot';
 
 /**
- * CS diagnosis is company-only: on in the local dev server, out of public builds
- * (vite.config.ts swaps the panel for an empty stand-in; VITE_ENABLE_CS_MODE=true builds keep it).
+ * CS diagnosis is company-only: on in the local dev server when src/internal/ exists
+ * (vite.config.ts swaps the slot for the real panel); public builds render nothing.
  */
 const CS_MODE_ENABLED = import.meta.env.DEV || import.meta.env.VITE_ENABLE_CS_MODE === 'true';
 import { useStudioStore } from '../store/useStudioStore';

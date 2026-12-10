@@ -9,3 +9,6 @@ coverage/
 *.log
 .env
 .env.*
+
+# Company-only CS diagnosis (local dev only; never committed — see vite.config.ts)
+src/internal/
