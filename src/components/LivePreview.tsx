@@ -419,7 +419,7 @@ function PhoneMockup({
                 ) : undefined,
               )}
               <div className="flex gap-3 overflow-hidden px-4 pt-1 pb-3">
-                {['민지', '도윤', '서연', '현우'].map((name) => (
+                {['원이', '리브', '미나미', '메이'].map((name) => (
                   <div key={name} className="flex w-12 shrink-0 flex-col items-center gap-1">
                     <div
                       className="rounded-[16px] p-0.5"
@@ -436,31 +436,32 @@ function PhoneMockup({
 
               {renderSectionTitle('생일인 친구')}
               <div className="flex items-center gap-3 px-4 py-2">
-                <div
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[14px]"
-                  style={{ backgroundColor: tint(colors.primaryText, 10), color: colors.primaryText }}
-                >
-                  <Gift className="h-4 w-4" />
-                </div>
+                {renderAvatar('제', 'h-9 w-9', 'rounded-[14px]', '제나 기본 프로필')}
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-[13px] font-semibold" style={{ color: colors.primaryText }}>
-                    오늘 생일인 친구 1명
+                    제나
                   </div>
                   <div className="truncate text-[11px]" style={{ color: colors.secondaryText }}>
-                    축하 메시지를 보내 보세요
+                    오늘 생일이에요 · 축하 메시지를 보내 보세요
                   </div>
+                </div>
+                <div
+                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full"
+                  style={{ backgroundColor: tint(colors.primaryText, 10), color: colors.primaryText }}
+                >
+                  <Gift className="h-3.5 w-3.5" />
                 </div>
               </div>
 
               {[
                 { title: '즐겨찾기 2', friends: [
-                  { name: '민지', status: '주말에 카페 갈 사람 ☕' },
-                  { name: '도윤', status: '새 테마 적용해봤다' },
+                  { name: '원이', status: '주말에 카페 갈 사람 ☕' },
+                  { name: '리브', status: '새 테마 적용해봤다' },
                 ] },
                 { title: '친구 24', friends: [
-                  { name: '서연', status: '점심 메뉴 추천 받아요' },
-                  { name: '현우', status: '회의 10분 전' },
-                  { name: '지아', status: '' },
+                  { name: '미나미', status: '점심 메뉴 추천 받아요' },
+                  { name: '메이', status: '회의 10분 전' },
+                  { name: '제나', status: '' },
                 ] },
               ].map((section) => (
                 <div key={section.title}>
@@ -520,7 +521,7 @@ function PhoneMockup({
                   unread: 3,
                 },
                 {
-                  name: '민지',
+                  name: '원이',
                   msg: '말풍선 여백 딱 보기 좋아요',
                   time: '오후 1:08',
                   unread: 0,
@@ -614,7 +615,7 @@ function PhoneMockup({
             <div className="flex h-11 shrink-0 items-center justify-between px-3">
               <div className="flex items-center gap-1.5" style={{ color: colors.dateText }}>
                 <ChevronLeft className="h-5 w-5" />
-                <span className="text-sm font-bold">민지</span>
+                <span className="text-sm font-bold">원이</span>
               </div>
               <div className="flex items-center gap-3" style={{ color: colors.dateText }}>
                 <Search className="h-4 w-4" />
@@ -657,7 +658,7 @@ function PhoneMockup({
                 )}
                 <div className="max-w-[72%]">
                   <div className="mb-1 text-[10px] font-medium" style={{ color: colors.dateText }}>
-                    민지
+                    원이
                   </div>
                   <div className="flex items-end gap-1.5">
                     <div
@@ -1273,7 +1274,7 @@ function PhoneMockup({
               </span>
             </div>
             <div className="min-h-0 flex-1 overflow-hidden">
-              {['디자인 팀 방', '민지', '안드로이드 빌드 채널'].map((name) => (
+              {['디자인 팀 방', '원이', '안드로이드 빌드 채널'].map((name) => (
                 <div key={name} className="flex items-center gap-3 px-4 py-2.5">
                   {renderAvatar(name[0], 'h-9 w-9', 'rounded-[14px]', `${name} 프로필`)}
                   <div className="min-w-0 flex-1">
@@ -1296,7 +1297,7 @@ function PhoneMockup({
               {renderAvatar('민', 'h-7 w-7', 'rounded-[10px]', '알림 보낸 사람')}
               <div className="min-w-0 flex-1">
                 <div className="truncate text-[11px] font-bold" style={{ color: colors.mainBg }}>
-                  민지
+                  원이
                 </div>
                 <div className="truncate text-[10px]" style={{ color: colors.mainBg, opacity: 0.85 }}>
                   새로 만든 테마 느낌 어때요?
@@ -1314,7 +1315,7 @@ function PhoneMockup({
             >
               <div className="min-w-0">
                 <div className="truncate text-[11px] font-semibold" style={{ color: colors.mainBg }}>
-                  민지
+                  원이
                 </div>
                 <div className="truncate text-[10px]" style={{ color: colors.mainBg, opacity: 0.85 }}>
                   전달 완료했어요
@@ -1370,7 +1371,7 @@ function PhoneMockup({
                 </div>
               </div>
               <div className="min-h-0 flex-1 overflow-hidden">
-                {['민지', '도윤', '서연', '현우'].map((name, i) => (
+                {['원이', '리브', '미나미', '메이'].map((name, i) => (
                   <div
                     key={name}
                     className="flex items-center gap-2 px-3 py-1.5"
