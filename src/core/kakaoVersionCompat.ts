@@ -1,11 +1,11 @@
 /**
  * KakaoTalk app-version notes that change how user themes behave.
- * Sources: official user-theme guide 26.9.0 (Figma) and answers given by the KakaoTalk
- * team in theme CS tickets. Versions marked `approx` come from CS answers that only
- * name the version the customer was on, not the exact release that changed it.
+ * Sources: official user-theme guide 26.9.0 (Figma) and behaviour observed in the app.
+ * Versions marked `approx` are not from an official changelog.
  */
 export type CompatPlatform = 'ios' | 'android' | 'both';
-export type CompatSource = 'guide' | 'cs';
+/** guide = official guide; observed = behaviour seen in the app, no official changelog. */
+export type CompatSource = 'guide' | 'observed';
 
 export interface VersionCompatNote {
   id: string;
@@ -14,7 +14,7 @@ export interface VersionCompatNote {
   since?: string;
   /** Last KakaoTalk version the note applies to (inclusive). */
   until?: string;
-  /** The boundary version is inferred from CS records, not an official changelog. */
+  /** The boundary version is approximate, not from an official changelog. */
   approx?: boolean;
   area: string;
   summary: string;
@@ -32,7 +32,7 @@ export const VERSION_COMPAT_NOTES: VersionCompatNote[] = [
     summary: '이름이 theme_maintab_ico_openchat_*',
     detail:
       'theme_maintab_ico_openchat_image.png / theme_maintab_ico_openchat_focused_image.png를 읽습니다. 최신 가이드 이름(now)만 넣은 테마는 3번째 탭만 기본 아이콘으로 나옵니다.',
-    source: 'cs',
+    source: 'observed',
   },
   {
     id: 'android-tab3-now-name',
@@ -43,7 +43,7 @@ export const VERSION_COMPAT_NOTES: VersionCompatNote[] = [
     summary: '이름이 theme_maintab_ico_now_* (지금 탭)',
     detail:
       'theme_maintab_ico_now_image.png / theme_maintab_ico_now_focused_image.png를 읽습니다. 예전 샘플(openchat 이름)로 만든 테마는 3번째 탭만 기본 아이콘으로 나옵니다.',
-    source: 'cs',
+    source: 'observed',
   },
   {
     id: 'ios-tab3-file-name',
@@ -70,7 +70,7 @@ export const VERSION_COMPAT_NOTES: VersionCompatNote[] = [
     area: '메인 배경 이미지',
     summary: 'theme_background_image는 친구·채팅 탭에만',
     detail: '배경 이미지는 친구·채팅 탭에만 나오고, 웹 화면으로 된 탭(더보기·쇼핑 등)에는 배경색만 나옵니다.',
-    source: 'cs',
+    source: 'observed',
   },
   {
     id: 'both-shopping-header',
@@ -79,7 +79,7 @@ export const VERSION_COMPAT_NOTES: VersionCompatNote[] = [
     area: '쇼핑 탭 상단',
     summary: '사용자 테마 미지원',
     detail: '쇼핑 탭 상단은 카카오 공식 테마 색상만 지원합니다. 사용자 테마로는 바꿀 수 없습니다.',
-    source: 'cs',
+    source: 'observed',
   },
   {
     id: 'android-tabbar-image-removed',
@@ -89,7 +89,7 @@ export const VERSION_COMPAT_NOTES: VersionCompatNote[] = [
     summary: '탭바 이미지(theme_maintab_cell_image) 미지원',
     detail:
       '하단 탭바에는 이미지를 쓸 수 없고 theme_navigationbar_background_color 색만 적용됩니다. 예전 샘플의 theme_maintab_cell_image.9.png는 무시됩니다.',
-    source: 'cs',
+    source: 'observed',
   },
   {
     id: 'android-manifest-2690',
@@ -118,7 +118,7 @@ export const VERSION_COMPAT_NOTES: VersionCompatNote[] = [
     area: '대화방 상단',
     summary: 'iOS 26 리퀴드 글라스로 상단이 흐려짐',
     detail: 'iOS 26 이상에서는 대화방 상단(이름 영역)에 시스템 블러가 깔려 일러스트가 흐리게 보입니다. 테마로 끌 수 없습니다.',
-    source: 'cs',
+    source: 'observed',
   },
   {
     id: 'both-bubble-spacing-2512',
@@ -128,7 +128,7 @@ export const VERSION_COMPAT_NOTES: VersionCompatNote[] = [
     area: '말풍선 간격',
     summary: '말풍선 상하 간격이 넓어짐',
     detail: '25년 12월 대규모 업데이트 이후 기존 테마의 말풍선 상하 간격이 넓어졌습니다. CSS로 조정하는 항목은 없습니다(앱 쪽 변경).',
-    source: 'cs',
+    source: 'observed',
   },
 ];
 

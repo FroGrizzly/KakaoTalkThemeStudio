@@ -21,6 +21,7 @@ import { loadProjectFromGithubRepo } from '../core/remoteThemeLoader';
 import type { ValidationReport } from '../core/types';
 import { validateArchiveBytes, validateThemeProject } from '../core/validator';
 import { useKnownGalleryThemes } from '../hooks/useKnownGalleryThemes';
+import { DistributionPolicyNotice } from './DistributionPolicyNotice';
 
 interface PreflightResult {
   entry: LocalGalleryThemeEntry;
@@ -45,6 +46,7 @@ export function ThemeSubmitModal({
   const [preflight, setPreflight] = useState<PreflightResult | null>(null);
   const [copiedLink, setCopiedLink] = useState(false);
   const [addedLocal, setAddedLocal] = useState(false);
+  const [policyAgreed, setPolicyAgreed] = useState(false);
 
   const inputRef = useRef<HTMLInputElement | null>(null);
 
@@ -70,6 +72,7 @@ export function ThemeSubmitModal({
     setLoading(true);
     setError(null);
     setPreflight(null);
+    setPolicyAgreed(false);
     setAddedLocal(false);
     setCopiedLink(false);
 
@@ -124,9 +127,10 @@ export function ThemeSubmitModal({
 
   const totalErrors = preflight ? preflight.entry.validation.errors : 0;
   const totalWarnings = preflight ? preflight.entry.validation.warnings : 0;
-  const canRequestPublic = Boolean(
+  const passesGate = Boolean(
     preflight && !preflight.alreadyPublic && totalErrors === 0 && totalWarnings === 0,
   );
+  const canRequestPublic = passesGate && policyAgreed;
 
   const blockingIssues = preflight
     ? [
@@ -302,6 +306,11 @@ export function ThemeSubmitModal({
                   신청 버튼을 누르면 저장소 주소가 채워진 등록 화면이 열립니다. 제출하면 자동 검사
                   후 갤러리 반영 요청이 자동으로 생성됩니다.
                 </p>
+                {passesGate && (
+                  <div className="mt-2.5">
+                    <DistributionPolicyNotice agreed={policyAgreed} onAgreeChange={setPolicyAgreed} />
+                  </div>
+                )}
                 {canRequestPublic ? (
                   <a
                     href={buildThemeRegistrationIssueUrl(
@@ -325,7 +334,9 @@ export function ThemeSubmitModal({
                     <span>
                       {preflight.alreadyPublic
                         ? '이미 공개 갤러리에 등록된 테마입니다'
-                        : '오류·경고 0건 통과 후 공개 등록 신청 가능'}
+                        : passesGate
+                          ? '배포 안내를 확인하면 신청할 수 있어요'
+                          : '오류·경고 0건 통과 후 공개 등록 신청 가능'}
                     </span>
                   </button>
                 )}

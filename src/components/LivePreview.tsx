@@ -1,8 +1,10 @@
 import {
   ArrowUp,
+  Ban,
   Bell,
   Check,
   ChevronLeft,
+  Droplets,
   Eye,
   EyeOff,
   Gift,
@@ -79,6 +81,26 @@ function ContrastPill({
   );
 }
 
+/** Hatched overlay + label for an area a user theme cannot change. Parent must be positioned. */
+function UnsupportedMark({ label, className = 'inset-0' }: { label: string; className?: string }) {
+  return (
+    <div
+      aria-label={`테마 미지원: ${label}`}
+      className={`pointer-events-none absolute z-20 flex items-center justify-center ${className}`}
+      style={{
+        backgroundImage:
+          'repeating-linear-gradient(135deg, rgba(225,29,72,0.28) 0 4px, rgba(225,29,72,0.06) 4px 9px)',
+        outline: '1.5px dashed rgba(225,29,72,0.8)',
+        outlineOffset: -1.5,
+      }}
+    >
+      <span className="rounded bg-rose-600 px-1.5 py-0.5 text-[9px] leading-tight font-bold whitespace-nowrap text-white shadow">
+        {label}
+      </span>
+    </div>
+  );
+}
+
 function PhoneMockup({
   project,
   os,
@@ -86,6 +108,8 @@ function PhoneMockup({
   pressed,
   showNinePatch,
   showContrast,
+  showUnsupported = false,
+  liquidGlass = false,
   hideLabel = false,
   fixedFullSize = false,
 }: {
@@ -95,6 +119,8 @@ function PhoneMockup({
   pressed: boolean;
   showNinePatch: boolean;
   showContrast: boolean;
+  showUnsupported?: boolean;
+  liquidGlass?: boolean;
   hideLabel?: boolean;
   fixedFullSize?: boolean;
 }) {
@@ -161,7 +187,6 @@ function PhoneMockup({
   }:${String(enteredAt.getMinutes()).padStart(2, '0')}`;
 
   // Friends & chats tabs: the main background (color + image) runs behind the status bar and header.
-  // Guide: "헤더 배경: 상단/센터 기준 크롭" (iOS), "이미지 상단기준 크롭" (Android).
   const isMainScreen =
     screen === 'friends' ||
     screen === 'chats' ||
@@ -171,13 +196,19 @@ function PhoneMockup({
   // Guide 26.9.0: only the friends & chats tabs take the background image.
   // The 더보기 and 지금 tabs list a background color only.
   const showsMainBgImage = screen !== 'now' && screen !== 'more';
+  // KakaoTalk draws the same main background image two ways (KakaoTalk team's answer to a theme maker):
+  // - full background: cover-scaled; vertical overflow keeps the BOTTOM, horizontal overflow the center
+  // - header (status bar + navigation): width-fit, then the TOP of the image, header height
+  const mainBgImageUrl =
+    assets.mainBgImage && showsMainBgImage ? `url(${assets.mainBgImage.dataUrl})` : undefined;
   const mainBackground: CSSProperties = {
     backgroundColor: colors.mainBg,
-    backgroundImage:
-      assets.mainBgImage && showsMainBgImage ? `url(${assets.mainBgImage.dataUrl})` : undefined,
+    backgroundImage: mainBgImageUrl,
     backgroundSize: 'cover',
-    backgroundPosition: 'top center',
+    backgroundPosition: 'center bottom',
   };
+  /** Status bar (h-8) + navigation (h-11) */
+  const MAIN_HEADER_HEIGHT = 76;
 
   const isLightColor = (hex: string) => {
     const c = parseCssHex(hex);
@@ -327,6 +358,9 @@ function PhoneMockup({
             <ContrastPill fg={colors.tabIconSelected} bg={colors.tabBarBg} min={3.0} label="탭" />
           </div>
         )}
+        {showUnsupported && os === 'android' && !opts.shortForm && (
+          <UnsupportedMark label="탭바 이미지 미지원(26.9~) · 색만" />
+        )}
       </div>
     );
   };
@@ -346,7 +380,7 @@ function PhoneMockup({
 
       {/* Device Shell — scales smoothly on narrow 375px iPhone screens; fixed 294x584 inside auto-fit fullscreen */}
       <div
-        className={`relative flex flex-col overflow-hidden border-[6px] border-slate-900 bg-slate-900 shadow-xl ${
+        className={`relative isolate flex flex-col overflow-hidden border-[6px] border-slate-900 bg-slate-900 shadow-xl ${
           fixedFullSize
             ? 'h-[584px] w-[294px]'
             : 'h-[548px] w-[276px] sm:h-[584px] sm:w-[294px]'
@@ -359,9 +393,29 @@ function PhoneMockup({
               : undefined
         }
       >
+        {isMainScreen && mainBgImageUrl && (
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-x-0 top-0 -z-10"
+            style={{
+              height: MAIN_HEADER_HEIGHT,
+              backgroundColor: colors.mainBg,
+              backgroundImage: mainBgImageUrl,
+              backgroundSize: '100% auto',
+              backgroundPosition: 'top center',
+              backgroundRepeat: 'no-repeat',
+            }}
+          />
+        )}
+        {showUnsupported && (screen === 'now' || screen === 'more') && assets.mainBgImage && (
+          <UnsupportedMark
+            label="이 탭은 배경 이미지 없이 배경색만 나와요"
+            className="inset-x-0 top-[76px] bottom-13"
+          />
+        )}
         {/* Status Bar */}
         <div
-          className="flex h-8 shrink-0 items-center justify-between px-5 text-[11px] font-semibold"
+          className="relative flex h-8 shrink-0 items-center justify-between px-5 text-[11px] font-semibold"
           style={{
             backgroundColor:
               isMainScreen || screen === 'shortform'
@@ -388,6 +442,9 @@ function PhoneMockup({
             <div className="h-2.5 w-2.5 rounded-full bg-black" />
           )}
           <span className="text-[10px]">5G 100%</span>
+          {showUnsupported && (
+            <UnsupportedMark label="시스템 영역 · 흰/검정만" />
+          )}
         </div>
 
         {/* Screen Body */}
@@ -632,8 +689,20 @@ function PhoneMockup({
               backgroundImage: assets.chatBgImage ? `url(${assets.chatBgImage.dataUrl})` : undefined,
             }}
           >
-            {/* Chat header */}
-            <div className="flex h-11 shrink-0 items-center justify-between px-3">
+            {/* Chat header — iOS 26 liquid glass blurs whatever is drawn under it */}
+            <div
+              className="relative z-10 flex h-11 shrink-0 items-center justify-between px-3"
+              style={
+                liquidGlass && os === 'ios'
+                  ? {
+                      backgroundColor: tint(colors.chatBg, 45),
+                      backdropFilter: 'blur(10px) saturate(1.6)',
+                      WebkitBackdropFilter: 'blur(10px) saturate(1.6)',
+                      boxShadow: 'inset 0 -1px 0 rgba(255,255,255,0.35)',
+                    }
+                  : undefined
+              }
+            >
               <div className="flex items-center gap-1.5" style={{ color: colors.dateText }}>
                 <ChevronLeft className="h-5 w-5" />
                 <span className="text-sm font-bold">원이</span>
@@ -1484,11 +1553,15 @@ export function LivePreview() {
     showPressedState,
     showNinePatchOverlay,
     showContrastOverlay,
+    showUnsupportedOverlay,
+    showLiquidGlass,
     setPreviewScreen,
     setPreviewPlatform,
     togglePressedState,
     toggleNinePatchOverlay,
     toggleContrastOverlay,
+    toggleUnsupportedOverlay,
+    toggleLiquidGlass,
   } = useStudioStore();
 
   const [fullscreenOpen, setFullscreenOpen] = useState(false);
@@ -1679,6 +1752,36 @@ export function LivePreview() {
             <Eye className="h-3.5 w-3.5" />
             <span>대비 수치</span>
           </button>
+
+          <button
+            type="button"
+            aria-pressed={showUnsupportedOverlay}
+            onClick={toggleUnsupportedOverlay}
+            title="테마로 바꿀 수 없는 영역을 빗금으로 표시합니다"
+            className={`inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-xl border px-2.5 py-1 text-xs font-medium transition-colors sm:min-h-0 sm:rounded-lg sm:px-2 ${
+              showUnsupportedOverlay
+                ? 'border-rose-600 bg-rose-50 text-rose-900'
+                : 'border-border bg-white text-text-secondary hover:bg-canvas'
+            }`}
+          >
+            <Ban className="h-3.5 w-3.5" />
+            <span>미지원 영역</span>
+          </button>
+
+          <button
+            type="button"
+            aria-pressed={showLiquidGlass}
+            onClick={toggleLiquidGlass}
+            title="iOS 26 이상은 대화방 상단에 시스템 흐림(리퀴드 글라스)이 깔립니다"
+            className={`inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-xl border px-2.5 py-1 text-xs font-medium transition-colors sm:min-h-0 sm:rounded-lg sm:px-2 ${
+              showLiquidGlass
+                ? 'border-sky-600 bg-sky-50 text-sky-900'
+                : 'border-border bg-white text-text-secondary hover:bg-canvas'
+            }`}
+          >
+            <Droplets className="h-3.5 w-3.5" />
+            <span>iOS 26 흐림</span>
+          </button>
         </div>
       </div>
 
@@ -1697,6 +1800,8 @@ export function LivePreview() {
               pressed={showPressedState}
               showNinePatch={showNinePatchOverlay}
               showContrast={showContrastOverlay}
+              showUnsupported={showUnsupportedOverlay}
+              liquidGlass={showLiquidGlass}
             />
           )}
           {(previewPlatform === 'android' || previewPlatform === 'both') && (
@@ -1707,6 +1812,8 @@ export function LivePreview() {
               pressed={showPressedState}
               showNinePatch={showNinePatchOverlay}
               showContrast={showContrastOverlay}
+              showUnsupported={showUnsupportedOverlay}
+              liquidGlass={showLiquidGlass}
             />
           )}
         </div>
@@ -1798,6 +1905,8 @@ export function LivePreview() {
                     pressed={showPressedState}
                     showNinePatch={showNinePatchOverlay}
                     showContrast={showContrastOverlay}
+                    showUnsupported={showUnsupportedOverlay}
+                    liquidGlass={showLiquidGlass}
                     hideLabel={!showBothInFullscreen}
                     fixedFullSize
                   />
@@ -1810,6 +1919,8 @@ export function LivePreview() {
                     pressed={showPressedState}
                     showNinePatch={showNinePatchOverlay}
                     showContrast={showContrastOverlay}
+                    showUnsupported={showUnsupportedOverlay}
+                    liquidGlass={showLiquidGlass}
                     hideLabel={!showBothInFullscreen}
                     fixedFullSize
                   />

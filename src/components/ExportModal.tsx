@@ -19,6 +19,7 @@ import {
 import { validateThemeProject } from '../core/validator';
 import { useStudioStore } from '../store/useStudioStore';
 import { useKnownGalleryThemes } from '../hooks/useKnownGalleryThemes';
+import { DistributionPolicyNotice } from './DistributionPolicyNotice';
 
 export function ExportModal({ onClose }: { onClose: () => void }) {
   const { project, setStatusMessage } = useStudioStore();
@@ -246,6 +247,8 @@ export function ExportModal({ onClose }: { onClose: () => void }) {
               </button>
             </div>
           </div>
+
+          <DistributionPolicyNotice />
 
           {/* JSON Backup */}
           <div className="flex items-center justify-between gap-2 rounded-2xl border border-border bg-canvas px-4 py-3">

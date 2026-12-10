@@ -19,3 +19,17 @@ body:
       placeholder: 라이트 크림 톤 · 커스텀 암호 도트 적용
     validations:
       required: false
+  - type: checkboxes
+    id: policy
+    attributes:
+      label: 배포 안내 확인
+      description: 공개 갤러리에는 아래를 지키는 테마만 등록할 수 있습니다.
+      options:
+        - label: 판매하지 않고 무료로만 나눕니다(비영리).
+          required: true
+        - label: 카카오 캐릭터·로고·이모티콘 등 카카오 리소스를 넣지 않았습니다.
+          required: true
+        - label: 카카오 공식 테마가 아니며 이 스튜디오도 카카오 공식 도구가 아님을 저장소에 적었습니다.
+          required: true
+        - label: 사진·그림은 직접 찍었거나 사용 허락을 받은 것이고, 출처를 CREDITS.md에 밝혔습니다.
+          required: true

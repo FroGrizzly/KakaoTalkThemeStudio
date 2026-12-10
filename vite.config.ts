@@ -1,6 +1,6 @@
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { defineConfig, type Plugin } from 'vite';
+import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 
@@ -57,11 +57,39 @@ function mediapipeWasmPlugin(): Plugin {
   };
 }
 
-export default defineConfig(({ command }) => ({
+/**
+ * CS diagnosis is company-only. In builds without VITE_ENABLE_CS_MODE=true, CsDiagnosisPanel resolves to
+ * an empty stand-in, so the CS code and answer text are not in the bundle at all (not just hidden).
+ * scripts/check-public-bundle.mjs fails the build if any of it slips through.
+ */
+function excludeCompanyOnlyPlugin(csModeEnabled: boolean): Plugin {
+  const real = resolve(__dirname, 'src/components/CsDiagnosisPanel.tsx');
+  const stub = resolve(__dirname, 'src/components/CsDiagnosisPanel.public.tsx');
+  return {
+    name: 'exclude-company-only',
+    enforce: 'pre',
+    async resolveId(source, importer, options) {
+      if (csModeEnabled || !source.includes('CsDiagnosisPanel') || source.includes('.public')) return null;
+      const resolved = await this.resolve(source, importer, { ...options, skipSelf: true });
+      return resolved?.id === real ? stub : null;
+    },
+  };
+}
+
+export default defineConfig(({ command, mode }) => ({
   base:
     process.env.VITE_BASE_PATH ??
     (command === 'build' ? '/KakaoTalkThemeStudio/' : '/'),
-  plugins: [react(), tailwindcss(), mediapipeWasmPlugin()],
+  plugins: [
+    // Local dev server always has CS mode; builds only with VITE_ENABLE_CS_MODE=true.
+    excludeCompanyOnlyPlugin(
+      command === 'serve' ||
+        (process.env.VITE_ENABLE_CS_MODE ?? loadEnv(mode, __dirname, 'VITE_').VITE_ENABLE_CS_MODE) === 'true',
+    ),
+    react(),
+    tailwindcss(),
+    mediapipeWasmPlugin(),
+  ],
   build: {
     outDir: 'dist',
     sourcemap: false,

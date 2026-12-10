@@ -21,6 +21,12 @@ import type { DetectedArchiveKind, IssueSeverity, ValidationReport } from '../co
 import { formatReportMarkdown, validateArchiveBytes } from '../core/validator';
 import { useKnownGalleryThemes } from '../hooks/useKnownGalleryThemes';
 import { CsDiagnosisPanel, CsFileRequestButton } from './CsDiagnosisPanel';
+
+/**
+ * CS diagnosis is company-only: on in the local dev server, out of public builds
+ * (vite.config.ts swaps the panel for an empty stand-in; VITE_ENABLE_CS_MODE=true builds keep it).
+ */
+const CS_MODE_ENABLED = import.meta.env.DEV || import.meta.env.VITE_ENABLE_CS_MODE === 'true';
 import { useStudioStore } from '../store/useStudioStore';
 
 const KIND_LABELS: Record<DetectedArchiveKind, string> = {
@@ -215,9 +221,11 @@ export function FileValidatorView() {
                 <span>스튜디오 테마 → Android ZIP 자가 검증</span>
               </button>
             </div>
-            <div className="mt-3">
-              <CsFileRequestButton />
-            </div>
+            {CS_MODE_ENABLED && (
+              <div className="mt-3">
+                <CsFileRequestButton />
+              </div>
+            )}
           </div>
         </div>
 
@@ -317,7 +325,7 @@ export function FileValidatorView() {
               </div>
             </div>
 
-            <CsDiagnosisPanel report={report} />
+            {CS_MODE_ENABLED && <CsDiagnosisPanel report={report} />}
 
             {/* Diagnostics list */}
             <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs">

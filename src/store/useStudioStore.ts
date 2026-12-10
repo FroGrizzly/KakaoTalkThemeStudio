@@ -77,6 +77,10 @@ interface StudioState {
   showPressedState: boolean;
   showNinePatchOverlay: boolean;
   showContrastOverlay: boolean;
+  /** Marks areas a user theme cannot change (status bar, Android tab bar image, web tabs…). */
+  showUnsupportedOverlay: boolean;
+  /** iOS 26 liquid glass: the system blurs the chatroom header over the background. */
+  showLiquidGlass: boolean;
   highlightedColorKey: keyof ThemeColors | null;
   highlightedMetaField: keyof ThemeMeta | null;
   statusMessage: { kind: 'info' | 'success' | 'error'; text: string } | null;
@@ -95,6 +99,8 @@ interface StudioState {
   togglePressedState: () => void;
   toggleNinePatchOverlay: () => void;
   toggleContrastOverlay: () => void;
+  toggleUnsupportedOverlay: () => void;
+  toggleLiquidGlass: () => void;
   focusIssueTarget: (opts: {
     screen?: PreviewScreen;
     colorKey?: keyof ThemeColors;
@@ -131,6 +137,8 @@ export const useStudioStore = create<StudioState>((set, get) => {
     showPressedState: false,
     showNinePatchOverlay: false,
     showContrastOverlay: false,
+    showUnsupportedOverlay: false,
+    showLiquidGlass: false,
     highlightedColorKey: null,
     highlightedMetaField: null,
     statusMessage: null,
@@ -153,6 +161,8 @@ export const useStudioStore = create<StudioState>((set, get) => {
     togglePressedState: () => set((s) => ({ showPressedState: !s.showPressedState })),
     toggleNinePatchOverlay: () => set((s) => ({ showNinePatchOverlay: !s.showNinePatchOverlay })),
     toggleContrastOverlay: () => set((s) => ({ showContrastOverlay: !s.showContrastOverlay })),
+    toggleUnsupportedOverlay: () => set((s) => ({ showUnsupportedOverlay: !s.showUnsupportedOverlay })),
+    toggleLiquidGlass: () => set((s) => ({ showLiquidGlass: !s.showLiquidGlass })),
 
     focusIssueTarget: ({ screen, colorKey, metaField }) => {
       set((s) => ({

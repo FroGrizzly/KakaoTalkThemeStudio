@@ -120,7 +120,7 @@ export function buildVersionEntries(): GuideEntry[] {
       label: `${n.area} — ${n.summary}`,
       ios: [],
       android: [],
-      note: `${range ? `${range}${n.approx ? ' (CS 기록 기준)' : ''} · ` : ''}${n.detail}`,
+      note: `${range ? `${range}${n.approx ? ' (대략적인 버전)' : ''} · ` : ''}${n.detail}`,
     };
   });
 }
