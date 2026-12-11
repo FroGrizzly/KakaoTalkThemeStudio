@@ -33,6 +33,18 @@ import { computePreviewFitScale } from '../core/previewFit';
 import type { PlatformTarget, PreviewScreen, ThemeProject } from '../core/types';
 import { useStudioStore } from '../store/useStudioStore';
 
+// RESCENE members in the preview use their own photo (Wikimedia Commons, K-POPIT, CC BY 4.0;
+// face-centered crop + resize only). Credits: public/preview/members/CREDITS.md
+const MEMBER_PHOTOS: Record<string, string> = Object.fromEntries(
+  [
+    ['원이', 'woni'],
+    ['리브', 'liv'],
+    ['미나미', 'minami'],
+    ['메이', 'may'],
+    ['제나', 'zena'],
+  ].map(([name, file]) => [name, `${import.meta.env.BASE_URL}preview/members/${file}.jpg`]),
+);
+
 const SCREEN_TABS: Array<{ id: PreviewScreen; label: string }> = [
   { id: 'friends', label: '친구' },
   { id: 'chats', label: '채팅' },
@@ -244,10 +256,11 @@ function PhoneMockup({
     ? 'rgba(0, 0, 0, 0.06)'
     : 'rgba(255, 255, 255, 0.10)';
 
-  const renderAvatar = (initial: string, sizeClass: string, radiusClass: string, alt: string) =>
-    assets.defaultProfile ? (
+  // Members show their own photo; everyone else falls back to the theme's default profile image.
+  const renderAvatar = (name: string, sizeClass: string, radiusClass: string, alt: string) =>
+    MEMBER_PHOTOS[name] || assets.defaultProfile ? (
       <img
-        src={assets.defaultProfile.dataUrl}
+        src={MEMBER_PHOTOS[name] ?? assets.defaultProfile?.dataUrl}
         alt={alt}
         className={`${sizeClass} ${radiusClass} shrink-0 object-cover`}
       />
@@ -256,7 +269,7 @@ function PhoneMockup({
         className={`flex ${sizeClass} ${radiusClass} shrink-0 items-center justify-center text-xs font-semibold`}
         style={{ backgroundColor: tint(colors.primaryText, 10), color: colors.primaryText }}
       >
-        {initial}
+        {name[0]}
       </div>
     );
 
@@ -453,7 +466,7 @@ function PhoneMockup({
             {/* Friends tab navigation: my profile on the left, actions on the right */}
             <div className="relative flex h-11 shrink-0 items-center justify-between px-4">
               <div className="flex min-w-0 items-center gap-2">
-                {renderAvatar('리', 'h-7 w-7', 'rounded-[11px]', '내 프로필')}
+                {renderAvatar('리마인', 'h-7 w-7', 'rounded-[11px]', '내 프로필')}
                 <span className="truncate text-[15px] font-bold" style={{ color: colors.headerText }}>
                   리마인
                 </span>
@@ -487,7 +500,7 @@ function PhoneMockup({
                       className="rounded-[16px] p-0.5"
                       style={{ boxShadow: `0 0 0 1.5px ${colors.tabIconSelected}` }}
                     >
-                      {renderAvatar(name[0], 'h-10 w-10', 'rounded-[14px]', `${name} 프로필`)}
+                      {renderAvatar(name, 'h-10 w-10', 'rounded-[14px]', `${name} 프로필`)}
                     </div>
                     <span className="w-full truncate text-center text-[10px]" style={{ color: colors.primaryText }}>
                       {name}
@@ -498,7 +511,7 @@ function PhoneMockup({
 
               {renderSectionTitle('생일인 친구')}
               <div className="flex items-center gap-3 px-4 py-2">
-                {renderAvatar('제', 'h-9 w-9', 'rounded-[14px]', '제나 기본 프로필')}
+                {renderAvatar('제나', 'h-9 w-9', 'rounded-[14px]', '제나 프로필')}
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-[13px] font-semibold" style={{ color: colors.primaryText }}>
                     제나
@@ -539,7 +552,7 @@ function PhoneMockup({
                             : 'transparent',
                       }}
                     >
-                      {renderAvatar(friend.name[0], 'h-9 w-9', 'rounded-[14px]', `${friend.name} 기본 프로필`)}
+                      {renderAvatar(friend.name, 'h-9 w-9', 'rounded-[14px]', `${friend.name} 프로필`)}
                       <div className="min-w-0 flex-1">
                         <div className="truncate text-[13px] font-semibold" style={{ color: colors.primaryText }}>
                           {friend.name}
@@ -587,6 +600,7 @@ function PhoneMockup({
                   msg: '비포즈 중에 한 명일껄요?',
                   time: '오후 2:11',
                   unread: 0,
+                  roomImage: MEMBER_PHOTOS['원이'],
                 },
                 {
                   name: '비포즈',
@@ -729,23 +743,7 @@ function PhoneMockup({
 
               {/* Receive message with tail */}
               <div className="flex items-start gap-2">
-                {assets.defaultProfile ? (
-                  <img
-                    src={assets.defaultProfile.dataUrl}
-                    alt="상대 프로필"
-                    className="h-8 w-8 shrink-0 rounded-xl object-cover"
-                  />
-                ) : (
-                  <div
-                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-[11px] font-bold"
-                    style={{
-                      backgroundColor: colors.receiveBubbleBg,
-                      color: colors.receiveBubbleText,
-                    }}
-                  >
-                    원
-                  </div>
-                )}
+                {renderAvatar('원이', 'h-8 w-8', 'rounded-xl', '원이 프로필')}
                 <div className="max-w-[72%]">
                   <div className="mb-1 text-[10px] font-medium" style={{ color: colors.dateText }}>
                     원이
@@ -1218,7 +1216,7 @@ function PhoneMockup({
                   }}
                 >
                   <div className="flex items-center gap-2">
-                    {renderAvatar(room.title[0], 'h-7 w-7', 'rounded-[10px]', `${room.title} 대표 이미지`)}
+                    {renderAvatar(room.title, 'h-7 w-7', 'rounded-[10px]', `${room.title} 대표 이미지`)}
                     <div className="min-w-0 flex-1">
                       <div className="truncate text-[12px] font-semibold" style={{ color: colors.primaryText }}>
                         {room.title}
@@ -1412,7 +1410,7 @@ function PhoneMockup({
             <div className="min-h-0 flex-1 overflow-hidden">
               {['디자인 팀 방', '원이', '안드로이드 빌드 채널'].map((name) => (
                 <div key={name} className="flex items-center gap-3 px-4 py-2.5">
-                  {renderAvatar(name[0], 'h-9 w-9', 'rounded-[14px]', `${name} 프로필`)}
+                  {renderAvatar(name, 'h-9 w-9', 'rounded-[14px]', `${name} 프로필`)}
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-[13px] font-semibold" style={{ color: colors.primaryText }}>
                       {name}
@@ -1430,7 +1428,7 @@ function PhoneMockup({
               className="absolute top-1 right-2 left-2 flex items-center gap-2 rounded-2xl px-3 py-2 shadow-lg"
               style={{ backgroundColor: colors.primaryText }}
             >
-              {renderAvatar('원', 'h-7 w-7', 'rounded-[10px]', '알림 보낸 사람')}
+              {renderAvatar('원이', 'h-7 w-7', 'rounded-[10px]', '알림 보낸 사람')}
               <div className="min-w-0 flex-1">
                 <div className="truncate text-[11px] font-bold" style={{ color: colors.mainBg }}>
                   원이
