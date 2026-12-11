@@ -1,8 +1,61 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-09T12:10:25.291Z",
+  "generatedAt": "2026-12-11T16:21:33.262Z",
   "registryUrl": "https://github.com/FroGrizzly/KakaoTalkThemeStudio/blob/main/registry/themes.json",
   "themes": [
+    {
+      "slug": "frogrizzly-kakaotalktheme-rescene-litmet",
+      "repo": "FroGrizzly/KakaoTalkTheme-RESCENE-LitMet",
+      "repoUrl": "https://github.com/FroGrizzly/KakaoTalkTheme-RESCENE-LitMet",
+      "branch": "main",
+      "visibility": "public",
+      "name": "RESCENE 리트와 메트",
+      "summary": "리센느(RESCENE) 리브와 메이, '리트와 메트'의 첫 영상 속 옷 색으로 만든 카카오톡 테마. 리브의 네이비·아이보리 줄무늬와 메이의 그린·네이비 줄무늬",
+      "author": "FroGrizzly (KakaoTalk Theme Studio)",
+      "themeId": "com.kakao.talk.theme.rescenelitmet",
+      "version": "1.0.0",
+      "styleMode": "light",
+      "tags": [
+        "RESCENE",
+        "리센느",
+        "리트와 메트",
+        "Liv",
+        "리브",
+        "May",
+        "메이",
+        "라이트"
+      ],
+      "palette": {
+        "headerBg": "#F7F5EE",
+        "mainBg": "#F1EFE6",
+        "chatBg": "#E3E0D3",
+        "sendBubbleBg": "#22305A",
+        "receiveBubbleBg": "#1F5546",
+        "accent": "#1F5546"
+      },
+      "platforms": {
+        "ios": true,
+        "android": true
+      },
+      "urls": {
+        "kthemeRaw": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-LitMet/6aebb9f9fc8c7445f1cd0424b464cdfa1c127661/ios/rescene-litmet.ktheme",
+        "androidSplashRaw": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-LitMet/6aebb9f9fc8c7445f1cd0424b464cdfa1c127661/android/app/src/main/theme/drawable-xxhdpi/theme_splash_image.png",
+        "creditsUrl": "https://github.com/FroGrizzly/KakaoTalkTheme-RESCENE-LitMet/blob/main/CREDITS.md",
+        "iconPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-LitMet/6aebb9f9fc8c7445f1cd0424b464cdfa1c127661/previews/theme-icon.png",
+        "profilePreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-LitMet/6aebb9f9fc8c7445f1cd0424b464cdfa1c127661/previews/default-profile.png",
+        "chatPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-LitMet/6aebb9f9fc8c7445f1cd0424b464cdfa1c127661/previews/chat-bg.jpg",
+        "passcodePreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-LitMet/6aebb9f9fc8c7445f1cd0424b464cdfa1c127661/previews/passcode-bg.jpg",
+        "splashPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-LitMet/6aebb9f9fc8c7445f1cd0424b464cdfa1c127661/previews/splash-android.jpg"
+      },
+      "validation": {
+        "errors": 0,
+        "warnings": 0,
+        "infos": 3,
+        "passedChecks": 83,
+        "kthemeBytes": 4314589
+      },
+      "updatedAt": "2026-12-11T16:21:10Z"
+    },
     {
       "slug": "frogrizzly-kakaotalktheme-rescene-liv",
       "repo": "FroGrizzly/KakaoTalkTheme-RESCENE-Liv",
@@ -49,7 +102,7 @@
         "errors": 0,
         "warnings": 0,
         "infos": 4,
-        "passedChecks": 84,
+        "passedChecks": 87,
         "kthemeBytes": 5730562
       },
       "updatedAt": "2026-12-09T12:09:11Z"
@@ -100,7 +153,7 @@
         "errors": 0,
         "warnings": 0,
         "infos": 4,
-        "passedChecks": 84,
+        "passedChecks": 87,
         "kthemeBytes": 5800035
       },
       "updatedAt": "2026-12-09T09:53:17Z"
