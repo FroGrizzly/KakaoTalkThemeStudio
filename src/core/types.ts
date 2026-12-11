@@ -6,6 +6,7 @@ export type PreviewScreen =
   | 'shortform'
   | 'more'
   | 'chatroom'
+  | 'groupchat'
   | 'passcode'
   | 'banners'
   | 'themes'

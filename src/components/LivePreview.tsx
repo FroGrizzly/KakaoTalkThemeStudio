@@ -45,6 +45,41 @@ const MEMBER_PHOTOS: Record<string, string> = Object.fromEntries(
   ].map(([name, file]) => [name, `${import.meta.env.BASE_URL}preview/members/${file}.jpg`]),
 );
 
+// Group room: the 1:1 chatroom's story (원이's missing snacks) with more members joining in.
+type GroupChatEntry =
+  | { kind: 'system'; text: string }
+  | { kind: 'receive'; name: string; bubbles: string[][]; time: string }
+  | {
+      kind: 'send';
+      bubbles: string[][];
+      time: string;
+      unread: number;
+      /** Reply (답장) quoted above the first bubble */
+      reply?: { to: string; text: string };
+    }
+  | { kind: 'typing'; name: string };
+
+const GROUP_CHAT: GroupChatEntry[] = [
+  {
+    kind: 'receive',
+    name: '원이',
+    bubbles: [['누가 내 과자먹었냐?'], ['투게더에 약과까지 다 없어졌어', '분명 아침엔 있었는데']],
+    time: '오후 2:10',
+  },
+  { kind: 'receive', name: '메이', bubbles: [['저 아니에요']], time: '오후 2:10' },
+  { kind: 'receive', name: '제나', bubbles: [['저도 아니에요 오늘 과자 구경도 못 했어요']], time: '오후 2:10' },
+  {
+    kind: 'send',
+    bubbles: [['제가 안 먹었어요'], ['비포즈 중에 한 명일껄요?']],
+    time: '오후 2:11',
+    unread: 2,
+    reply: { to: '원이', text: '누가 내 과자먹었냐?' },
+  },
+  { kind: 'receive', name: '미나미', bubbles: [['저 아니에요 ㅠㅠ']], time: '오후 2:11' },
+  { kind: 'typing', name: '리브' },
+];
+const GROUP_CHAT_LAST_LINE = '저 아니에요 ㅠㅠ';
+
 const SCREEN_TABS: Array<{ id: PreviewScreen; label: string }> = [
   { id: 'friends', label: '친구' },
   { id: 'chats', label: '채팅' },
@@ -52,6 +87,7 @@ const SCREEN_TABS: Array<{ id: PreviewScreen; label: string }> = [
   { id: 'shortform', label: '숏폼' },
   { id: 'more', label: '더보기' },
   { id: 'chatroom', label: '대화방' },
+  { id: 'groupchat', label: '단체방' },
   { id: 'passcode', label: '잠금' },
   { id: 'banners', label: '배너·알림' },
   { id: 'themes', label: '테마 목록' },
@@ -192,6 +228,12 @@ function PhoneMockup({
     outline: showNinePatch ? '1.5px dashed var(--dw-color-danger)' : undefined,
   };
   const [typed, setTyped] = useState(false);
+  // Open the group room at its latest message, like KakaoTalk does
+  const groupScrollRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = groupScrollRef.current;
+    if (screen === 'groupchat' && el) el.scrollTop = el.scrollHeight;
+  }, [screen]);
   // Time the current screen was opened, shown as KakaoTalk's "오후 3:05" style
   const enteredAt = useMemo(() => new Date(), [screen]);
   const enteredAtLabel = `${enteredAt.getHours() < 12 ? '오전' : '오후'} ${
@@ -199,6 +241,7 @@ function PhoneMockup({
   }:${String(enteredAt.getMinutes()).padStart(2, '0')}`;
 
   // Friends & chats tabs: the main background (color + image) runs behind the status bar and header.
+  const isChatScreen = screen === 'chatroom' || screen === 'groupchat';
   const isMainScreen =
     screen === 'friends' ||
     screen === 'chats' ||
@@ -272,6 +315,158 @@ function PhoneMockup({
         {name[0]}
       </div>
     );
+
+  // Bubble styles for the group room: first bubble of a run has a tail, the rest use the group image.
+  const tailRadius = bubbles.tailStyle === 'none' ? bubbleRadius : bubbles.tailStyle === 'sharp' ? '2px' : '5px';
+  const ninePatchOutline = showNinePatch ? '1.5px dashed var(--dw-color-danger)' : undefined;
+  const recvFirstStyle: CSSProperties = recvImage?.style ?? {
+    backgroundColor: recvBg,
+    color: colors.receiveBubbleText,
+    borderRadius: bubbleRadius,
+    borderTopLeftRadius: tailRadius,
+    padding: bubblePad,
+    outline: ninePatchOutline,
+  };
+  const sendFirstStyle: CSSProperties = sendImage?.style ?? {
+    backgroundColor: sendBg,
+    color: colors.sendBubbleText,
+    borderRadius: bubbleRadius,
+    borderTopRightRadius: tailRadius,
+    padding: bubblePad,
+    outline: ninePatchOutline,
+  };
+  const sendGroupStyle: CSSProperties = sendGroupImage?.style ?? {
+    backgroundColor: sendBg,
+    color: colors.sendBubbleText,
+    borderRadius: bubbleRadius,
+    padding: bubblePad,
+    outline: ninePatchOutline,
+  };
+  const lines = (text: string[]) =>
+    text.map((line, i) => (
+      <span key={i}>
+        {i > 0 && <br />}
+        {line}
+      </span>
+    ));
+
+  const renderGroupMessages = () => (
+    <div ref={groupScrollRef} className="flex-1 space-y-2.5 overflow-y-auto px-3 py-2">
+      <div className="flex flex-col items-center gap-1">
+        <span
+          className="rounded-full bg-black/10 px-2.5 py-0.5 text-[10px] font-medium"
+          style={{ color: colors.dateText }}
+        >
+          2026년 12월 9일 수요일
+        </span>
+      </div>
+      {GROUP_CHAT.map((entry, i) => {
+        if (entry.kind === 'system') {
+          // MessageCellStyle-System: invite/join lines use the system text color
+          return (
+            <div key={i} className="flex flex-col items-center gap-1">
+              <span
+                className="rounded-full bg-black/10 px-2.5 py-0.5 text-[10px]"
+                style={{ color: colors.dateText }}
+              >
+                {entry.text}
+              </span>
+              {showContrast && (
+                <ContrastPill fg={colors.dateText} bg={colors.chatBg} min={3.0} label="시스템 메시지" />
+              )}
+            </div>
+          );
+        }
+        if (entry.kind === 'typing') {
+          // Typing indicator (입력 중), drawn with the receive bubble image
+          return (
+            <div key={i} className="flex items-start gap-2" aria-label={`${entry.name} 입력 중`}>
+              {renderAvatar(entry.name, 'h-8 w-8', 'rounded-xl', `${entry.name} 프로필`)}
+              <div>
+                <div className="mb-1 text-[10px] font-medium" style={{ color: colors.dateText }}>
+                  {entry.name}
+                </div>
+                <div className="relative flex items-center gap-1 text-xs leading-relaxed shadow-xs" style={recvFirstStyle}>
+                  {recvImage?.layer}
+                  {[0, 1, 2].map((d) => (
+                    <span
+                      key={d}
+                      className="inline-block h-1.5 w-1.5 animate-pulse rounded-full"
+                      style={{
+                        backgroundColor: colors.receiveBubbleText,
+                        opacity: 0.55,
+                        animationDelay: `${d * 200}ms`,
+                      }}
+                    />
+                  ))}
+                </div>
+              </div>
+            </div>
+          );
+        }
+        if (entry.kind === 'receive') {
+          return (
+            <div key={i} className="flex items-start gap-2">
+              {renderAvatar(entry.name, 'h-8 w-8', 'rounded-xl', `${entry.name} 프로필`)}
+              <div className="max-w-[72%]">
+                <div className="mb-1 text-[10px] font-medium" style={{ color: colors.dateText }}>
+                  {entry.name}
+                </div>
+                {entry.bubbles.map((text, j) => (
+                  <div key={j} className={`flex items-end gap-1.5 ${j > 0 ? 'mt-1' : ''}`}>
+                    <div
+                      className="relative text-xs leading-relaxed break-keep shadow-xs"
+                      style={j === 0 ? recvFirstStyle : recvGroupStyle}
+                    >
+                      {j === 0 ? recvImage?.layer : recvGroupImage?.layer}
+                      {lines(text)}
+                    </div>
+                    {j === entry.bubbles.length - 1 && (
+                      <span className="shrink-0 text-[9px]" style={{ color: colors.dateText }}>
+                        {entry.time}
+                      </span>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          );
+        }
+        return (
+          <div key={i} className="flex flex-col items-end gap-1">
+            {entry.bubbles.map((text, j) => (
+              <div key={j} className="flex items-end justify-end gap-1.5">
+                {j === entry.bubbles.length - 1 && (
+                  <div className="flex flex-col items-end leading-tight">
+                    <span className="text-[10px] font-bold" style={{ color: colors.unreadCountText }}>
+                      {entry.unread}
+                    </span>
+                    <span className="text-[9px]" style={{ color: colors.dateText }}>
+                      {entry.time}
+                    </span>
+                  </div>
+                )}
+                <div
+                  className="relative max-w-[180px] text-xs leading-relaxed break-keep shadow-xs"
+                  style={j === 0 ? sendFirstStyle : sendGroupStyle}
+                >
+                  {j === 0 ? sendImage?.layer : sendGroupImage?.layer}
+                  {j === 0 && entry.reply && (
+                    // Reply (답장): quoted message above a divider, all in the bubble text color
+                    <div className="mb-1 border-b pb-1" style={{ borderColor: tint(colors.sendBubbleText, 25) }}>
+                      <div className="text-[10px] font-bold">{entry.reply.to}에게 답장</div>
+                      <div className="truncate text-[10px] opacity-70">{entry.reply.text}</div>
+                    </div>
+                  )}
+                  {lines(text)}
+                </div>
+              </div>
+            ))}
+          </div>
+        );
+      })}
+    </div>
+  );
 
   const renderSectionTitle = (title: string, extra?: ReactNode) => (
     <div
@@ -433,7 +628,7 @@ function PhoneMockup({
             backgroundColor:
               isMainScreen || screen === 'shortform'
                 ? 'transparent'
-                : screen === 'chatroom'
+                : isChatScreen
                 ? colors.chatBg
                 : screen === 'passcode'
                   ? colors.passcodeBg
@@ -443,7 +638,7 @@ function PhoneMockup({
                 ? '#FFFFFF'
                 : screen === 'passcode'
                 ? colors.passcodeTitleText
-                : screen === 'chatroom'
+                : isChatScreen
                   ? colors.dateText
                   : colors.headerText,
           }}
@@ -596,6 +791,14 @@ function PhoneMockup({
                   unread: 3,
                 },
                 {
+                  name: '리센느 숙소',
+                  count: 6,
+                  msg: GROUP_CHAT_LAST_LINE,
+                  time: '오후 2:11',
+                  unread: 0,
+                  members: ['원이', '리브', '미나미', '메이'],
+                },
+                {
                   name: '원이',
                   msg: '비포즈 중에 한 명일껄요?',
                   time: '오후 2:11',
@@ -631,7 +834,14 @@ function PhoneMockup({
                     borderBottom: `1px solid ${colors.divider}`,
                   }}
                 >
-                  {'roomImage' in chat && chat.roomImage ? (
+                  {'members' in chat && chat.members ? (
+                    // Group room: 2x2 grid of member photos, like KakaoTalk's group room thumbnail
+                    <div className="grid h-10 w-10 shrink-0 grid-cols-2 gap-px overflow-hidden rounded-2xl">
+                      {chat.members.map((m) => (
+                        <img key={m} src={MEMBER_PHOTOS[m]} alt={`${m} 프로필`} className="h-full w-full object-cover" />
+                      ))}
+                    </div>
+                  ) : 'roomImage' in chat && chat.roomImage ? (
                     <img
                       src={chat.roomImage}
                       alt={`${chat.name} 방 이미지`}
@@ -655,6 +865,11 @@ function PhoneMockup({
                         style={{ color: colors.primaryText }}
                       >
                         {chat.name}
+                        {'count' in chat && chat.count ? (
+                          <span className="ml-1 font-medium" style={{ color: colors.secondaryText }}>
+                            {chat.count}
+                          </span>
+                        ) : null}
                       </span>
                       <span
                         className="shrink-0 text-[10px]"
@@ -695,7 +910,7 @@ function PhoneMockup({
           </div>
         )}
 
-        {screen === 'chatroom' && (
+        {isChatScreen && (
           <div
             className="relative flex min-h-0 flex-1 flex-col bg-cover bg-center"
             style={{
@@ -719,7 +934,13 @@ function PhoneMockup({
             >
               <div className="flex items-center gap-1.5" style={{ color: colors.dateText }}>
                 <ChevronLeft className="h-5 w-5" />
-                <span className="text-sm font-bold">원이</span>
+                {screen === 'groupchat' ? (
+                  <span className="text-sm font-bold">
+                    리센느 숙소 <span className="font-medium opacity-60">6</span>
+                  </span>
+                ) : (
+                  <span className="text-sm font-bold">원이</span>
+                )}
               </div>
               <div className="flex items-center gap-3" style={{ color: colors.dateText }}>
                 <Search className="h-4 w-4" />
@@ -728,6 +949,9 @@ function PhoneMockup({
             </div>
 
             {/* Messages */}
+            {screen === 'groupchat' ? (
+              renderGroupMessages()
+            ) : (
             <div className="flex-1 space-y-2.5 overflow-y-auto px-3 py-2">
               <div className="flex flex-col items-center gap-1">
                 <span
@@ -897,6 +1121,7 @@ function PhoneMockup({
                 </div>
               </div>
             </div>
+            )}
 
             {/* Input bar (guide 26.5.0): no input field. Click it to switch before/after typing. */}
             <button
@@ -1525,7 +1750,7 @@ function PhoneMockup({
           className="flex h-4 shrink-0 items-center justify-center"
           style={{
             backgroundColor:
-              screen === 'chatroom'
+              isChatScreen
                 ? colors.inputBarBg
                 : screen === 'passcode'
                   ? colors.passcodeKeypadBg
