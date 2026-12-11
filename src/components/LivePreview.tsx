@@ -87,7 +87,6 @@ const SCREEN_TABS: Array<{ id: PreviewScreen; label: string }> = [
   { id: 'shortform', label: '숏폼' },
   { id: 'more', label: '더보기' },
   { id: 'chatroom', label: '대화방' },
-  { id: 'groupchat', label: '단체방' },
   { id: 'passcode', label: '잠금' },
   { id: 'banners', label: '배너·알림' },
   { id: 'themes', label: '테마 목록' },
@@ -228,11 +227,11 @@ function PhoneMockup({
     outline: showNinePatch ? '1.5px dashed var(--dw-color-danger)' : undefined,
   };
   const [typed, setTyped] = useState(false);
-  // Open the group room at its latest message, like KakaoTalk does
-  const groupScrollRef = useRef<HTMLDivElement>(null);
+  // Open the chat room at its latest message, like KakaoTalk does
+  const chatScrollRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const el = groupScrollRef.current;
-    if (screen === 'groupchat' && el) el.scrollTop = el.scrollHeight;
+    const el = chatScrollRef.current;
+    if (screen === 'chatroom' && el) el.scrollTop = el.scrollHeight;
   }, [screen]);
   // Time the current screen was opened, shown as KakaoTalk's "오후 3:05" style
   const enteredAt = useMemo(() => new Date(), [screen]);
@@ -241,7 +240,7 @@ function PhoneMockup({
   }:${String(enteredAt.getMinutes()).padStart(2, '0')}`;
 
   // Friends & chats tabs: the main background (color + image) runs behind the status bar and header.
-  const isChatScreen = screen === 'chatroom' || screen === 'groupchat';
+  const isChatScreen = screen === 'chatroom';
   const isMainScreen =
     screen === 'friends' ||
     screen === 'chats' ||
@@ -350,8 +349,12 @@ function PhoneMockup({
       </span>
     ));
 
-  const renderGroupMessages = () => (
-    <div ref={groupScrollRef} className="flex-1 space-y-2.5 overflow-y-auto px-3 py-2">
+  // Contrast pills go on the first receive and first send message only
+  const firstRecvIdx = GROUP_CHAT.findIndex((e) => e.kind === 'receive');
+  const firstSendIdx = GROUP_CHAT.findIndex((e) => e.kind === 'send');
+  // min-h-0 lets the list shrink inside the flex column so it scrolls instead of overflowing
+  const renderChatMessages = () => (
+    <div ref={chatScrollRef} className="min-h-0 flex-1 space-y-2.5 overflow-y-auto px-3 py-2">
       <div className="flex flex-col items-center gap-1">
         <span
           className="rounded-full bg-black/10 px-2.5 py-0.5 text-[10px] font-medium"
@@ -359,6 +362,9 @@ function PhoneMockup({
         >
           2026년 12월 9일 수요일
         </span>
+        {showContrast && (
+          <ContrastPill fg={colors.dateText} bg={colors.chatBg} min={3.0} label="날짜" />
+        )}
       </div>
       {GROUP_CHAT.map((entry, i) => {
         if (entry.kind === 'system') {
@@ -420,6 +426,9 @@ function PhoneMockup({
                     >
                       {j === 0 ? recvImage?.layer : recvGroupImage?.layer}
                       {lines(text)}
+                      {showNinePatch && j === 0 && (
+                        <div className="pointer-events-none absolute inset-0 border border-cyan-400/80" />
+                      )}
                     </div>
                     {j === entry.bubbles.length - 1 && (
                       <span className="shrink-0 text-[9px]" style={{ color: colors.dateText }}>
@@ -428,6 +437,11 @@ function PhoneMockup({
                     )}
                   </div>
                 ))}
+                {showContrast && i === firstRecvIdx && (
+                  <div className="mt-1">
+                    <ContrastPill fg={colors.receiveBubbleText} bg={recvBg} label="상대 말풍선" />
+                  </div>
+                )}
               </div>
             </div>
           );
@@ -459,9 +473,18 @@ function PhoneMockup({
                     </div>
                   )}
                   {lines(text)}
+                  {showNinePatch && j === 0 && (
+                    <div className="pointer-events-none absolute inset-1 border border-emerald-500/80" />
+                  )}
                 </div>
               </div>
             ))}
+            {showContrast && i === firstSendIdx && (
+              <div className="flex gap-1">
+                <ContrastPill fg={colors.unreadCountText} bg={colors.chatBg} min={3.0} label="안읽음" />
+                <ContrastPill fg={colors.sendBubbleText} bg={sendBg} label="내 말풍선" />
+              </div>
+            )}
           </div>
         );
       })}
@@ -934,13 +957,9 @@ function PhoneMockup({
             >
               <div className="flex items-center gap-1.5" style={{ color: colors.dateText }}>
                 <ChevronLeft className="h-5 w-5" />
-                {screen === 'groupchat' ? (
-                  <span className="text-sm font-bold">
-                    리센느 숙소 <span className="font-medium opacity-60">6</span>
-                  </span>
-                ) : (
-                  <span className="text-sm font-bold">원이</span>
-                )}
+                <span className="text-sm font-bold">
+                  리센느 숙소 <span className="font-medium opacity-60">6</span>
+                </span>
               </div>
               <div className="flex items-center gap-3" style={{ color: colors.dateText }}>
                 <Search className="h-4 w-4" />
@@ -949,179 +968,7 @@ function PhoneMockup({
             </div>
 
             {/* Messages */}
-            {screen === 'groupchat' ? (
-              renderGroupMessages()
-            ) : (
-            <div className="flex-1 space-y-2.5 overflow-y-auto px-3 py-2">
-              <div className="flex flex-col items-center gap-1">
-                <span
-                  className="rounded-full bg-black/10 px-2.5 py-0.5 text-[10px] font-medium"
-                  style={{ color: colors.dateText }}
-                >
-                  2026년 12월 9일 수요일
-                </span>
-                {showContrast && (
-                  <ContrastPill fg={colors.dateText} bg={colors.chatBg} min={3.0} label="날짜" />
-                )}
-              </div>
-
-              {/* Receive message with tail */}
-              <div className="flex items-start gap-2">
-                {renderAvatar('원이', 'h-8 w-8', 'rounded-xl', '원이 프로필')}
-                <div className="max-w-[72%]">
-                  <div className="mb-1 text-[10px] font-medium" style={{ color: colors.dateText }}>
-                    원이
-                  </div>
-                  <div className="flex items-end gap-1.5">
-                    <div
-                      className="relative text-xs leading-relaxed shadow-xs"
-                      style={recvImage?.style ?? {
-                        backgroundColor: recvBg,
-                        color: colors.receiveBubbleText,
-                        borderRadius: bubbleRadius,
-                        borderTopLeftRadius:
-                          bubbles.tailStyle === 'none'
-                            ? bubbleRadius
-                            : bubbles.tailStyle === 'sharp'
-                              ? '2px'
-                              : '5px',
-                        padding: bubblePad,
-                        outline: showNinePatch ? '1.5px dashed var(--dw-color-danger)' : undefined,
-                      }}
-                    >
-                      {recvImage?.layer}
-                      누가 내 과자먹었냐?
-                      {showNinePatch && (
-                        <div className="pointer-events-none absolute inset-0 border border-cyan-400/80" />
-                      )}
-                    </div>
-                  </div>
-                  {/* Consecutive multi-line bubble: checks how the group image stretches vertically */}
-                  <div className="mt-1 flex items-end gap-1.5">
-                    <div className="relative text-xs leading-relaxed shadow-xs" style={recvGroupStyle}>
-                      {recvGroupImage?.layer}
-                      투게더에 약과까지 다 없어졌어
-                      <br />
-                      분명 아침엔 있었는데
-                    </div>
-                    <span className="shrink-0 text-[9px]" style={{ color: colors.dateText }}>
-                      오후 2:10
-                    </span>
-                  </div>
-                  {showContrast && (
-                    <div className="mt-1">
-                      <ContrastPill
-                        fg={colors.receiveBubbleText}
-                        bg={recvBg}
-                        label="상대 말풍선"
-                      />
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {/* Send message 1 (with tail) */}
-              <div className="flex flex-col items-end gap-1">
-                <div className="flex items-end justify-end gap-1.5">
-                  <div className="flex flex-col items-end leading-tight">
-                    <span
-                      className="text-[10px] font-bold"
-                      style={{ color: colors.unreadCountText }}
-                    >
-                      1
-                    </span>
-                    <span className="text-[9px]" style={{ color: colors.dateText }}>
-                      오후 2:11
-                    </span>
-                  </div>
-                  <div
-                    className="relative max-w-[180px] text-xs leading-relaxed shadow-xs"
-                    style={sendImage?.style ?? {
-                      backgroundColor: sendBg,
-                      color: colors.sendBubbleText,
-                      borderRadius: bubbleRadius,
-                      borderTopRightRadius:
-                        bubbles.tailStyle === 'none'
-                          ? bubbleRadius
-                          : bubbles.tailStyle === 'sharp'
-                            ? '2px'
-                            : '5px',
-                      padding: bubblePad,
-                      outline: showNinePatch ? '1.5px dashed var(--dw-color-danger)' : undefined,
-                    }}
-                  >
-                    {sendImage?.layer}
-                    {/* Reply (답장): quoted message above a divider, all in the bubble text color */}
-                    <div className="mb-1 border-b pb-1" style={{ borderColor: tint(colors.sendBubbleText, 25) }}>
-                      <div className="text-[10px] font-bold">원이에게 답장</div>
-                      <div className="truncate text-[10px] opacity-70">누가 내 과자먹었냐?</div>
-                    </div>
-                    제가 안 먹었어요
-                    {showNinePatch && (
-                      <div className="pointer-events-none absolute inset-1 border border-emerald-500/80" />
-                    )}
-                  </div>
-                </div>
-                {/* Consecutive bubble (no tail) */}
-                <div
-                  className="max-w-[170px] text-xs leading-relaxed shadow-xs"
-                  style={sendGroupImage?.style ?? {
-                    backgroundColor: sendBg,
-                    color: colors.sendBubbleText,
-                    borderRadius: bubbleRadius,
-                    padding: bubblePad,
-                    outline: showNinePatch ? '1.5px dashed var(--dw-color-danger)' : undefined,
-                  }}
-                >
-                  {sendGroupImage?.layer}
-                  비포즈 중에 한 명일껄요?
-                </div>
-                {showContrast && (
-                  <div className="flex gap-1">
-                    <ContrastPill
-                      fg={colors.unreadCountText}
-                      bg={colors.chatBg}
-                      min={3.0}
-                      label="안읽음"
-                    />
-                    <ContrastPill fg={colors.sendBubbleText} bg={sendBg} label="내 말풍선" />
-                  </div>
-                )}
-              </div>
-
-              {/* Typing indicator (입력 중): drawn with the receive bubble image */}
-              <div className="flex items-end gap-2 pl-10" aria-label="원이 입력 중">
-                <div
-                  className="relative flex items-center gap-1 text-xs leading-relaxed shadow-xs"
-                  style={recvImage?.style ?? {
-                    backgroundColor: recvBg,
-                    color: colors.receiveBubbleText,
-                    borderRadius: bubbleRadius,
-                    borderTopLeftRadius:
-                      bubbles.tailStyle === 'none'
-                        ? bubbleRadius
-                        : bubbles.tailStyle === 'sharp'
-                          ? '2px'
-                          : '5px',
-                    padding: bubblePad,
-                  }}
-                >
-                  {recvImage?.layer}
-                  {[0, 1, 2].map((d) => (
-                    <span
-                      key={d}
-                      className="inline-block h-1.5 w-1.5 animate-pulse rounded-full"
-                      style={{
-                        backgroundColor: colors.receiveBubbleText,
-                        opacity: 0.55,
-                        animationDelay: `${d * 200}ms`,
-                      }}
-                    />
-                  ))}
-                </div>
-              </div>
-            </div>
-            )}
+            {renderChatMessages()}
 
             {/* Input bar (guide 26.5.0): no input field. Click it to switch before/after typing. */}
             <button
