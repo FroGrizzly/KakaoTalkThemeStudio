@@ -8,18 +8,20 @@ import {
 } from './androidParsers';
 import {
   getContrastRatio,
+  getDeltaE,
   getRelativeLuminance,
   isSuspiciousAndroidAlphaOrder,
   isValidCssHex,
   parseAndroidHex,
   parseCssHex,
   suggestAccessibleForeground,
+  suggestDistinctState,
   type RgbaColor,
 } from './colorUtils';
 import { parseKakaoCss } from './iosCssParser';
 import { THEME_PRESETS } from './presets';
 import { BUBBLE_SLOTS, isBubbleStretchSeamless } from './bubbleImage';
-import { bytesToDataUrl, decodePngRgba, inspectNinePatchRgba, inspectPngBytes } from './pngUtils';
+import { bytesToDataUrl, decodePngRgba, inspectNinePatchRgba, inspectPngBytes, samplePngCenterHex } from './pngUtils';
 import {
   ANDROID_REQUIRED_COLOR_KEYS,
   ANDROID_REQUIRED_STRING_KEYS,
@@ -31,6 +33,7 @@ import {
   RESERVED_SAMPLE_THEME_IDS,
 } from './specProfiles';
 import type {
+  AssetSlotId,
   DetectedArchiveKind,
   InspectedAssetEntry,
   PreviewScreen,
@@ -103,6 +106,22 @@ export const CONTRAST_RULES: ContrastCheckRule[] = [
     screen: 'chatroom',
   },
   {
+    id: 'contrast-send-bubble-pressed',
+    label: '내 말풍선 텍스트 ↔ 누른 내 말풍선 배경',
+    fgKey: 'sendBubbleText',
+    bgKey: 'sendBubblePressedBg',
+    minRatio: 4.5,
+    screen: 'chatroom',
+  },
+  {
+    id: 'contrast-receive-bubble-pressed',
+    label: '상대 말풍선 텍스트 ↔ 누른 상대 말풍선 배경',
+    fgKey: 'receiveBubbleText',
+    bgKey: 'receiveBubblePressedBg',
+    minRatio: 4.5,
+    screen: 'chatroom',
+  },
+  {
     id: 'contrast-chat-date',
     label: '대화방 시간/날짜 ↔ 대화방 배경',
     fgKey: 'dateText',
@@ -135,6 +154,85 @@ export const CONTRAST_RULES: ContrastCheckRule[] = [
     screen: 'passcode',
   },
 ];
+
+/** Minimum CIE76 ΔE between a normal color and its pressed/selected color. */
+export const STATE_MIN_DELTA_E = 8;
+
+export interface StateDistinctRule {
+  id: string;
+  label: string;
+  /** Normal (unselected) color */
+  baseKey: keyof ThemeColors;
+  /** Pressed / selected color that must stand apart from baseKey */
+  stateKey: keyof ThemeColors;
+  /** Foreground that must stay readable on the state color (used for the suggested fix) */
+  keep?: { key: keyof ThemeColors; minRatio: number };
+  /** The colors are unused when every one of these slots has a custom image */
+  imageSlots?: AssetSlotId[];
+  screen: PreviewScreen;
+}
+
+export const STATE_RULES: StateDistinctRule[] = [
+  {
+    id: 'state-send-pressed',
+    label: '누른 내 말풍선',
+    baseKey: 'sendBubbleBg',
+    stateKey: 'sendBubblePressedBg',
+    keep: { key: 'sendBubbleText', minRatio: 4.5 },
+    screen: 'chatroom',
+  },
+  {
+    id: 'state-receive-pressed',
+    label: '누른 상대 말풍선',
+    baseKey: 'receiveBubbleBg',
+    stateKey: 'receiveBubblePressedBg',
+    keep: { key: 'receiveBubbleText', minRatio: 4.5 },
+    screen: 'chatroom',
+  },
+  {
+    id: 'state-list-pressed',
+    label: '누른 목록 항목',
+    baseKey: 'mainBg',
+    stateKey: 'pressedCellBg',
+    keep: { key: 'primaryText', minRatio: 4.5 },
+    screen: 'chats',
+  },
+  {
+    id: 'state-tab-selected',
+    label: '선택한 탭 아이콘',
+    baseKey: 'tabIconNormal',
+    stateKey: 'tabIconSelected',
+    keep: { key: 'tabBarBg', minRatio: 3.0 },
+    imageSlots: ['tabFriends', 'tabChats', 'tabOpenChats', 'tabShopping', 'tabMore'],
+    screen: 'friends',
+  },
+  {
+    id: 'state-passcode-bullet',
+    label: '입력한 암호 도트',
+    baseKey: 'passcodeBulletEmpty',
+    stateKey: 'passcodeBulletFilled',
+    imageSlots: ['passcodeBullet1', 'passcodeBullet2', 'passcodeBullet3', 'passcodeBullet4'],
+    screen: 'passcode',
+  },
+];
+
+function stateIssue(
+  rule: { id: string; label: string; screen: PreviewScreen },
+  deltaE: number,
+  platform: ValidationIssue['platform'],
+  extra: Partial<ValidationIssue> = {},
+): ValidationIssue {
+  return {
+    id: rule.id,
+    severity: 'warning',
+    category: 'contrast',
+    title: `${rule.label} 상태가 평소와 거의 구분되지 않습니다 (ΔE ${deltaE.toFixed(1)})`,
+    detail: `기본색과 상태색의 차이를 Studio 권장 기준인 ΔE ${STATE_MIN_DELTA_E} 이상으로 조정하세요.`,
+    platform,
+    focusScreen: rule.screen,
+    ...extra,
+  };
+}
 
 function buildSummary(issues: ValidationIssue[], passedChecks: number) {
   return {
@@ -423,6 +521,28 @@ export function validateThemeProject(
         focusColorKey: pair.key,
       });
     } else if (sep !== null) {
+      passedChecks += 1;
+    }
+  }
+
+  // Pressed / selected states must differ visibly from the normal color
+  for (const rule of STATE_RULES) {
+    if (rule.imageSlots?.every((slot) => theme.assets[slot])) continue;
+    const deltaE = getDeltaE(theme.colors[rule.baseKey], theme.colors[rule.stateKey]);
+    if (deltaE === null) continue;
+    if (deltaE < STATE_MIN_DELTA_E) {
+      const suggested = suggestDistinctState(
+        theme.colors[rule.baseKey],
+        STATE_MIN_DELTA_E,
+        rule.keep ? { fgHex: theme.colors[rule.keep.key], minRatio: rule.keep.minRatio } : undefined,
+      );
+      const issue = stateIssue(rule, deltaE, 'both', { focusColorKey: rule.stateKey });
+      if (suggested) {
+        issue.detail += ` 추천 색: ${suggested}`;
+        issue.autoFix = { type: 'fix-color', key: rule.stateKey, suggestedColor: suggested };
+      }
+      issues.push(issue);
+    } else {
       passedChecks += 1;
     }
   }
@@ -1202,6 +1322,40 @@ export async function validateArchiveBytes(
       parsedCss.blocks
         .find((b) => b.selector === sel)
         ?.declarations.find((d) => d.property === prop)?.value;
+
+    // A group or @2x variant can differ even when the first @3x bubble passes.
+    for (const side of ['Send', 'Receive'] as const) {
+      const block = `MessageCellStyle-${side}`;
+      const text = getBlockHex(block, '-ios-selected-text-color') ?? getBlockHex(block, '-ios-text-color');
+      const label = side === 'Send' ? '누른 내 말풍선' : '누른 상대 말풍선';
+      for (const variant of ['01', '02']) {
+        const base = `${rootPrefix}Images/chatroomBubble${side}${variant}`;
+        for (const suffix of ['@3x', '@2x', '']) {
+          const normal = zip.files[`${base}${suffix}.png`];
+          const location = `${base}Selected${suffix}.png`;
+          const selected = zip.files[location];
+          if (!normal || !selected) continue;
+          const normalHex = await samplePngCenterHex(await normal.async('uint8array'));
+          const selectedHex = await samplePngCenterHex(await selected.async('uint8array'));
+          if (!normalHex || !selectedHex) continue;
+          const id = `${side.toLowerCase()}-${variant}${suffix}`;
+          const deltaE = getDeltaE(normalHex, selectedHex);
+          if (deltaE !== null && deltaE < STATE_MIN_DELTA_E) {
+            issues.push(stateIssue({ id: `ios-state-${id}`, label, screen: 'chatroom' }, deltaE, 'ios', { location }));
+          } else if (deltaE !== null) passedChecks += 1;
+          const ratio = text ? getContrastRatio(text, selectedHex) : null;
+          if (ratio === null) continue;
+          if (ratio < 4.5) {
+            issues.push({
+              id: `ios-contrast-pressed-${id}`, severity: 'warning', category: 'contrast',
+              title: `${label}의 글자 대비가 낮습니다 (${ratio.toFixed(2)}:1)`,
+              detail: '선택 상태의 글자와 말풍선 배경 대비를 4.5:1 이상으로 조정하세요.',
+              platform: 'ios', focusScreen: 'chatroom', location,
+            });
+          } else passedChecks += 1;
+        }
+      }
+    }
 
     const mainBg = getBlockHex('MainViewStyle-Primary', 'background-color');
     const mainText = getBlockHex('MainViewStyle-Primary', '-ios-text-color');

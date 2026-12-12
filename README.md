@@ -28,6 +28,9 @@ GitHub Pages 정적 웹 환경만으로 동작하는 카카오톡(iOS `.ktheme` 
 - iOS `.ktheme`: `KakaoTalkTheme.css` + `Images/` 루트 평탄화 구조로 패키징합니다.
 - Android Gradle 프로젝트 ZIP: `AndroidManifest.xml`, `colors.xml`, `strings.xml`, `drawable-xhdpi`/`xxhdpi`, `.9.png` 말풍선과 선택형 `.github/workflows/build-apk.yml`을 포함합니다.
 - 파일 검증기(`.ktheme` · Android ZIP · `.apk`): 구조, 패키지 ID, CSS/XML 문법, PNG 해상도·`@2x`/`@3x` 비율·9-Patch 테두리, 컴파일 APK의 바이너리 `AXML`·`npTc` 청크·서명 블록 정적 확인, WCAG 2.1 명암비 검사 및 Markdown/JSON 리포트 저장을 지원합니다.
+- Studio는 말풍선·목록·하단 탭·암호 표시의 기본색과 상태색 차이가 ΔE 8 미만이면 경고합니다. ΔE 8은 Studio 자체 기준입니다. 모든 탭이나 암호 표시를 이미지로 지정한 경우 해당 색상 검사를 생략합니다.
+- iOS 파일 검증기는 기본 이름 규칙을 따르는 첫 말풍선과 연속 말풍선의 일반·선택 이미지 중앙 색상을 배율별로 비교합니다. 선택한 말풍선의 글자 대비가 4.5:1 미만이면 경고합니다. 사진이나 패턴이 있는 말풍선은 실제 기기에서도 확인하세요.
+- 갤러리 CI는 iOS 파일과 복원한 Studio 프로젝트에 오류나 경고가 있으면 배포를 중단합니다.
 
 ## 로컬 개발 및 테스트
 

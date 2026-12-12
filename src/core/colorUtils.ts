@@ -192,6 +192,66 @@ export function suggestAccessibleForeground(
   return darken ? '#111827' : '#F8FAFC';
 }
 
+function toLab(color: RgbaColor): [number, number, number] {
+  const r = linearizeChannel(color.r);
+  const g = linearizeChannel(color.g);
+  const b = linearizeChannel(color.b);
+  // sRGB -> XYZ (D65), normalized by the white point
+  const x = (r * 0.4124 + g * 0.3576 + b * 0.1805) / 0.95047;
+  const y = r * 0.2126 + g * 0.7152 + b * 0.0722;
+  const z = (r * 0.0193 + g * 0.1192 + b * 0.9505) / 1.08883;
+  const f = (t: number) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
+  return [116 * f(y) - 16, 500 * (f(x) - f(y)), 200 * (f(y) - f(z))];
+}
+
+function toHex(color: RgbaColor): string {
+  return `#${[color.r, color.g, color.b].map((c) => c.toString(16).padStart(2, '0')).join('')}`.toUpperCase();
+}
+
+/**
+ * CIE76 color difference (ΔE) between two CSS hex colors, with alpha composited over white.
+ */
+export function getDeltaE(aHex: string, bHex: string): number | null {
+  const white: RgbaColor = { r: 255, g: 255, b: 255, a: 1 };
+  const a = parseCssHex(aHex);
+  const b = parseCssHex(bHex);
+  if (!a || !b) return null;
+  const la = toLab(a.a < 1 ? blendOver(a, white) : a);
+  const lb = toLab(b.a < 1 ? blendOver(b, white) : b);
+  return Math.hypot(la[0] - lb[0], la[1] - lb[1], la[2] - lb[2]);
+}
+
+/**
+ * Suggests a state color (pressed/selected) that differs from baseHex by at least minDeltaE.
+ * Blends the base toward black on light bases and toward white on dark ones (the other way if
+ * that fails), and keeps `keep.fgHex` readable on the result when given.
+ */
+export function suggestDistinctState(
+  baseHex: string,
+  minDeltaE: number,
+  keep?: { fgHex: string; minRatio: number },
+): string | null {
+  const base = parseCssHex(baseHex);
+  if (!base) return null;
+  const black: RgbaColor = { r: 0, g: 0, b: 0, a: 1 };
+  const white: RgbaColor = { r: 255, g: 255, b: 255, a: 1 };
+  const light = getRelativeLuminance(base) > 0.18;
+  for (const target of light ? [black, white] : [white, black]) {
+    for (let step = 1; step <= 40; step += 1) {
+      const t = step / 40;
+      const hex = toHex({
+        r: Math.round(base.r + (target.r - base.r) * t),
+        g: Math.round(base.g + (target.g - base.g) * t),
+        b: Math.round(base.b + (target.b - base.b) * t),
+        a: 1,
+      });
+      if (keep && (getContrastRatio(keep.fgHex, hex) ?? 0) < keep.minRatio) continue;
+      if ((getDeltaE(baseHex, hex) ?? 0) >= minDeltaE) return hex;
+    }
+  }
+  return null;
+}
+
 /**
  * Heuristic check for common Android colors.xml bug: writing CSS #RRGGBBAA
  * (e.g. #FFFFFF80) when Android expects #AARRGGBB (#80FFFFFF).
