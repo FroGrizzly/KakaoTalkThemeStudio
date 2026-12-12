@@ -90,7 +90,7 @@ label:has(input.sr-only:focus-visible) {
 .preview-controls button { min-height: 44px; min-width: 44px; }
 .preview-controls button:focus-visible { outline-offset: -3px; outline-color: currentColor; }
 /* FroGrizzly colors stay outside the simulated KakaoTalk screens. */
-.app-bar, .mobile-nav, .gallery, .mini-stage {
+.app-bar, .mobile-nav, .gallery {
   --cream: rgb(255 252 246);
   --cocoa: rgb(56 39 31);
   --moss: rgb(64 104 74);

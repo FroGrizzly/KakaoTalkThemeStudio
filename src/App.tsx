@@ -56,7 +56,6 @@ export function App() {
     redo,
   } = useStudioStore();
 
-  const [stageHost, setStageHost] = useState<HTMLDivElement | null>(null);
   const [exportOpen, setExportOpen] = useState(false);
   const [mobileStudioPane, setMobileStudioPane] = useState<MobileStudioPane>('preview');
   const deepLinkHandledRef = useRef(false);
@@ -196,7 +195,7 @@ export function App() {
           <nav aria-label="작업 모드 전환" className="hidden md:flex">{navigation}</nav>
 
           {/* Right Controls — Desktop full set, Mobile minimal 44pt actions */}
-          <div className="flex shrink-0 items-center gap-1.5 md:gap-2">
+          <div className="header-actions flex items-center gap-1.5 md:gap-2">
             {mode === 'studio' && (
               <>
                 {/* Desktop Preset selector */}
@@ -258,7 +257,7 @@ export function App() {
               </button>
             )}
 
-            <BackgroundMusic host={stageHost} />
+            <BackgroundMusic />
             <label
               aria-label="파일 가져오기"
               className="inline-flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-border bg-surface px-3 text-xs font-semibold text-text-primary hover:bg-canvas active:bg-canvas md:rounded-lg md:px-2.5 md:py-1.5"
@@ -281,6 +280,7 @@ export function App() {
               <button
                 type="button"
                 onClick={() => setExportOpen(true)}
+                aria-label={canNativeShare ? '공유 · 저장' : '내보내기'}
                 className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-accent px-3.5 text-xs font-bold text-accent-foreground shadow-xs hover:opacity-90 active:opacity-80 md:rounded-lg md:px-3.5 md:py-1.5"
               >
                 {canNativeShare ? (
@@ -294,7 +294,6 @@ export function App() {
           </div>
         </div>
       </header>
-      <div className="shrink-0" ref={setStageHost} />
 
       {/* Status feedback banner */}
       {statusMessage && (

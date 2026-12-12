@@ -1,10 +1,9 @@
 import { Loader2, Music2, Pause } from 'lucide-react';
 import { useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { MiniStage } from './MiniStage';
 import { useStudioStore } from '../store/useStudioStore';
 
-export function BackgroundMusic({ host }: { host: HTMLDivElement | null }) {
+export function BackgroundMusic() {
   const [hidden, setHidden] = useState(false);
   const [playing, setPlaying] = useState<HTMLAudioElement | null>(null);
   const audio = useRef<HTMLAudioElement>(null);
@@ -45,8 +44,8 @@ export function BackgroundMusic({ host }: { host: HTMLDivElement | null }) {
         onWaiting={() => { if (!audio.current?.paused) setState('loading'); }}
         onError={() => setState('paused')}
       />
-      {host && playing && active && !hidden && createPortal(
-        <MiniStage audio={playing} onHide={() => setHidden(true)} />, host,
+      {playing && active && !hidden && (
+        <MiniStage audio={playing} onHide={() => setHidden(true)} />
       )}
       <button
         type="button"

@@ -1,37 +1,83 @@
-.mini-stage {
+/* The stage uses only the space left between the header controls. */
+.header-actions { flex-shrink: 0; }
+.header-actions:has(.mini-stage) { min-width: 0; flex-shrink: 1; }
+.header-actions > :not(.mini-stage), .app-bar nav { flex-shrink: 0; }
+.app-bar:has(.mini-stage) .brand { flex-shrink: 0; }
+.app-bar .mini-stage {
+  container-type: inline-size;
+  width: 310px;
+  min-width: 80px;
+  height: 48px;
   display: flex;
   align-items: center;
-  justify-content: center;
-  flex: none;
-  gap: clamp(4px, 2vw, 26px);
-  background: linear-gradient(to bottom, var(--cream), var(--oat));
-  border-bottom: 1px solid var(--edge);
-  color: var(--cocoa);
+  justify-content: flex-end;
+  border-radius: 12px;
+  position: relative;
 }
-.stage-song { width: clamp(88px, 20vw, 124px); line-height: 1.2; }
+.stage-song {
+  min-width: 0;
+  text-align: right;
+  margin-right: 10px;
+  line-height: 1.2;
+}
 .stage-song span {
-  display: flex;
-  align-items: center;
-  gap: 4px;
   color: var(--moss);
   font-size: 10px;
   font-weight: 750;
   letter-spacing: .09em;
 }
-.stage-song strong { display: block; margin-top: 4px; font-size: clamp(12px, 2vw, 16px); }
-.mini-stage button {
-  width: 44px;
-  height: 44px;
-  display: grid;
-  place-items: center;
+.stage-song strong { display: block; font-size: 13px; white-space: nowrap; }
+.stage-close {
+  position: absolute;
+  top: 0;
+  right: 0;
+  opacity: 0;
   color: var(--latte);
-  border-radius: 50%;
 }
-.mini-stage button:hover { background: var(--cream); }
+.mini-stage:is(:hover, :focus-visible) .stage-close { opacity: 1; }
 .stage-dolls {
   display: flex;
-  width: min(52vw, 324px);
+  width: min(100% - 105px, 190px);
   --thread: rgb(80 48 35);
+}
+@container (max-width: 240px) {
+  .stage-song {
+    position: absolute;
+    bottom: 1px;
+    margin: 0;
+    width: min(100%, 140px);
+    text-align: center;
+  }
+  .stage-song span { display: none; }
+  .stage-song strong { font-size: 10px; }
+  .stage-dolls { margin-bottom: 11px; width: min(100%, 140px); }
+}
+@container (max-width: 82px) {
+  .stage-song strong { font-size: 9px; }
+}
+@media (hover: none) {
+  .mini-stage:hover:not(:focus-visible) .stage-close { opacity: 0; }
+}
+@media (max-width: 950px) {
+  .app-bar label span { display: none; }
+}
+@media (max-width: 480px) {
+  .app-bar:has(.mini-stage) .brand-caption,
+  .app-bar:has(.mini-stage) .brand-name span { display: none; }
+}
+@media (max-width: 365px) {
+  .app-bar:has(.mini-stage) .brand-name { display: none; }
+}
+@media (max-width: 550px), (min-width: 768px) and (max-width: 980px), (min-width: 1280px) and (max-width: 1440px) {
+  .app-bar[data-mode="studio"]:has(.mini-stage) .brand > span { display: none; }
+}
+@media (max-width: 1440px) {
+  .app-bar[data-mode="studio"] label span { display: none; }
+}
+@media (max-width: 440px) {
+  .app-bar[data-mode="studio"] .header-actions > button:last-child span { display: none; }
+  .app-bar[data-mode="studio"] .header-actions { gap: 3px; }
+  .app-bar[data-mode="studio"] .mini-stage { min-width: 70px; }
 }
 .stage-dolls svg { width: 20%; overflow: visible; }
 .stage-dolls .pup { --fur: papayawhip; --coat: darkseagreen; }

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Music2, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { currentSong, danceAt } from './stageDance';
 import './MiniStage.css';
 
@@ -55,7 +55,7 @@ function bindDoll(svg: SVGSVGElement, index: number) {
 }
 
 export function MiniStage({ audio, onHide }: { audio: HTMLAudioElement; onHide: () => void }) {
-  const group = useRef<HTMLDivElement>(null);
+  const group = useRef<HTMLSpanElement>(null);
   const [song, setSong] = useState(() => currentSong(audio.currentTime));
 
   useEffect(() => {
@@ -94,15 +94,21 @@ export function MiniStage({ audio, onHide }: { audio: HTMLAudioElement; onHide: 
   }, [audio]);
 
   return (
-    <aside className="mini-stage" aria-label="리센느 미니 스테이지">
-      <div className="stage-song">
-        <span><Music2 size={12} /> RESCENE</span>
+    <button
+      type="button"
+      className="mini-stage"
+      onClick={onHide}
+      aria-label={`리센느 ${song.title} 재생 중, 인형 숨기기`}
+      title={`RESCENE · ${song.title} — 인형 숨기기`}
+    >
+      <span className="stage-song">
+        <span>RESCENE</span>
         <strong>{song.title}</strong>
-      </div>
-      <div ref={group} className="stage-dolls" aria-hidden="true">
+      </span>
+      <span ref={group} className="stage-dolls" aria-hidden="true">
         {animals.map(animal => <Doll key={animal} animal={animal} />)}
-      </div>
-      <button type="button" aria-label="미니 스테이지 숨기기" title="음악만 듣기" onClick={onHide}><X size={16} /></button>
-    </aside>
+      </span>
+      <X className="stage-close" size={14} aria-hidden="true" />
+    </button>
   );
 }
