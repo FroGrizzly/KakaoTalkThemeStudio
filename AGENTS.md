@@ -1,9 +1,10 @@
 # Project Agent Rules (`KakaoTalkThemeStudio`)
 
-## 1. Absolute Rule — NO Image Generation (`이미지 생성 금지`)
-- Agents **MUST NOT** generate, synthesize, or AI-edit any images or photographs (including `image-generator`, `generate_image`, Gemini image editing, diffusion models, or any AI inpainting/retouching).
+## 1. Real Photos and Character Artwork (실사와 캐릭터 구분)
+- Agents may generate or adapt clearly stylized character artwork, including clay dolls, using supplied character and video references for poses. Identify generated artwork and its references in credits.
+- Never generate or AI-edit real-person photos, photorealistic likenesses, or documentary captures. Do not present generated characters as real photographs.
 - Theme photos **MUST** be genuine original photographs (either public-licensed CC BY / Public Domain originals or owner-provided real photos/captures).
-- Allowed processing is strictly deterministic non-generative engineering only: cropping, face-landmark centering, resizing (`@2x`/`@3x`, `xhdpi`/`xxhdpi`), readability gradient scrims, and geometric UI elements (bubbles, hairline bars, flat icons/badges).
+- For real photos and captures, allowed processing is strictly deterministic non-generative engineering only: cropping, face-landmark centering, resizing (`@2x`/`@3x`, `xhdpi`/`xxhdpi`), readability gradient scrims, and geometric UI elements (bubbles, hairline bars, flat icons/badges).
 - If a requested real photo cannot be fetched directly (for example, YouTube anti-bot gate or login wall), stop and ask the owner to supply the real capture/file rather than generating an image.
 
 ## 2. Public vs Private Theme Policy
