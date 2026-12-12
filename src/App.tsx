@@ -16,6 +16,7 @@ import {
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ExportModal } from './components/ExportModal';
 import { FileValidatorView } from './components/FileValidatorView';
+import { BackgroundMusic } from './components/BackgroundMusic';
 import { GalleryView } from './components/GalleryView';
 import { GuideReferenceView } from './components/GuideReferenceView';
 import { InspectorPanel } from './components/InspectorPanel';
@@ -256,6 +257,7 @@ export function App() {
               </button>
             )}
 
+            <BackgroundMusic />
             <label
               aria-label="파일 가져오기"
               className="inline-flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-border bg-surface px-3 text-xs font-semibold text-text-primary hover:bg-canvas active:bg-canvas md:rounded-lg md:px-2.5 md:py-1.5"
