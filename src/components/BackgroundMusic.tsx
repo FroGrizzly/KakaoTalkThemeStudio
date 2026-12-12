@@ -1,5 +1,5 @@
 import { Loader2, Music2, Pause } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { MiniStage } from './MiniStage';
 import { useStudioStore } from '../store/useStudioStore';
 
@@ -10,6 +10,8 @@ export function BackgroundMusic() {
   const [state, setState] = useState<'paused' | 'loading' | 'playing'>('paused');
   const setStatusMessage = useStudioStore((store) => store.setStatusMessage);
   const active = state !== 'paused';
+
+  const removeStage = useCallback(() => setPlaying(null), []);
 
   async function toggle() {
     const player = audio.current;
@@ -44,8 +46,13 @@ export function BackgroundMusic() {
         onWaiting={() => { if (!audio.current?.paused) setState('loading'); }}
         onError={() => setState('paused')}
       />
-      {playing && active && !hidden && (
-        <MiniStage audio={playing} onHide={() => setHidden(true)} />
+      {playing && (
+        <MiniStage
+          audio={playing}
+          visible={active && !hidden}
+          onHide={() => setHidden(true)}
+          onExited={removeStage}
+        />
       )}
       <button
         type="button"

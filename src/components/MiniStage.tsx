@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { currentSong, danceAt } from './stageDance';
 import './MiniStage.css';
@@ -54,9 +54,27 @@ function bindDoll(svg: SVGSVGElement, index: number) {
   };
 }
 
-export function MiniStage({ audio, onHide }: { audio: HTMLAudioElement; onHide: () => void }) {
+interface MiniStageProps {
+  audio: HTMLAudioElement;
+  visible: boolean;
+  onHide: () => void;
+  onExited: () => void;
+}
+
+export function MiniStage({ audio, visible, onHide, onExited }: MiniStageProps) {
   const group = useRef<HTMLSpanElement>(null);
   const [song, setSong] = useState(() => currentSong(audio.currentTime));
+
+  useLayoutEffect(() => {
+    if (visible) return;
+    // Wait only for transitions that actually started, including a partial reversal.
+    const transitions = group.current!.getAnimations({ subtree: true });
+    let cancelled = false;
+    Promise.allSettled(transitions.map(t => t.finished)).then(() => {
+      if (!cancelled) onExited();
+    });
+    return () => { cancelled = true; };
+  }, [visible, onExited]);
 
   useEffect(() => {
     const stage = group.current!;
@@ -97,6 +115,8 @@ export function MiniStage({ audio, onHide }: { audio: HTMLAudioElement; onHide: 
     <button
       type="button"
       className="mini-stage"
+      disabled={!visible}
+      aria-hidden={!visible}
       onClick={onHide}
       aria-label={`리센느 ${song.title} 재생 중, 인형 숨기기`}
       title={`RESCENE · ${song.title} — 인형 숨기기`}

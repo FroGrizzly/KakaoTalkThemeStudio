@@ -80,8 +80,38 @@
   .app-bar[data-mode="studio"] .mini-stage { min-width: 70px; }
 }
 .stage-dolls svg { width: 20%; overflow: visible; }
-.stage-dolls .pup { --fur: papayawhip; --coat: darkseagreen; }
-.stage-dolls .cat { --fur: peachpuff; --coat: lightskyblue; }
-.stage-dolls .bunny { --fur: floralwhite; --coat: lightcoral; }
-.stage-dolls .bear { --fur: burlywood; --coat: gold; }
-.stage-dolls .chick { --fur: khaki; --coat: plum; }
+.stage-dolls .pup { --slot: 0; --fur: papayawhip; --coat: darkseagreen; }
+.stage-dolls .cat { --slot: 1; --fur: peachpuff; --coat: lightskyblue; }
+.stage-dolls .bunny { --slot: 2; --fur: floralwhite; --coat: lightcoral; }
+.stage-dolls .bear { --slot: 3; --fur: burlywood; --coat: gold; }
+.stage-dolls .chick { --slot: 4; --fur: khaki; --coat: plum; }
+
+/* Keep the dolls behind the control as they cross its edge. */
+.mini-stage + .music-toggle { position: relative; }
+.mini-stage + .music-toggle[aria-pressed="false"]:not(:hover) { background: var(--cream); }
+.app-bar .mini-stage:disabled { opacity: 1; pointer-events: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .stage-dolls svg {
+    /* Each doll spans one fifth of the row. Aim just inside the button. */
+    --tucked: translateX(calc((4.5 - var(--slot)) * 100% + 22px)) rotate(22deg) scale(.2);
+    transform-origin: center;
+    transition: transform 420ms cubic-bezier(.22,.76,.31,1.08), opacity 90ms;
+    transition-delay: calc(var(--slot) * 44ms);
+  }
+  .stage-song { transition: opacity 180ms 240ms; }
+
+  @starting-style {
+    .stage-dolls svg { transform: var(--tucked); opacity: 0; }
+    .stage-song { opacity: 0; }
+  }
+
+  .mini-stage:disabled .stage-dolls svg {
+    --delay: calc((4 - var(--slot)) * 36ms);
+    transform: var(--tucked);
+    opacity: 0;
+    transition: transform 300ms cubic-bezier(.5,0,.8,.45) var(--delay),
+                opacity 100ms calc(var(--delay) + 200ms);
+  }
+  .mini-stage:disabled .stage-song { opacity: 0; transition-delay: 0ms; }
+}
