@@ -89,27 +89,110 @@ label:has(input.sr-only:focus-visible) {
 :root[data-theme="light"] { color-scheme: light; }
 .preview-controls button { min-height: 44px; min-width: 44px; }
 .preview-controls button:focus-visible { outline-offset: -3px; outline-color: currentColor; }
-.app-bar { background: var(--dw-color-surface); }
-.app-bar > div { max-width: 1512px; margin-inline: auto; }
-.app-bar :is(button, label, select), .gallery :is(button, summary, a), .studio-switch button { min-height: 44px; min-width: 44px; }
-.app-bar nav button { font-size: 14px; }
-.app-bar nav button[aria-current],.studio-switch [aria-pressed=true] { font-weight: 800; }
+/* FroGrizzly colors stay outside the simulated KakaoTalk screens. */
+.app-bar, .mobile-nav, .gallery {
+  --cream: rgb(255 252 246);
+  --cocoa: rgb(56 39 31);
+  --moss: rgb(64 104 74);
+  --latte: rgb(118 103 91);
+  --edge: rgb(230 221 207);
+  --butter: rgb(255 218 104);
+  --oat: rgb(243 236 225);
+  background: var(--cream);
+  color: var(--cocoa);
+  letter-spacing: -.025em;
+}
+.app-bar { border-bottom: 1px solid var(--edge); }
+.app-bar > div, .gallery-shell { width: min(94%, 1480px); margin-inline: auto; }
+.app-bar > div { min-height: 73px; }
+.app-bar :is(button, label, select), .gallery :is(button, summary, a), .studio-switch button {
+  min-height: 44px;
+  min-width: 44px;
+}
 .app-bar select { max-width: clamp(148px, 15vw, 272px); }
-.app-bar label { font-size: 14px; }
-.app-bar .brand-mark {
-  background: light-dark(var(--dw-color-accent-foreground), var(--dw-color-accent));
-  color: light-dark(var(--dw-color-accent), var(--dw-color-accent-foreground));
+.app-bar label {
+  font-size: 14px;
+  background: transparent;
+  border-color: var(--edge);
+  border-radius: 14px;
 }
-.gallery { --edge: color-mix(in srgb, var(--dw-color-border) 72%, transparent); }
-.gallery-shell {
-  width: min(100% - 72px, 1376px);
-  margin: auto;
-  padding-block: 34px 12px;
+.app-bar label:hover { background: var(--oat); }
+.brand {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 7px;
+  white-space: nowrap;
 }
-.gallery-heading,.gallery-toolbar,.gallery-filter,.gallery-btn,.gallery-filter button,.theme-card summary,.theme-info a,.gallery-state,.gallery-link { display: flex; align-items: center; }
-.gallery-heading,.gallery-toolbar,.theme-card summary { justify-content: space-between; gap: 12px; }
-.gallery-heading h1 { letter-spacing: -.045em; }
-.gallery-toolbar { margin: 20px 0 22px; }
+.brand img { width: 49px; flex: none; }
+.brand-name {
+  display: block;
+  font: 800 23px/1.15 'Avenir Next', sans-serif;
+  letter-spacing: -.055em;
+}
+.brand-name span { color: var(--moss); }
+.brand-caption {
+  display: block;
+  max-width: 244px;
+  margin-top: 3px;
+  color: var(--latte);
+  font-size: 12px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.app-bar nav { gap: clamp(10px, 2.4vw, 36px); }
+.app-bar nav button, .mobile-nav button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--latte);
+  font-size: 15px;
+  font-weight: 650;
+  white-space: nowrap;
+  gap: 7px;
+}
+.app-bar nav svg { width: 18px; height: 18px; }
+.app-bar nav button:hover, .app-bar nav button[aria-current] { color: var(--moss); }
+.app-bar nav button[aria-current] { box-shadow: inset 0 -3px var(--moss); }
+.mobile-nav { border-top: 1px solid var(--edge); }
+.mobile-nav button {
+  flex-direction: column;
+  min-height: 52px;
+  font-size: 12px;
+  gap: 3px;
+  border-radius: 15px;
+}
+.mobile-nav svg { width: 21px; height: 21px; }
+.mobile-nav button[aria-current] { background: rgb(233 239 223); color: var(--moss); }
+.gallery-toolbar, .gallery-filter, .gallery-btn, .gallery-filter button, .theme-card summary,
+.theme-info a, .gallery-state, .gallery-link, .gallery-tools, .gallery-toolbar h1 {
+  display: flex;
+  align-items: center;
+}
+.gallery-toolbar { margin: 13px 0 15px; gap: 16px; }
+.gallery-toolbar h1 {
+  gap: 9px;
+  margin-right: auto;
+  font-size: 27px;
+  letter-spacing: -.05em;
+  font-weight: 750;
+  white-space: nowrap;
+}
+.gallery-toolbar h1 img {
+  mix-blend-mode: multiply;
+  mask-image: radial-gradient(ellipse 66% 65%, black 67%, transparent);
+}
+.gallery-toolbar h1 span { font-size: 18px; color: var(--moss); }
+.gallery-tools { justify-content: center; gap: 12px; margin-top: 28px; }
+.gallery footer > a {
+  display: grid;
+  place-items: center;
+  width: fit-content;
+  margin: 6px auto 18px;
+  font: 600 13px 'Avenir Next', sans-serif;
+  color: var(--latte);
+}
 .gallery-btn,.gallery-filter button,.gallery-shell input {
   font-weight: 600;
   font-size: 14px;
@@ -126,10 +209,11 @@ label:has(input.sr-only:focus-visible) {
   border: 1px solid var(--edge);
 }
 .gallery-btn.primary {
-  background: var(--dw-color-accent);
-  color: var(--dw-color-accent-foreground);
+  background: var(--butter);
+  color: var(--cocoa);
   border-color: transparent;
 }
+.gallery-btn.create-theme { background: var(--moss); color: white; border-color: transparent; }
 .gallery-btn[aria-expanded=true] { border-color: currentColor; }
 .gallery-shell svg {
   width: 17px;
@@ -149,13 +233,13 @@ label:has(input.sr-only:focus-visible) {
 .gallery-shell input {
   width: 100%;
   min-width: 0;
-  min-height: 48px;
+  min-height: 44px;
   font-weight: 400;
   font-size: 16px;
   color: var(--dw-color-text-primary);
 }
 .gallery-shell input::placeholder { color: var(--dw-color-text-secondary); }
-.gallery-search { position: relative; flex: 1; }
+.gallery-search { position: relative; flex: 0 1 250px; min-width: 0; }
 .gallery-search input { padding-inline: 44px; }
 .gallery-search > svg,.gallery-search button {
   position: absolute;
@@ -174,12 +258,12 @@ label:has(input.sr-only:focus-visible) {
   place-items: center;
 }
 .gallery-filter {
-  background: color-mix(in srgb, var(--dw-color-border) 60%, transparent);
+  background: var(--oat);
   border-radius: var(--dw-radius-lg);
   padding: 3px;
 }
-.gallery-filter button { width: 96px; border-radius: 10px; }
-.gallery-filter button[aria-pressed=true] { background: var(--dw-color-surface); box-shadow: 0 1px 3px rgb(0 0 0/.1); }
+.gallery-filter button { padding-inline: 18px; border-radius: 12px; color: var(--latte); }
+.gallery-filter button[aria-pressed=true] { color: var(--moss); background: var(--dw-color-surface); box-shadow: 0 1px 3px rgb(0 0 0/.1); }
 .gallery-state {
   min-height: 300px;
   flex-direction: column;
@@ -189,7 +273,7 @@ label:has(input.sr-only:focus-visible) {
 .gallery-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 20px;
+  gap: 16px;
   align-items: start;
 }
 .theme-card {
@@ -202,8 +286,8 @@ label:has(input.sr-only:focus-visible) {
 .theme-pair {
   display: grid;
   grid-template-columns: minmax(0, 46fr) minmax(0, 81fr);
-  gap: 10px;
-  padding: 16px;
+  gap: 8px;
+  padding: 10px;
 }
 .theme-shot {
   display: flex;
@@ -231,22 +315,30 @@ label:has(input.sr-only:focus-visible) {
   align-items: center;
   justify-content: center;
   width: 100%;
-  padding: 7px 0;
+  padding: 6px 0;
   font-weight: 600;
   font-size: 12px;
   color: var(--dw-color-text-primary);
   background: var(--dw-color-surface);
 }
 .theme-shot svg,.theme-body svg { height: 14px; width: 14px; }
-.theme-body { padding: 18px 16px 0; }
+.theme-body { padding: 16px 14px; }
 .theme-icon {
   height: 46px;
   width: 46px;
   border-radius: var(--dw-radius-lg);
   box-shadow: 0 0 0 1px var(--edge);
 }
-.theme-body h2 {
-  font-size: 16px;
+.theme-series {
+  display: block;
+  color: var(--latte);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .09em;
+}
+.theme-title {
+  display: block;
+  font-size: 19px;
   font-weight: 750;
   line-height: 1.35;
   letter-spacing: -.035em;
@@ -255,25 +347,24 @@ label:has(input.sr-only:focus-visible) {
 }
 .theme-actions {
   display: grid;
-  grid-template-columns: 1fr 1.18fr;
+  grid-template-columns: 1fr 1.1fr;
   gap: 8px;
-  margin: 18px 0 10px;
+  margin-top: 16px;
 }
 .theme-actions .gallery-btn { padding: 0 6px; }
 .theme-info {
-  border-top: 1px solid var(--edge);
   font-size: 13px;
   overflow-wrap: anywhere;
   line-height: 1.6;
 }
 .theme-info summary {
   cursor: pointer;
-  color: var(--dw-color-text-secondary);
+  gap: 11px;
   font-weight: 600;
-  min-height: 50px;
   list-style: none;
 }
 .theme-info summary::-webkit-details-marker { display: none; }
+.theme-info[open] summary { margin-bottom: 14px; }
 .theme-info[open] summary svg { transform: rotate(180deg); }
 .theme-swatches { display: flex; padding-left: 4px; }
 .theme-swatches i {
@@ -286,40 +377,68 @@ label:has(input.sr-only:focus-visible) {
 .theme-info p { margin-bottom: 10px; }
 .theme-info a { gap: 4px; font-weight: 600; }
 .theme-info[open] { padding-bottom: 6px; }
-@media (max-width:1260px) {
-  .gallery-shell { width: min(100% - 44px, 1000px); }
-  .gallery-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 1150px) {
+  .gallery-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .brand-name { font-size: 20px; }
+  .app-bar nav { gap: 14px; }
+  .gallery-search { flex-basis: 210px; }
+  .gallery-filter button { padding-inline: 10px; }
 }
-@media (max-width:939px){
-  .gallery-shell { width: min(100% - 36px, 740px); }
+@media (max-width: 950px) {
   .gallery-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .gallery-toolbar h1 img { width: 68px; }
+  .gallery-toolbar h1 { font-size: 22px; }
+  .gallery-toolbar { gap: 8px; }
+  .app-bar nav button { font-size: 14px; gap: 4px; }
+  .app-bar[data-mode="studio"] .brand-caption { max-width: 144px; }
+  .brand img { width: 38px; }
+  .gallery-filter svg { display: none; }
 }
-@media (max-width:767px) {
-  /* Keep Safari from zooming on input focus. */
-  input,select,textarea,.app-bar select { font-size: 16px; }
-  .gallery-shell { width: calc(100% - 28px); padding-top: 14px; }
-  .gallery-heading { gap: 6px; }
-  .gallery-heading .gallery-btn {
-    padding-inline: 10px;
-    font-size: 13px;
-    gap: 4px;
-  }
-  .gallery-heading > div:first-child { font-size: 12px; }
-  .gallery-toolbar {
-    margin: 12px 0 16px;
-    gap: 10px;
+@media (max-width: 767px) {
+  input, select, textarea, .app-bar select { font-size: 16px; }
+  .app-bar > div, .gallery-shell { width: 92%; }
+  .app-bar > div { min-height: 59px; }
+  .brand-name { font-size: 19px; }
+  .brand-caption { font-size: 11px; }
+  .app-bar[data-mode="studio"] .brand-name { display: none; }
+  .app-bar[data-mode="studio"] .brand-caption { font-size: 14px; margin: 0; }
+  .mobile-nav {
     display: grid;
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    padding: 7px 8px calc(8px + env(safe-area-inset-bottom));
   }
-  .gallery-filter button { width: auto; flex: 1; }
+  .gallery-toolbar {
+    margin: 11px 0 10px;
+    gap: 9px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .gallery-toolbar h1 { font-size: 20px; gap: 5px; }
+  .gallery-toolbar h1 span { font-size: 15px; }
+  .gallery-toolbar h1 img { width: 59px; }
+  .gallery-filter { grid-area: 1 / 2; padding: 1px; }
+  .gallery-filter button { padding-inline: 10px; font-size: 13px; }
+  .gallery-search { grid-area: 2 / 1; }
+  .gallery-search input { padding-inline: 32px 8px; letter-spacing: -.05em; }
+  .gallery-search input:not(:placeholder-shown) { padding-right: 44px; }
+  .gallery-search > svg { left: 9px; width: 17px; }
+  .gallery-btn.create-theme { font-size: 13px; }
   .gallery-link { display: grid; grid-template-columns: 1.4fr 1fr; }
   .gallery-link input { grid-column: 1/-1; }
+  .theme-body { padding-block: 12px; }
+  .theme-actions { margin-top: 12px; }
 }
-@media (max-width:644px) {
-  .gallery-shell { max-width: 440px; }
+@media (max-width: 620px) {
+  .gallery-shell { max-width: 460px; }
   .gallery-grid { grid-template-columns: minmax(0, 1fr); }
 }
-
+@media (max-width: 385px) {
+  .gallery-toolbar h1 img { display: none; }
+  .gallery-filter button { padding-inline: 7px; }
+  .gallery-search input { padding-left: 8px; }
+  .gallery-search > svg { display: none; }
+}
 /* Fixed KakaoTalk preview colors stay independent of the editor's appearance. */
 :root {
   --short-form-bar: rgb(17 17 19);

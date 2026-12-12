@@ -7,7 +7,6 @@ import {
   Link2,
   Loader2,
   Eye,
-  Check,
   ChevronDown,
   LockKeyhole,
   MessageCircle,
@@ -50,7 +49,7 @@ function formatBytes(bytes: number): string {
 }
 
 export function GalleryView() {
-  const { loadProject, openValidatorWithBytes, setStatusMessage, setPreviewScreen } =
+  const { setMode, loadProject, openValidatorWithBytes, setStatusMessage, setPreviewScreen } =
     useStudioStore();
 
   const [index, setIndex] = useState<GalleryIndex | null>(null);
@@ -244,68 +243,19 @@ export function GalleryView() {
   return (
     <main className="gallery min-h-0 flex-1 overflow-y-auto">
       <div className="gallery-shell">
-        <div className="gallery-heading">
-          <div className="flex items-baseline gap-3">
-            <h1 className="sr-only md:not-sr-only md:text-[28px] md:font-bold">테마 갤러리</h1>
-            <span className="text-sm font-medium text-text-secondary">
-              {index && `공개 ${publicThemes.length}개`}
-              {localThemes.length > 0 && `${index ? ' · ' : ''}내 기기 ${localThemes.length}개`}
-            </span>
-          </div>
-          <div className="flex gap-2">
-            <button
-              ref={linkToggle}
-              aria-expanded={linkOpen}
-              aria-controls={linkOpen ? 'gallery-link' : undefined}
-              onClick={() => setLinkOpen(!linkOpen)}
-              className="gallery-btn"
-            >
-              <Link2 />링크로 열기
-            </button>
-            <button onClick={() => setSubmitOpen(true)} className="gallery-btn"><Plus />테마 등록</button>
-          </div>
-        </div>
-        {linkOpen && (
-          <form
-            id="gallery-link"
-            className="gallery-link"
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (!busy) void handleDirectOpen('studio');
-            }}
-            onKeyDown={(e) => {
-              if (e.key === 'Escape') {
-                setLinkOpen(false);
-                linkToggle.current?.focus();
-              }
-            }}
-          >
-            <input
-              autoFocus
-              aria-label="GitHub 저장소 또는 .ktheme 원본 주소"
-              placeholder="GitHub 소유자/저장소 또는 .ktheme 원본 주소"
-              autoCapitalize="none"
-              spellCheck={false}
-              value={directInput}
-              onChange={(e) => setDirectInput(e.target.value)}
-            />
-            <button type="submit" disabled={!directInput.trim() || busy} className="gallery-btn primary">
-              {directBusy === 'studio' && <Loader2 className="animate-spin" />}
-              스튜디오에서 열기
-            </button>
-            <button type="button" disabled={!directInput.trim() || busy} onClick={() => void handleDirectOpen('validator')} className="gallery-btn">
-              {directBusy === 'validator' ? <Loader2 className="animate-spin" /> : <FileSearch />}파일 검증
-            </button>
-          </form>
-        )}
         <div className="gallery-toolbar">
+          <h1>
+            <img src={`${import.meta.env.BASE_URL}workshop.webp`} width="106" height="71" alt="" />
+            테마 갤러리
+            {index && <span>{filteredThemes.length}</span>}
+          </h1>
           <div className="gallery-search">
             <Search aria-hidden="true" />
             <input
               ref={searchInput}
               aria-label="테마 검색"
               value={query}
-              placeholder="테마 이름, 제작자, 태그 검색"
+              placeholder="테마 이름, 태그 검색"
               onChange={(e) => setQuery(e.target.value)}
             />
             {query && (
@@ -319,10 +269,13 @@ export function GalleryView() {
               ['all', '전체'], ['light', '라이트'], ['dark', '다크'],
             ] as const).map(([id, label]) => (
               <button key={id} aria-pressed={styleFilter === id} onClick={() => setStyleFilter(id)}>
-                {styleFilter === id && <Check aria-hidden="true" />}{label}
+                {id === 'light' && <Sun />}{id === 'dark' && <Moon />}{label}
               </button>
             ))}
           </div>
+          <button className="gallery-btn create-theme" onClick={() => setMode('studio')}>
+            <Plus />테마 만들기
+          </button>
         </div>
         <div role="status" className="sr-only">
           {loadingIndex ? '테마를 불러오는 중' : !loadError && `테마 ${filteredThemes.length}개`}
@@ -345,13 +298,16 @@ export function GalleryView() {
           <div className="gallery-grid">
             {filteredThemes.map((theme) => {
               const { palette, urls, validation, name } = theme;
+              const [series, title] = name.startsWith('RESCENE ')
+                ? ['RESCENE', name.slice('RESCENE '.length)]
+                : [theme.author, name];
               const opening = busyKey === `${theme.slug}:studio`;
               const checking = busyKey === `${theme.slug}:validator`;
               const sharing = busyKey === `${theme.slug}:share`;
               const issues = validation.errors + validation.warnings;
               return (
                 <article key={theme.slug} className="theme-card" aria-label={name}>
-                  <div className="theme-pair" style={{ backgroundColor: `color-mix(in srgb, ${palette.chatBg} 60%, var(--dw-color-canvas))` }}>
+                  <div className="theme-pair" style={{ backgroundColor: `color-mix(in srgb, ${palette.chatBg} 36%, var(--cream))` }}>
                     {([
                       ['chatroom', '대화방', urls.chatPreview, MessageCircle],
                       ['passcode', '잠금 화면', urls.passcodePreview, LockKeyhole],
@@ -368,39 +324,25 @@ export function GalleryView() {
                     ))}
                   </div>
                   <div className="theme-body">
-                    <div className="flex items-center gap-3">
-                      {urls.iconPreview && <img className="theme-icon" src={urls.iconPreview} alt="" onError={(e) => { e.currentTarget.hidden = true; }} />}
-                      <div className="min-w-0">
-                        <h2>{name}</h2>
-                        <div className="mt-1 flex flex-wrap items-center gap-1 text-xs text-text-secondary">
-                          {theme.styleMode === 'dark' ? <><Moon />다크</> : <><Sun />라이트</>}
-                          <span>· v{theme.version}</span>
-                          {theme.source === 'local-device' && <span>· 내 기기</span>}
-                        </div>
-                      </div>
-                    </div>
-                    <div className="theme-actions">
-                      <button className="gallery-btn" disabled={busy} onClick={() => void handleOpenInStudio(theme)}>
-                        {opening ? <Loader2 className="animate-spin" /> : <Eye />}{opening ? '여는 중' : '미리보기'}
-                      </button>
-                      <button className="gallery-btn primary" disabled={busy} onClick={() => void handleShareOrDownloadKtheme(theme)}>
-                        {sharing ? <Loader2 className="animate-spin" /> : canNativeShare ? <Share /> : <Download />}
-                        {sharing ? '준비 중' : canNativeShare ? '테마 공유' : '.ktheme 받기'}
-                      </button>
-                    </div>
-                    <div className="sr-only" role="status">
-                      {opening ? `${name} 미리보기를 여는 중` : sharing || checking ? `${name} 파일을 불러오는 중` : ''}
-                    </div>
                     <details className="theme-info">
                       <summary>
+                        {urls.iconPreview && <img className="theme-icon" src={urls.iconPreview} alt="" onError={(e) => { e.currentTarget.hidden = true; }} />}
+                        <span className="min-w-0 flex-1">
+                          <span className="theme-series">{series}{theme.source === 'local-device' && ' · 내 기기'}</span>
+                          <span className="theme-title">{title}</span>
+                        </span>
+                        {issues > 0 && <span className="text-danger">확인 {issues}건</span>}
+                        <span className="sr-only">테마 정보</span>
+                        <ChevronDown />
+                      </summary>
+                      <p className="flex items-center justify-between">
+                        <span>{theme.styleMode === 'dark' ? '다크' : '라이트'} · v{theme.version}</span>
                         <span className="theme-swatches" aria-label="테마 색상">
                           {[palette.headerBg, palette.mainBg, palette.chatBg, palette.sendBubbleBg, palette.receiveBubbleBg, palette.accent].map((color, i) => (
                             <i key={i} style={{ backgroundColor: color }} title={color} />
                           ))}
                         </span>
-                        {issues > 0 && <span className="text-danger">확인 {issues}건</span>}
-                        <span className="inline-flex items-center gap-1">테마 정보<ChevronDown /></span>
-                      </summary>
+                      </p>
                       <p>{theme.summary}</p>
                       <p className="text-text-secondary">{theme.author}<br />{theme.themeId}</p>
                       <p className="flex flex-wrap gap-x-2 text-text-secondary">
@@ -426,17 +368,74 @@ export function GalleryView() {
                         )}
                       </div>
                     </details>
+                    <div className="theme-actions">
+                      <button className="gallery-btn" disabled={busy} onClick={() => void handleOpenInStudio(theme)}>
+                        {opening ? <Loader2 className="animate-spin" /> : <Eye />}{opening ? '여는 중' : '미리보기'}
+                      </button>
+                      <button className="gallery-btn primary" disabled={busy} onClick={() => void handleShareOrDownloadKtheme(theme)}>
+                        {sharing ? <Loader2 className="animate-spin" /> : canNativeShare ? <Share /> : <Download />}
+                        {sharing ? '준비 중' : canNativeShare ? '테마 공유' : '.ktheme 받기'}
+                      </button>
+                    </div>
+                    <div className="sr-only" role="status">
+                      {opening ? `${name} 미리보기를 여는 중` : sharing || checking ? `${name} 파일을 불러오는 중` : ''}
+                    </div>
                   </div>
                 </article>
               );
             })}
           </div>
         )}
-        {index?.generatedAt && (
-          <footer className="py-6 text-right text-xs text-text-secondary">
-            목록 업데이트 {new Date(index.generatedAt).toLocaleString('ko-KR')}
-          </footer>
-        )}
+        <footer>
+          <div className="gallery-tools">
+            <button
+              ref={linkToggle}
+              aria-expanded={linkOpen}
+              aria-controls={linkOpen ? 'gallery-link' : undefined}
+              onClick={() => setLinkOpen(!linkOpen)}
+              className="gallery-btn"
+            >
+              <Link2 />링크로 열기
+            </button>
+            <button onClick={() => setSubmitOpen(true)} className="gallery-btn"><Plus />테마 등록</button>
+          </div>
+          {linkOpen && (
+            <form
+              id="gallery-link"
+              className="gallery-link"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!busy) void handleDirectOpen('studio');
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') {
+                  setLinkOpen(false);
+                  linkToggle.current?.focus();
+                }
+              }}
+            >
+              <input
+                autoFocus
+                aria-label="GitHub 저장소 또는 .ktheme 원본 주소"
+                placeholder="GitHub 소유자/저장소 또는 .ktheme 원본 주소"
+                autoCapitalize="none"
+                spellCheck={false}
+                value={directInput}
+                onChange={(e) => setDirectInput(e.target.value)}
+              />
+              <button type="submit" disabled={!directInput.trim() || busy} className="gallery-btn primary">
+                {directBusy === 'studio' && <Loader2 className="animate-spin" />}
+                스튜디오에서 열기
+              </button>
+              <button type="button" disabled={!directInput.trim() || busy} onClick={() => void handleDirectOpen('validator')} className="gallery-btn">
+                {directBusy === 'validator' ? <Loader2 className="animate-spin" /> : <FileSearch />}파일 검증
+              </button>
+            </form>
+          )}
+          <a href={`${import.meta.env.BASE_URL}CREDITS.md`} target="_blank" rel="noreferrer">
+            oozoofrog &amp; Grizzly Bear
+          </a>
+        </footer>
       </div>
       {submitOpen && <ThemeSubmitModal publicRepos={publicThemes.map((t) => t.repo)} onAddLocalEntry={handleAddLocalTheme} onClose={closeSubmit} />}
     </main>
