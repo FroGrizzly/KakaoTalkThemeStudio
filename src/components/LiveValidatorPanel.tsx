@@ -52,7 +52,7 @@ export function LiveValidatorPanel() {
                 type="button"
                 aria-pressed={active}
                 onClick={() => setFilter(item.id)}
-                className={`min-h-[38px] rounded-lg border px-1.5 py-1 text-[11px] font-semibold transition-colors sm:min-h-0 sm:rounded-md ${
+                className={`min-h-11 rounded-lg border px-1.5 py-1 text-[11px] font-semibold transition-colors sm:rounded-md ${
                   active
                     ? 'border-accent bg-accent text-accent-foreground'
                     : 'border-border bg-canvas text-text-primary hover:bg-canvas'
@@ -75,7 +75,7 @@ export function LiveValidatorPanel() {
                 : '선택한 등급의 항목이 없어요'}
             </div>
             <p className="mt-1 text-[11px] text-emerald-800/80">
-              내보내기 버튼으로 iOS .ktheme 또는 Android 프로젝트 ZIP을 만들 수 있어요.
+              iOS 테마(.ktheme)나 Android 프로젝트(.zip)를 저장할 수 있어요.
             </p>
           </div>
         ) : (

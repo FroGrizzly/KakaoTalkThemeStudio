@@ -98,7 +98,7 @@ export default defineConfig(({ command, mode }) => ({
     rollupOptions: {
       output: {
         manualChunks: {
-          'vendor-react': ['react', 'react-dom', 'zustand'],
+          'vendor-react': ['react', 'react-dom', 'react-dom/client', 'zustand'],
           'vendor-archive': ['jszip', 'fast-xml-parser'],
           'vendor-icons': ['lucide-react'],
         },

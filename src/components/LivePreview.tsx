@@ -544,9 +544,9 @@ function PhoneMockup({
   };
 
   // Guide: short-form tab switches the tab bar to #111113; the tab banner bubble prefers a dark color.
-  const SHORT_FORM_TAB_BAR = '#111113';
+  const SHORT_FORM_TAB_BAR = 'var(--short-form-bar)';
   const darkSurface = isLightColor(colors.mainBg)
-    ? '#2B2B30'
+    ? 'var(--preview-dark-surface)'
     : `color-mix(in srgb, ${colors.primaryText} 18%, ${colors.mainBg})`;
 
   const renderTabBar = (
@@ -658,7 +658,7 @@ function PhoneMockup({
                   : colors.headerBg,
             color:
               screen === 'shortform'
-                ? '#FFFFFF'
+                ? 'var(--short-form-ink)'
                 : screen === 'passcode'
                 ? colors.passcodeTitleText
                 : isChatScreen
@@ -1326,8 +1326,8 @@ function PhoneMockup({
                   key={label}
                   className="rounded-full px-3 py-1 text-[11px] font-semibold"
                   style={{
-                    backgroundColor: idx === 1 ? '#FFFFFF' : 'rgba(255,255,255,0.14)',
-                    color: idx === 1 ? SHORT_FORM_TAB_BAR : '#FFFFFF',
+                    backgroundColor: idx === 1 ? 'var(--short-form-ink)' : 'rgba(255,255,255,0.14)',
+                    color: idx === 1 ? SHORT_FORM_TAB_BAR : 'var(--short-form-ink)',
                   }}
                 >
                   {label}
@@ -1637,6 +1637,11 @@ export function LivePreview() {
   const [fullscreenOpen, setFullscreenOpen] = useState(false);
   const [immersiveHudHidden, setImmersiveHudHidden] = useState(false);
   const [stageSize, setStageSize] = useState({ width: 0, height: 0 });
+  const selectedScreen = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    selectedScreen.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [previewScreen]);
+
   const fullscreenStageRef = useRef<HTMLDivElement | null>(null);
   const openTriggerRef = useRef<HTMLButtonElement | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
@@ -1713,10 +1718,10 @@ export function LivePreview() {
       className="flex min-h-0 flex-1 flex-col overflow-hidden"
     >
       {/* Preview control strip — swipeable single-row strips on iPhone */}
-      <div className="flex flex-col gap-2 border-b border-border bg-white px-3 py-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:px-4 sm:py-2.5">
+      <div className="preview-controls flex flex-col gap-2 border-b border-border bg-surface px-3 py-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:px-4 sm:py-2.5">
         {/* Screen tabs */}
         <div
-          role="tablist"
+          role="group"
           aria-label="미리보기 화면 선택"
           className="no-scrollbar flex flex-nowrap gap-1 overflow-x-auto sm:flex-wrap"
         >
@@ -1725,9 +1730,9 @@ export function LivePreview() {
             return (
               <button
                 key={tab.id}
-                role="tab"
+                ref={selected ? selectedScreen : undefined}
                 type="button"
-                aria-selected={selected}
+                aria-pressed={selected}
                 onClick={() => setPreviewScreen(tab.id)}
                 className={`min-h-[38px] shrink-0 rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors sm:min-h-0 sm:rounded-lg sm:px-2.5 ${
                   selected
@@ -1772,7 +1777,7 @@ export function LivePreview() {
                   aria-pressed={active}
                   onClick={() => setPreviewPlatform(p.id)}
                   className={`min-h-[34px] shrink-0 rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors sm:min-h-0 sm:rounded-md sm:px-2 ${
-                    active ? 'bg-white text-text-primary shadow-xs' : 'text-text-secondary hover:text-text-primary'
+                    active ? 'bg-surface text-text-primary shadow-xs' : 'text-text-secondary hover:text-text-primary'
                   }`}
                 >
                   {p.label}
@@ -1788,7 +1793,7 @@ export function LivePreview() {
             className={`inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-xl border px-2.5 py-1 text-xs font-medium transition-colors sm:min-h-0 sm:rounded-lg sm:px-2 ${
               showPressedState
                 ? 'border-amber-500 bg-amber-50 text-amber-900'
-                : 'border-border bg-white text-text-secondary hover:bg-canvas'
+                : 'border-border bg-surface text-text-secondary hover:bg-canvas'
             }`}
           >
             <span>{showPressedState ? '✓' : ''}</span>
@@ -1802,7 +1807,7 @@ export function LivePreview() {
             className={`inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-xl border px-2.5 py-1 text-xs font-medium transition-colors sm:min-h-0 sm:rounded-lg sm:px-2 ${
               showNinePatchOverlay
                 ? 'border-cyan-600 bg-cyan-50 text-cyan-900'
-                : 'border-border bg-white text-text-secondary hover:bg-canvas'
+                : 'border-border bg-surface text-text-secondary hover:bg-canvas'
             }`}
           >
             <Grid className="h-3.5 w-3.5" />
@@ -1816,7 +1821,7 @@ export function LivePreview() {
             className={`inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-xl border px-2.5 py-1 text-xs font-medium transition-colors sm:min-h-0 sm:rounded-lg sm:px-2 ${
               showContrastOverlay
                 ? 'border-emerald-600 bg-emerald-50 text-emerald-900'
-                : 'border-border bg-white text-text-secondary hover:bg-canvas'
+                : 'border-border bg-surface text-text-secondary hover:bg-canvas'
             }`}
           >
             <Eye className="h-3.5 w-3.5" />
@@ -1831,7 +1836,7 @@ export function LivePreview() {
             className={`inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-xl border px-2.5 py-1 text-xs font-medium transition-colors sm:min-h-0 sm:rounded-lg sm:px-2 ${
               showUnsupportedOverlay
                 ? 'border-rose-600 bg-rose-50 text-rose-900'
-                : 'border-border bg-white text-text-secondary hover:bg-canvas'
+                : 'border-border bg-surface text-text-secondary hover:bg-canvas'
             }`}
           >
             <Ban className="h-3.5 w-3.5" />
@@ -1846,7 +1851,7 @@ export function LivePreview() {
             className={`inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-xl border px-2.5 py-1 text-xs font-medium transition-colors sm:min-h-0 sm:rounded-lg sm:px-2 ${
               showLiquidGlass
                 ? 'border-sky-600 bg-sky-50 text-sky-900'
-                : 'border-border bg-white text-text-secondary hover:bg-canvas'
+                : 'border-border bg-surface text-text-secondary hover:bg-canvas'
             }`}
           >
             <Droplets className="h-3.5 w-3.5" />
@@ -1856,7 +1861,7 @@ export function LivePreview() {
       </div>
 
       {/* Preview stage */}
-      <div className="stage-grid flex flex-1 items-start justify-center overflow-auto px-3 py-4 sm:items-center sm:p-6">
+      <div className="stage-grid flex flex-1 items-start justify-center overflow-auto px-3 py-4 sm:items-center-safe sm:p-6">
         <div
           className={`flex flex-wrap items-start justify-center gap-8 ${
             previewPlatform === 'both' ? '' : ''

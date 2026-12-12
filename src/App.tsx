@@ -4,6 +4,7 @@ import {
   Download,
   FileSearch,
   LayoutGrid,
+  MessagesSquare,
   Palette,
   Redo2,
   Share,
@@ -177,25 +178,22 @@ export function App() {
 
   return (
     <div className="flex h-full flex-col bg-canvas text-text-primary">
-      {/* Compact Single-Row Top Header (Apple Utility Utility Bar) */}
-      <header className="safe-top shrink-0 border-b border-border bg-white/90 backdrop-blur-md">
-        <div className="flex min-h-[52px] items-center justify-between gap-2 px-3 py-1.5 md:px-4 md:py-2">
+      <header className="app-bar safe-top shrink-0 border-b border-border">
+        <div className="flex min-h-[56px] items-center justify-between gap-2 px-3 py-1.5 md:px-5 md:py-2">
           <div className="flex min-w-0 items-center gap-2.5">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-amber-300 text-xs font-black text-text-primary shadow-2xs">
-              KT
+            <div className="brand-mark flex h-9 w-9 shrink-0 items-center justify-center rounded-xl">
+              <MessagesSquare aria-hidden="true" className="h-5 w-5" />
             </div>
             <div className="min-w-0">
-              {/* Mobile single-line title */}
-              <div className="truncate text-[15px] font-extrabold tracking-tight text-text-primary md:hidden">
-                {mobilePageTitle}
+              <div className="truncate text-base font-bold tracking-tight md:hidden">{mobilePageTitle}</div>
+              <div className="hidden truncate text-base font-bold tracking-tight md:block">
+                <span className="hidden xl:inline">KakaoTalk </span>Theme Studio
               </div>
-              {/* Desktop full title + version */}
-              <div className="hidden text-sm font-extrabold tracking-tight text-text-primary md:block">
-                KakaoTalk Theme Studio
-              </div>
-              <div className="hidden font-mono text-[10px] text-text-secondary md:block">
-                {project.meta.name} · v{project.meta.version}
-              </div>
+              {mode === 'studio' && (
+                <div className="hidden max-w-60 truncate text-xs text-text-secondary md:block" title={project.meta.name}>
+                  {project.meta.name} · v{project.meta.version}
+                </div>
+              )}
             </div>
 
             {/* Desktop Mode Switch (Mobile uses bottom tab bar) */}
@@ -209,7 +207,7 @@ export function App() {
                 onClick={() => setMode('gallery')}
                 className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
                   mode === 'gallery'
-                    ? 'bg-white text-text-primary shadow-xs'
+                    ? 'bg-surface text-text-primary shadow-xs'
                     : 'text-text-secondary hover:text-text-primary'
                 }`}
               >
@@ -222,7 +220,7 @@ export function App() {
                 onClick={() => setMode('studio')}
                 className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
                   mode === 'studio'
-                    ? 'bg-white text-text-primary shadow-xs'
+                    ? 'bg-surface text-text-primary shadow-xs'
                     : 'text-text-secondary hover:text-text-primary'
                 }`}
               >
@@ -235,7 +233,7 @@ export function App() {
                 onClick={() => setMode('validator')}
                 className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
                   mode === 'validator'
-                    ? 'bg-white text-text-primary shadow-xs'
+                    ? 'bg-surface text-text-primary shadow-xs'
                     : 'text-text-secondary hover:text-text-primary'
                 }`}
               >
@@ -248,7 +246,7 @@ export function App() {
                 onClick={() => setMode('guide')}
                 className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
                   mode === 'guide'
-                    ? 'bg-white text-text-primary shadow-xs'
+                    ? 'bg-surface text-text-primary shadow-xs'
                     : 'text-text-secondary hover:text-text-primary'
                 }`}
               >
@@ -260,59 +258,62 @@ export function App() {
 
           {/* Right Controls — Desktop full set, Mobile minimal 44pt actions */}
           <div className="flex shrink-0 items-center gap-1.5 md:gap-2">
-            {/* Desktop Preset selector */}
-            <select
-              aria-label="프리셋 선택"
-              defaultValue=""
-              onChange={(e) => {
-                if (e.target.value) {
-                  applyPreset(e.target.value);
-                  e.target.value = '';
-                }
-              }}
-              className="hidden rounded-lg border border-border bg-white px-2.5 py-1.5 text-xs font-semibold text-text-primary outline-none hover:bg-canvas focus:border-accent lg:block"
-            >
-              <option value="" disabled>
-                프리셋 적용…
-              </option>
-              {THEME_PRESETS.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.label} — {p.tagline}
-                </option>
-              ))}
-            </select>
+            {mode === 'studio' && (
+              <>
+                {/* Desktop Preset selector */}
+                <select
+                  aria-label="프리셋 선택"
+                  defaultValue=""
+                  onChange={(e) => {
+                    if (e.target.value) {
+                      applyPreset(e.target.value);
+                      e.target.value = '';
+                    }
+                  }}
+                  className="hidden rounded-lg border border-border bg-surface px-2.5 py-1.5 text-xs font-semibold text-text-primary outline-none hover:bg-canvas focus:border-accent xl:block"
+                >
+                  <option value="" disabled>
+                    프리셋 적용…
+                  </option>
+                  {THEME_PRESETS.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.label} — {p.tagline}
+                    </option>
+                  ))}
+                </select>
 
-            {/* Desktop Undo/Redo */}
-            <div className="hidden items-center rounded-lg border border-border bg-white md:flex">
-              <button
-                type="button"
-                aria-label="실행 취소"
-                title="실행 취소"
-                disabled={past.length === 0}
-                onClick={undo}
-                className="rounded-l-lg p-1.5 text-text-primary hover:bg-canvas disabled:opacity-35"
-              >
-                <Undo2 className="h-4 w-4" />
-              </button>
-              <button
-                type="button"
-                aria-label="다시 실행"
-                title="다시 실행"
-                disabled={future.length === 0}
-                onClick={redo}
-                className="rounded-r-lg border-l border-border p-1.5 text-text-primary hover:bg-canvas disabled:opacity-35"
-              >
-                <Redo2 className="h-4 w-4" />
-              </button>
-            </div>
-
+                {/* Desktop Undo/Redo */}
+                <div className="hidden items-center rounded-lg border border-border bg-surface lg:flex">
+                  <button
+                    type="button"
+                    aria-label="실행 취소"
+                    title="실행 취소"
+                    disabled={past.length === 0}
+                    onClick={undo}
+                    className="rounded-l-lg inline-grid place-items-center text-text-primary hover:bg-canvas disabled:opacity-35"
+                  >
+                    <Undo2 className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="다시 실행"
+                    title="다시 실행"
+                    disabled={future.length === 0}
+                    onClick={redo}
+                    className="rounded-r-lg border-l border-border inline-grid place-items-center text-text-primary hover:bg-canvas disabled:opacity-35"
+                  >
+                    <Redo2 className="h-4 w-4" />
+                  </button>
+                </div>
+              </>
+            )}
             {/* Mobile Undo quick button when in Studio */}
             {mode === 'studio' && past.length > 0 && (
               <button
                 type="button"
                 aria-label="실행 취소"
                 onClick={undo}
-                className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-white text-text-primary active:bg-canvas md:hidden"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-surface text-text-primary active:bg-canvas lg:hidden"
               >
                 <Undo2 className="h-4 w-4" />
               </button>
@@ -320,13 +321,14 @@ export function App() {
 
             <label
               aria-label="파일 가져오기"
-              className="inline-flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-border bg-white px-3 text-xs font-semibold text-text-primary hover:bg-canvas active:bg-canvas md:h-auto md:rounded-lg md:px-2.5 md:py-1.5"
+              className="inline-flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-border bg-surface px-3 text-xs font-semibold text-text-primary hover:bg-canvas active:bg-canvas md:rounded-lg md:px-2.5 md:py-1.5"
             >
               <Upload className="h-4 w-4 md:h-3.5 md:w-3.5" />
-              <span className="hidden sm:inline">가져오기</span>
+              <span className={mode === 'studio' ? 'hidden lg:inline' : undefined}>파일 가져오기</span>
               <input
                 type="file"
                 accept=".ktheme,.zip,.json"
+                aria-label="테마 파일 가져오기"
                 className="sr-only"
                 onChange={(e) => {
                   void handleImportFile(e.target.files?.[0]);
@@ -335,18 +337,20 @@ export function App() {
               />
             </label>
 
-            <button
-              type="button"
-              onClick={() => setExportOpen(true)}
-              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-accent px-3.5 text-xs font-bold text-accent-foreground shadow-xs hover:bg-black active:opacity-90 md:h-auto md:rounded-lg md:px-3.5 md:py-1.5"
-            >
-              {canNativeShare ? (
-                <Share className="h-4 w-4 md:h-3.5 md:w-3.5" />
-              ) : (
-                <Download className="h-4 w-4 md:h-3.5 md:w-3.5" />
-              )}
-              <span>{canNativeShare ? '공유 · 저장' : '내보내기'}</span>
-            </button>
+            {mode === 'studio' && (
+              <button
+                type="button"
+                onClick={() => setExportOpen(true)}
+                className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-accent px-3.5 text-xs font-bold text-accent-foreground shadow-xs hover:opacity-90 active:opacity-80 md:rounded-lg md:px-3.5 md:py-1.5"
+              >
+                {canNativeShare ? (
+                  <Share className="h-4 w-4 md:h-3.5 md:w-3.5" />
+                ) : (
+                  <Download className="h-4 w-4 md:h-3.5 md:w-3.5" />
+                )}
+                <span>{canNativeShare ? '공유 · 저장' : '내보내기'}</span>
+              </button>
+            )}
           </div>
         </div>
       </header>
@@ -356,7 +360,7 @@ export function App() {
         <div
           role="status"
           aria-live="polite"
-          className={`flex shrink-0 items-center justify-between gap-2 border-b px-4 py-2 text-xs font-medium ${
+          className={`flex shrink-0 items-center justify-between gap-2 border-b px-4 py-0.5 text-xs font-medium ${
             statusMessage.kind === 'error'
               ? 'border-rose-200 bg-rose-50 text-rose-900'
               : statusMessage.kind === 'success'
@@ -369,7 +373,7 @@ export function App() {
             type="button"
             aria-label="알림 닫기"
             onClick={() => setStatusMessage(null)}
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg hover:bg-black/5"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg hover:bg-black/5"
           >
             <X className="h-4 w-4" />
           </button>
@@ -380,20 +384,19 @@ export function App() {
       {mode === 'studio' ? (
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
           {/* Mobile/Tablet Studio Segmented Switcher — Preview FIRST */}
-          <div className="shrink-0 border-b border-border bg-white px-3 py-2 lg:hidden">
+          <div className="studio-switch shrink-0 border-b border-border bg-surface px-3 py-2 xl:hidden">
             <div
-              role="tablist"
+              role="group"
               aria-label="스튜디오 패널 전환"
               className="grid grid-cols-3 gap-1 rounded-xl bg-canvas p-1"
             >
               <button
                 type="button"
-                role="tab"
-                aria-selected={mobileStudioPane === 'preview'}
+                aria-pressed={mobileStudioPane === 'preview'}
                 onClick={() => setMobileStudioPane('preview')}
                 className={`inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-lg text-xs font-bold transition-colors ${
                   mobileStudioPane === 'preview'
-                    ? 'bg-white text-text-primary shadow-xs'
+                    ? 'bg-surface text-text-primary shadow-xs'
                     : 'text-text-secondary'
                 }`}
               >
@@ -402,12 +405,11 @@ export function App() {
               </button>
               <button
                 type="button"
-                role="tab"
-                aria-selected={mobileStudioPane === 'edit'}
+                aria-pressed={mobileStudioPane === 'edit'}
                 onClick={() => setMobileStudioPane('edit')}
                 className={`inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-lg text-xs font-bold transition-colors ${
                   mobileStudioPane === 'edit'
-                    ? 'bg-white text-text-primary shadow-xs'
+                    ? 'bg-surface text-text-primary shadow-xs'
                     : 'text-text-secondary'
                 }`}
               >
@@ -416,12 +418,11 @@ export function App() {
               </button>
               <button
                 type="button"
-                role="tab"
-                aria-selected={mobileStudioPane === 'validate'}
+                aria-pressed={mobileStudioPane === 'validate'}
                 onClick={() => setMobileStudioPane('validate')}
                 className={`inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-lg text-xs font-bold transition-colors ${
                   mobileStudioPane === 'validate'
-                    ? 'bg-white text-text-primary shadow-xs'
+                    ? 'bg-surface text-text-primary shadow-xs'
                     : 'text-text-secondary'
                 }`}
               >
@@ -436,18 +437,18 @@ export function App() {
           </div>
 
           {/* Responsive 3-column desktop / Single-pane segmented mobile */}
-          <div className="flex min-h-0 flex-1 flex-col overflow-hidden lg:flex-row">
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden xl:flex-row">
             <div
               className={`${
                 mobileStudioPane === 'edit' ? 'flex min-h-0 flex-1 flex-col' : 'hidden'
-              } lg:flex lg:min-h-0 lg:flex-none lg:flex-col`}
+              } xl:flex xl:min-h-0 xl:flex-none xl:flex-col`}
             >
               <InspectorPanel />
             </div>
             <div
               className={`${
                 mobileStudioPane === 'preview' ? 'flex min-h-0 flex-1 flex-col' : 'hidden'
-              } lg:flex lg:min-h-0 lg:flex-1 lg:flex-col`}
+              } xl:flex xl:min-h-0 xl:flex-1 xl:flex-col`}
             >
               <LivePreview />
             </div>
@@ -471,7 +472,7 @@ export function App() {
       {/* Mobile Persistent Bottom Tab Bar (Apple HIG 44pt+ thumb targets + safe-area) */}
       <nav
         aria-label="모바일 하단 탐색"
-        className="safe-bottom shrink-0 border-t border-border bg-white/95 backdrop-blur-md md:hidden"
+        className="safe-bottom shrink-0 border-t border-border bg-surface/95 backdrop-blur-md md:hidden"
       >
         <div className="grid grid-cols-4 gap-1 px-2 py-1.5">
           <button

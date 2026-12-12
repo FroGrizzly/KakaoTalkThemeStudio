@@ -222,11 +222,11 @@ export function InspectorPanel() {
   return (
     <aside
       aria-label="테마 속성 편집기"
-      className="flex min-h-0 w-full flex-1 flex-col bg-white lg:w-[360px] lg:border-r lg:border-border"
+      className="flex min-h-0 w-full flex-1 flex-col bg-white xl:w-[360px] xl:border-r xl:border-border"
     >
       {/* Tab navigation */}
       <div
-        role="tablist"
+        role="group"
         aria-label="편집기 탭"
         className="grid grid-cols-4 border-b border-border bg-canvas p-1"
       >
@@ -236,11 +236,10 @@ export function InspectorPanel() {
           return (
             <button
               key={tab.id}
-              role="tab"
               type="button"
-              aria-selected={active}
+              aria-pressed={active}
               onClick={() => setInspectorTab(tab.id)}
-              className={`flex min-h-[42px] flex-col items-center justify-center gap-1 rounded-lg py-1.5 text-[11px] font-semibold transition-colors lg:min-h-0 lg:rounded-md ${
+              className={`flex min-h-11 flex-col items-center justify-center gap-1 rounded-lg py-1.5 text-[11px] font-semibold transition-colors lg:rounded-md ${
                 active
                   ? 'bg-white text-text-primary shadow-xs ring-1 ring-border'
                   : 'text-text-secondary hover:text-text-primary'
@@ -258,7 +257,7 @@ export function InspectorPanel() {
         {inspectorTab === 'meta' && (
           <div className="space-y-4">
             {/* Mobile-only preset selector (keeps top header compact on iPhone) */}
-            <div className="lg:hidden">
+            <div className="xl:hidden">
               <label
                 htmlFor="mobile-preset-select"
                 className="mb-1 block text-xs font-semibold text-text-secondary"
@@ -491,7 +490,7 @@ export function InspectorPanel() {
                             aria-label={`${field.label} HEX 코드`}
                             value={value}
                             onChange={(e) => updateColor(field.key, e.target.value)}
-                            className="w-[78px] rounded border border-slate-200 bg-slate-50 px-1.5 py-1 font-mono text-[11px] text-slate-800 uppercase outline-none focus:border-slate-900 focus:bg-white"
+                            className="w-[96px] sm:w-[78px] rounded border border-slate-200 bg-slate-50 px-1.5 py-1 font-mono text-[11px] text-slate-800 uppercase outline-none focus:border-slate-900 focus:bg-white"
                           />
                         </div>
                       </div>

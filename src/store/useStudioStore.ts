@@ -253,7 +253,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
         mode: 'studio',
         statusMessage: {
           kind: 'success',
-          text: label ? `${label}을(를) 스튜디오로 불러왔어요.` : '테마를 스튜디오로 불러왔어요.',
+          text: label ? `스튜디오에서 ‘${label}’ 테마를 열었어요.` : '테마를 스튜디오로 불러왔어요.',
         },
       });
     },

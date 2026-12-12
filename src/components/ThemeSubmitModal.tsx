@@ -10,7 +10,7 @@ import {
   Send,
   X,
 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import {
   buildLocalGalleryEntry,
   buildShareableRepoUrl,
@@ -50,19 +50,13 @@ export function ThemeSubmitModal({
 
   const inputRef = useRef<HTMLInputElement | null>(null);
 
-  useEffect(() => {
-    const prev = document.activeElement as HTMLElement | null;
-    const raf = requestAnimationFrame(() => inputRef.current?.focus());
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => {
-      cancelAnimationFrame(raf);
-      window.removeEventListener('keydown', onKeyDown);
-      prev?.focus?.();
-    };
-  }, [onClose]);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current!;
+    dialog.showModal();
+    inputRef.current?.focus();
+    return () => dialog.close();
+  }, []);
 
   const handleCheckRepo = async (e?: React.FormEvent) => {
     e?.preventDefault();
@@ -140,16 +134,16 @@ export function ThemeSubmitModal({
     : [];
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
+    <dialog
+      ref={dialogRef}
+      onCancel={onClose}
       aria-labelledby="theme-submit-title"
-      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/50 p-0 backdrop-blur-xs sm:items-center sm:p-4"
+      className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none border-0 text-text-primary backdrop:bg-transparent flex items-end justify-center bg-slate-950/50 p-0 backdrop-blur-xs sm:items-center sm:p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="safe-bottom max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl border border-border bg-white shadow-2xl sm:rounded-2xl">
+      <div className="safe-bottom max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl border border-border bg-surface shadow-2xl sm:rounded-2xl">
         {/* Mobile grabber */}
         <div className="flex justify-center pt-2.5 sm:hidden">
           <div className="h-1.5 w-10 rounded-full bg-border" />
@@ -161,7 +155,7 @@ export function ThemeSubmitModal({
               테마 등록
             </h2>
             <p className="mt-0.5 text-xs text-text-secondary">
-              저장소 주소만 입력하면 자동 검사 후 내 갤러리 추가 또는 공개 등록을 바로 신청합니다.
+              GitHub 저장소를 검사한 뒤 내 기기에 추가하거나 공개 등록을 신청할 수 있어요.
             </p>
           </div>
           <button
@@ -191,7 +185,7 @@ export function ThemeSubmitModal({
                 value={repoInput}
                 onChange={(e) => setRepoInput(e.target.value)}
                 placeholder="owner/repo 또는 https://github.com/owner/repo"
-                className="min-h-[44px] flex-1 rounded-xl border border-border bg-white px-3 py-2 font-mono text-base text-text-primary outline-none focus:border-accent sm:min-h-0 sm:rounded-lg sm:text-xs"
+                className="min-h-[44px] flex-1 rounded-xl border border-border bg-surface px-3 py-2 font-mono text-base text-text-primary outline-none focus:border-accent sm:min-h-0 sm:rounded-lg sm:text-xs"
               />
               <button
                 type="submit"
@@ -223,7 +217,7 @@ export function ThemeSubmitModal({
                 <button
                   type="button"
                   onClick={() => void handleCheckRepo()}
-                  className="inline-flex min-h-[34px] items-center rounded-lg border border-rose-300 bg-white px-2.5 py-1 font-semibold text-rose-900 hover:bg-rose-100"
+                  className="inline-flex min-h-[34px] items-center rounded-lg border border-rose-300 bg-surface px-2.5 py-1 font-semibold text-rose-900 hover:bg-rose-100"
                 >
                   다시 검사
                 </button>
@@ -280,14 +274,14 @@ export function ThemeSubmitModal({
                     </span>
                   )}
                   {preflight.alreadyPublic && (
-                    <span className="rounded-full bg-white px-2.5 py-1 text-text-secondary ring-1 ring-border">
+                    <span className="rounded-full bg-surface px-2.5 py-1 text-text-secondary ring-1 ring-border">
                       ✓ 이미 공개 갤러리에 등록됨
                     </span>
                   )}
                 </div>
 
                 {blockingIssues.length > 0 && (
-                  <ul className="mt-2.5 space-y-1 rounded-xl border border-rose-200 bg-white p-2.5 text-[11px] text-rose-900">
+                  <ul className="mt-2.5 space-y-1 rounded-xl border border-rose-200 bg-surface p-2.5 text-[11px] text-rose-900">
                     {blockingIssues.map((iss) => (
                       <li key={iss.id} className="leading-snug">
                         • <strong>{iss.title}</strong>
@@ -298,7 +292,7 @@ export function ThemeSubmitModal({
               </div>
 
               {/* Action 1: Instant Public Gallery Submission via Issue (NO manual PR!) */}
-              <div className="rounded-2xl border border-border bg-white p-3.5">
+              <div className="rounded-2xl border border-border bg-surface p-3.5">
                 <div className="text-xs font-bold text-text-primary">
                   1. 공개 갤러리 등록 신청 (PR 작성 불필요)
                 </div>
@@ -343,7 +337,7 @@ export function ThemeSubmitModal({
               </div>
 
               {/* Action 2: Add immediately to this browser's Gallery (Zero GitHub login) + Share URL */}
-              <div className="rounded-2xl border border-border bg-white p-3.5">
+              <div className="rounded-2xl border border-border bg-surface p-3.5">
                 <div className="text-xs font-bold text-text-primary">
                   2. 로그인 없이 바로 쓰기 (내 기기 갤러리 · 링크 공유)
                 </div>
@@ -354,7 +348,7 @@ export function ThemeSubmitModal({
                     className={`inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold transition-colors ${
                       addedLocal
                         ? 'border-emerald-300 bg-emerald-50 text-emerald-900'
-                        : 'border-border bg-canvas text-text-primary hover:bg-white'
+                        : 'border-border bg-canvas text-text-primary hover:bg-surface'
                     }`}
                   >
                     {addedLocal ? (
@@ -373,7 +367,7 @@ export function ThemeSubmitModal({
                   <button
                     type="button"
                     onClick={() => void handleCopyShareUrl()}
-                    className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-border bg-white px-3 py-2 text-xs font-semibold text-text-primary hover:bg-canvas"
+                    className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-border bg-surface px-3 py-2 text-xs font-semibold text-text-primary hover:bg-canvas"
                   >
                     {copiedLink ? (
                       <>
@@ -415,6 +409,6 @@ export function ThemeSubmitModal({
           </div>
         </div>
       </div>
-    </div>
+    </dialog>
   );
 }
