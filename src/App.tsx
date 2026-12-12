@@ -56,6 +56,7 @@ export function App() {
     redo,
   } = useStudioStore();
 
+  const [stageHost, setStageHost] = useState<HTMLDivElement | null>(null);
   const [exportOpen, setExportOpen] = useState(false);
   const [mobileStudioPane, setMobileStudioPane] = useState<MobileStudioPane>('preview');
   const deepLinkHandledRef = useRef(false);
@@ -257,7 +258,7 @@ export function App() {
               </button>
             )}
 
-            <BackgroundMusic />
+            <BackgroundMusic host={stageHost} />
             <label
               aria-label="파일 가져오기"
               className="inline-flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-border bg-surface px-3 text-xs font-semibold text-text-primary hover:bg-canvas active:bg-canvas md:rounded-lg md:px-2.5 md:py-1.5"
@@ -293,6 +294,7 @@ export function App() {
           </div>
         </div>
       </header>
+      <div className="shrink-0" ref={setStageHost} />
 
       {/* Status feedback banner */}
       {statusMessage && (

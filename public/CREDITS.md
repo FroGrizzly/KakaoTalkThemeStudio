@@ -22,3 +22,19 @@ workshop.webp는 oozoofrog와 Grizzly Bear가 함께 말풍선을 꿰매는 공�
 - 02:24 [Heart Drop](https://www.youtube.com/watch?v=ByX8EZq8500)
 - 02:39 [Runaway](https://www.youtube.com/watch?v=rsZwrTNklos)
 - 03:01 [With](https://www.youtube.com/watch?v=pey3E47eSc8)
+
+## 미니 스테이지 동작 참고 영상
+
+아래 시간은 메들리와 대응하는 영상 구간의 시작점입니다. 각 영상에서 받은 인상을 인형 다섯의 간격과 기울기로 각색했습니다. 곡마다 8박씩 네 번 대형이 바뀝니다.
+
+- [Pinball · 1:35](https://www.youtube.com/watch?v=6tTsZnKysBc&t=95s) 옆으로 튀는 파동과 엇갈리는 높이
+- [New World · 0:31](https://www.youtube.com/watch?v=QNXeGm-Wkms&t=31s) 공식 MV의 비행기와 손잡는 장면에서 착안한 창작 대형
+- [YoYo · 0:47](https://www.youtube.com/watch?v=bhgNiT3qQgU&t=47s) 좌우로 크게 흔들리는 진자
+- [Bloom · 0:31](https://www.youtube.com/watch?v=_zzAi5x0cXc&t=31s) 가운데 모였다 꽃잎처럼 펼쳐지는 대형
+- [UhUh · 0:53](https://www.youtube.com/watch?v=Wm1vxMk5YTY&t=53s) 한 칸씩 번갈아 기울어지는 대형
+- [LOVE ATTACK · 0:52](https://www.youtube.com/watch?v=WNl67k6StWY&t=52s) 중앙으로 모였다 바깥으로 퍼지는 대형
+- [Glow Up · 0:41](https://www.youtube.com/watch?v=WQuoPINWLU8&t=41s) 옆으로 번지며 위로 솟는 파동
+- [Deja Vu · 0:40](https://www.youtube.com/watch?v=d64dH8mnw9Q&t=40s) 두 쌍이 마주 보며 기울어지는 반복 동작
+- [Heart Drop · 0:43](https://www.youtube.com/watch?v=638f3ttCR20&t=43s) 높이 떴다가 함께 내려앉는 동작
+- [Runaway · 0:34](https://www.youtube.com/watch?v=Gu_4J16N2fY&t=34s) 번갈아 앞서 나가는 달리기 대형
+- [With · KBS WORLD TV 0:48](https://www.youtube.com/watch?v=q2d0UJOFFC4&t=48s) 양옆에서 중심으로 모였다 펼쳐지는 대형

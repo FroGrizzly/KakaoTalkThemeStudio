@@ -1,0 +1,41 @@
+.mini-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  gap: clamp(4px, 2vw, 26px);
+  background: linear-gradient(to bottom, var(--cream), var(--oat));
+  border-bottom: 1px solid var(--edge);
+  color: var(--cocoa);
+}
+.stage-song { width: clamp(88px, 20vw, 124px); line-height: 1.2; }
+.stage-song span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--moss);
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: .09em;
+}
+.stage-song strong { display: block; margin-top: 4px; font-size: clamp(12px, 2vw, 16px); }
+.mini-stage button {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  color: var(--latte);
+  border-radius: 50%;
+}
+.mini-stage button:hover { background: var(--cream); }
+.stage-dolls {
+  display: flex;
+  width: min(52vw, 324px);
+  --thread: rgb(80 48 35);
+}
+.stage-dolls svg { width: 20%; overflow: visible; }
+.stage-dolls .pup { --fur: papayawhip; --coat: darkseagreen; }
+.stage-dolls .cat { --fur: peachpuff; --coat: lightskyblue; }
+.stage-dolls .bunny { --fur: floralwhite; --coat: lightcoral; }
+.stage-dolls .bear { --fur: burlywood; --coat: gold; }
+.stage-dolls .chick { --fur: khaki; --coat: plum; }
