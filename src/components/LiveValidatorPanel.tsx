@@ -1,12 +1,12 @@
-import { AlertCircle, AlertTriangle, CheckCircle2, Info, Sparkles } from 'lucide-react';
+import { AlertCircle, AlertTriangle, CheckCircle2, Info, Sparkles, WandSparkles } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import type { IssueSeverity } from '../core/types';
+import type { AutoFixAction, IssueSeverity, ThemeProject } from '../core/types';
 import { validateThemeProject } from '../core/validator';
 import { useStudioStore } from '../store/useStudioStore';
 import { useKnownGalleryThemes } from '../hooks/useKnownGalleryThemes';
 
 export function LiveValidatorPanel() {
-  const { project, focusIssueTarget, applyAutoFix } = useStudioStore();
+  const { project, focusIssueTarget, applyAutoFix, applyAllAutoFixes } = useStudioStore();
   const [filter, setFilter] = useState<'all' | IssueSeverity>('all');
 
   const knownThemes = useKnownGalleryThemes();
@@ -14,6 +14,14 @@ export function LiveValidatorPanel() {
     () => validateThemeProject(project, { knownThemes }),
     [project, knownThemes],
   );
+
+  // "Fix all" appears once there are this many auto-fixable issues.
+  const FIX_ALL_MIN = 4;
+  const fixableCount = report.issues.filter((i) => i.autoFix).length;
+  const fixesFor = (p: ThemeProject): AutoFixAction[] =>
+    validateThemeProject(p, { knownThemes })
+      .issues.map((i) => i.autoFix)
+      .filter((f): f is AutoFixAction => Boolean(f));
 
   const filteredIssues = useMemo(
     () =>
@@ -63,6 +71,17 @@ export function LiveValidatorPanel() {
             );
           })}
         </div>
+
+        {fixableCount >= FIX_ALL_MIN && (
+          <button
+            type="button"
+            onClick={() => applyAllAutoFixes(fixesFor)}
+            className="mt-2 inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-bold text-white hover:bg-black sm:min-h-0 sm:rounded-md"
+          >
+            <WandSparkles className="h-3.5 w-3.5" />
+            <span>전체 자동 수정 ({fixableCount}개)</span>
+          </button>
+        )}
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto p-3">

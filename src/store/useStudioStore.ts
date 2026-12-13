@@ -126,8 +126,24 @@ interface StudioState {
   applyPreset: (presetId: string) => void;
   loadProject: (project: ThemeProject, label?: string) => void;
   applyAutoFix: (fix: AutoFixAction) => void;
+  /** Applies every auto-fix as one undo step; `fixesFor` re-validates the work-in-progress project. */
+  applyAllAutoFixes: (fixesFor: (project: ThemeProject) => AutoFixAction[]) => void;
   undo: () => void;
   redo: () => void;
+}
+
+function applyFixToProject(next: ThemeProject, fix: AutoFixAction) {
+  if (fix.type === 'fix-theme-id') {
+    next.meta.themeId = fix.suggestedId;
+  } else if (fix.type === 'fix-version') {
+    next.meta.version = fix.suggestedVersion;
+  } else if (fix.type === 'fix-color') {
+    next.colors[fix.key] = fix.suggestedColor;
+  } else if (fix.type === 'fix-insets') {
+    next.bubbles.insets = { top: 8, left: 12, bottom: 8, right: 12 };
+  } else if (fix.type === 'fix-style-mode') {
+    next.meta.styleMode = fix.suggestedMode;
+  }
 }
 
 export const useStudioStore = create<StudioState>((set, get) => {
@@ -276,20 +292,35 @@ export const useStudioStore = create<StudioState>((set, get) => {
 
     applyAutoFix: (fix) => {
       const next = cloneThemeProject(get().project);
-      if (fix.type === 'fix-theme-id') {
-        next.meta.themeId = fix.suggestedId;
-      } else if (fix.type === 'fix-version') {
-        next.meta.version = fix.suggestedVersion;
-      } else if (fix.type === 'fix-color') {
-        next.colors[fix.key] = fix.suggestedColor;
-      } else if (fix.type === 'fix-insets') {
-        next.bubbles.insets = { top: 8, left: 12, bottom: 8, right: 12 };
-      } else if (fix.type === 'fix-style-mode') {
-        next.meta.styleMode = fix.suggestedMode;
-      }
+      applyFixToProject(next, fix);
       pushHistory(next);
       set({
         statusMessage: { kind: 'success', text: '자동 수정을 적용했어요.' },
+      });
+    },
+
+    applyAllAutoFixes: (fixesFor) => {
+      // One fix can change what another needs (e.g. a new background shifts a contrast
+      // suggestion), so re-validate between passes until nothing fixable is left.
+      const next = cloneThemeProject(get().project);
+      let applied = 0;
+      for (let pass = 0; pass < 5; pass += 1) {
+        const fixes = fixesFor(next);
+        if (fixes.length === 0) break;
+        for (const fix of fixes) applyFixToProject(next, fix);
+        applied += fixes.length;
+      }
+      if (applied === 0) return;
+      pushHistory(next);
+      const left = fixesFor(next).length;
+      set({
+        statusMessage: {
+          kind: 'success',
+          text:
+            left === 0
+              ? '자동 수정할 수 있는 항목을 모두 고쳤어요. 되돌리기로 한 번에 취소할 수 있어요.'
+              : `자동 수정을 적용했어요. ${left}개는 직접 확인해 주세요.`,
+        },
       });
     },
 
