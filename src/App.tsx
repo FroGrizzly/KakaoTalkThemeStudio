@@ -208,7 +208,7 @@ export function App() {
         <canvas className="rhythm-backdrop-canvas" />
       </div>
       <header className="app-bar safe-top shrink-0" data-mode={mode}>
-        <div className="flex items-center justify-between gap-2">
+        <div className="app-bar-inner flex items-center justify-between gap-2">
           <button type="button" className="brand" aria-label="FroGrizzly Studio 갤러리" onClick={() => switchMode('gallery')}>
             <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" />
             <span className="min-w-0">
@@ -217,88 +217,21 @@ export function App() {
                 <span className="brand-accent"><RhythmText text="Studio" tier="title" /></span>
               </span>
               <span className="brand-caption">
-                <RhythmText
-                  text={
-                    mode === 'studio'
-                      ? `${project.meta.name} · v${project.meta.version}`
-                      : '우주개구리와 그리즐리베어의 테마 공방'
-                  }
-                />
+                <RhythmText text="우주개구리와 그리즐리베어의 테마 공방" />
               </span>
             </span>
           </button>
           <nav aria-label="작업 모드 전환" className="hidden md:flex">{navigation}</nav>
 
-          {/* Right Controls — Desktop full set, Mobile minimal 44pt actions */}
+          {/* Right Controls — Mode-invariant global controls so tab switching never shifts header geometry */}
           <div className="header-actions flex items-center gap-1.5 md:gap-2">
-            {mode === 'studio' && (
-              <>
-                {/* Desktop Preset selector */}
-                <select
-                  aria-label="프리셋 선택"
-                  defaultValue=""
-                  onChange={(e) => {
-                    if (e.target.value) {
-                      applyPreset(e.target.value);
-                      e.target.value = '';
-                    }
-                  }}
-                  className="hidden rounded-lg border border-border bg-surface px-2.5 py-1.5 text-xs font-semibold text-text-primary outline-none hover:bg-canvas focus:border-accent xl:block"
-                >
-                  <option value="" disabled>
-                    프리셋 적용…
-                  </option>
-                  {THEME_PRESETS.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.label} — {p.tagline}
-                    </option>
-                  ))}
-                </select>
-
-                {/* Desktop Undo/Redo */}
-                <div className="hidden items-center rounded-lg border border-border bg-surface lg:flex">
-                  <button
-                    type="button"
-                    aria-label="실행 취소"
-                    title="실행 취소"
-                    disabled={past.length === 0}
-                    onClick={undo}
-                    className="rounded-l-lg inline-grid place-items-center text-text-primary hover:bg-canvas disabled:opacity-35"
-                  >
-                    <Undo2 className="h-4 w-4" />
-                  </button>
-                  <button
-                    type="button"
-                    aria-label="다시 실행"
-                    title="다시 실행"
-                    disabled={future.length === 0}
-                    onClick={redo}
-                    className="rounded-r-lg border-l border-border inline-grid place-items-center text-text-primary hover:bg-canvas disabled:opacity-35"
-                  >
-                    <Redo2 className="h-4 w-4" />
-                  </button>
-                </div>
-              </>
-            )}
-            {/* Mobile Undo quick button when in Studio */}
-            {mode === 'studio' && past.length > 0 && (
-              <button
-                type="button"
-                aria-label="실행 취소"
-                onClick={undo}
-                className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-surface text-text-primary active:bg-canvas lg:hidden"
-              >
-                <Undo2 className="h-4 w-4" />
-              </button>
-            )}
-
             <BackgroundMusic />
             <label
               aria-label="파일 가져오기"
               className="inline-flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-border bg-surface px-3 text-xs font-semibold text-text-primary hover:bg-canvas active:bg-canvas md:rounded-lg md:px-2.5 md:py-1.5"
             >
               <Upload className="h-4 w-4 md:h-3.5 md:w-3.5" />
-              <span className={mode === 'studio' ? 'hidden xl:inline' : 'hidden md:inline'}>
+              <span className="hidden md:inline">
                 <RhythmText text="파일 가져오기" />
               </span>
               <input
@@ -312,22 +245,6 @@ export function App() {
                 }}
               />
             </label>
-
-            {mode === 'studio' && (
-              <button
-                type="button"
-                onClick={() => setExportOpen(true)}
-                aria-label={canNativeShare ? '공유 · 저장' : '내보내기'}
-                className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-accent px-3.5 text-xs font-bold text-accent-foreground shadow-xs hover:opacity-90 active:opacity-80 md:rounded-lg md:px-3.5 md:py-1.5"
-              >
-                {canNativeShare ? (
-                  <Share className="h-4 w-4 md:h-3.5 md:w-3.5" />
-                ) : (
-                  <Download className="h-4 w-4 md:h-3.5 md:w-3.5" />
-                )}
-                <span><RhythmText text={canNativeShare ? '공유 · 저장' : '내보내기'} /></span>
-              </button>
-            )}
           </div>
         </div>
         <span className="rhythm-ribbon" aria-hidden="true">
@@ -364,6 +281,77 @@ export function App() {
       {/* Main Content */}
       {mode === 'studio' ? (
         <div className="studio-workspace flex min-h-0 flex-1 flex-col overflow-hidden">
+          {/* Studio document bar — keeps Studio controls inside Studio so top navigation never shifts */}
+          <div className="studio-toolbar shrink-0 border-b border-border bg-surface px-3 py-1.5 md:px-4">
+            <div className="mx-auto flex w-full max-w-[1480px] items-center justify-between gap-2">
+              <div className="flex min-w-0 items-center gap-2">
+                <span className="truncate text-xs font-bold text-text-primary md:text-sm">
+                  {project.meta.name}
+                </span>
+                <span className="shrink-0 rounded-md border border-border bg-canvas px-1.5 py-0.5 text-[11px] font-semibold text-text-secondary">
+                  v{project.meta.version}
+                </span>
+              </div>
+              <div className="flex shrink-0 items-center gap-1.5 md:gap-2">
+                <select
+                  aria-label="프리셋 선택"
+                  defaultValue=""
+                  onChange={(e) => {
+                    if (e.target.value) {
+                      applyPreset(e.target.value);
+                      e.target.value = '';
+                    }
+                  }}
+                  className="hidden h-9 max-w-[240px] rounded-lg border border-border bg-surface px-2.5 text-xs font-semibold text-text-primary outline-none hover:bg-canvas focus:border-accent md:block"
+                >
+                  <option value="" disabled>
+                    프리셋 적용…
+                  </option>
+                  {THEME_PRESETS.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.label} — {p.tagline}
+                    </option>
+                  ))}
+                </select>
+                <div className="flex items-center rounded-lg border border-border bg-surface">
+                  <button
+                    type="button"
+                    aria-label="실행 취소"
+                    title="실행 취소"
+                    disabled={past.length === 0}
+                    onClick={undo}
+                    className="inline-grid h-9 w-9 place-items-center rounded-l-lg text-text-primary hover:bg-canvas disabled:opacity-35"
+                  >
+                    <Undo2 className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="다시 실행"
+                    title="다시 실행"
+                    disabled={future.length === 0}
+                    onClick={redo}
+                    className="inline-grid h-9 w-9 place-items-center rounded-r-lg border-l border-border text-text-primary hover:bg-canvas disabled:opacity-35"
+                  >
+                    <Redo2 className="h-4 w-4" />
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setExportOpen(true)}
+                  aria-label={canNativeShare ? '공유 · 저장' : '내보내기'}
+                  className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-accent px-3 text-xs font-bold text-accent-foreground shadow-xs hover:opacity-90 active:opacity-80"
+                >
+                  {canNativeShare ? (
+                    <Share className="h-3.5 w-3.5" />
+                  ) : (
+                    <Download className="h-3.5 w-3.5" />
+                  )}
+                  <span>{canNativeShare ? '공유 · 저장' : '내보내기'}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
           {/* Phone (<820px) Studio Segmented Switcher — Preview FIRST */}
           <div className="studio-switch shrink-0 border-b border-border bg-surface px-3 py-2 min-[820px]:hidden">
             <div

@@ -201,6 +201,21 @@ label:has(input.sr-only:focus-visible) {
   padding-bottom: 24px;
 }
 .app-bar > div { min-height: 73px; }
+@media (min-width: 768px) {
+  .app-bar > .app-bar-inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    gap: 12px;
+  }
+  .app-bar .brand { justify-self: start; min-width: 0; }
+  .app-bar nav { justify-self: center; }
+  .app-bar .header-actions { justify-self: end; min-width: 0; max-width: 100%; }
+}
+.gallery,
+.app-shell > main {
+  scrollbar-gutter: stable;
+}
 .app-bar :is(button, label, select), .gallery :is(button, summary, a), .studio-switch button {
   min-height: 44px;
   min-width: 44px;
@@ -810,17 +825,14 @@ label:has(input.sr-only:focus-visible) {
 }
 @media (max-width: 950px) {
   .app-bar nav button { font-size: 14px; gap: 4px; }
-  .app-bar[data-mode="studio"] .brand-caption { max-width: 144px; }
   .brand img { width: 38px; }
 }
 @media (max-width: 767px) {
-  input, select, textarea, .app-bar select { font-size: 16px; }
+  input, select, textarea, .studio-toolbar select { font-size: 16px; }
   .app-bar > div, .gallery-shell { width: 92%; }
   .app-bar > div { min-height: 59px; }
   .brand-name { font-size: 19px; }
   .brand-caption { font-size: 11px; }
-  .app-bar[data-mode="studio"] .brand-name { display: none; }
-  .app-bar[data-mode="studio"] .brand-caption { font-size: 14px; margin: 0; }
   .mobile-nav {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
@@ -833,16 +845,11 @@ label:has(input.sr-only:focus-visible) {
 @media (max-width: 639px) {
   .gallery-shell { max-width: 500px; }
 }
-@media (max-width: 420px) {
-  .app-bar[data-mode="studio"] > div { width: 96%; gap: 2px; }
-  .app-bar[data-mode="studio"] .brand { gap: 3px; overflow: hidden; }
-}
 @media (max-width: 360px) {
   .app-bar > div { width: 96%; }
   .brand { gap: 4px; }
   .brand-name { font-size: 17px; }
   .brand-caption { font-size: 10px; }
-  .app-bar[data-mode="studio"] .brand-caption { display: none; }
 }
 /* Fixed KakaoTalk preview colors stay independent of the editor's appearance. */
 :root {
@@ -852,6 +859,12 @@ label:has(input.sr-only:focus-visible) {
 }
 
 /* Gallery <-> Studio responsive shared-element & pane transitions */
+:root[data-transition] .app-bar {
+  view-transition-name: app-bar;
+}
+:root[data-transition] .mobile-nav {
+  view-transition-name: mobile-nav;
+}
 :root[data-transition^="to-"] .phone-mockup-shell[data-primary="true"],
 :root[data-transition="to-gallery"] [data-active-gallery-card="true"] .theme-pair,
 :root[data-transition="to-gallery"] [data-active-gallery-shot="true"] {
@@ -862,19 +875,31 @@ label:has(input.sr-only:focus-visible) {
   from { opacity: 1; }
   to { opacity: 0; }
 }
+@keyframes dw-view-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
 @keyframes dw-view-enter-studio {
-  from { opacity: 0; transform: translate3d(0, 10px, 0) scale(.992); }
-  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 @keyframes dw-view-enter-gallery {
-  from { opacity: 0; transform: translate3d(0, -8px, 0) scale(.994); }
-  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 @keyframes dw-pane-enter {
-  from { opacity: 0; transform: translate3d(0, 5px, 0); }
-  to { opacity: 1; transform: translate3d(0, 0, 0); }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
+::view-transition-group(app-bar),
+::view-transition-old(app-bar),
+::view-transition-new(app-bar),
+::view-transition-group(mobile-nav),
+::view-transition-old(mobile-nav),
+::view-transition-new(mobile-nav) {
+  animation: none;
+}
 ::view-transition-group(theme-preview-stage) {
   animation-duration: var(--dw-duration-slow);
   animation-timing-function: var(--dw-easing-standard);
@@ -902,7 +927,7 @@ label:has(input.sr-only:focus-visible) {
   animation: dw-view-fade-out var(--dw-duration-fast) var(--dw-easing-standard) both;
 }
 :root[data-transition="mode"]::view-transition-new(root) {
-  animation: dw-pane-enter var(--dw-duration-base) var(--dw-easing-standard) both;
+  animation: dw-view-fade-in var(--dw-duration-base) var(--dw-easing-standard) both;
 }
 
 @media (prefers-reduced-motion: no-preference) {

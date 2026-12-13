@@ -74,17 +74,6 @@
 @media (min-width: 768px) and (max-width: 980px) {
   .app-bar:has(.mini-stage) .brand-caption { display: none; }
 }
-@media (max-width: 550px), (min-width: 768px) and (max-width: 980px), (min-width: 1280px) and (max-width: 1440px) {
-  .app-bar[data-mode="studio"]:has(.mini-stage) .brand > span { display: none; }
-}
-@media (max-width: 1440px) {
-  .app-bar[data-mode="studio"] label span { display: none; }
-}
-@media (max-width: 440px) {
-  .app-bar[data-mode="studio"] .header-actions > button:last-child span { display: none; }
-  .app-bar[data-mode="studio"] .header-actions { gap: 3px; }
-  .app-bar[data-mode="studio"] .mini-stage { min-width: 70px; }
-}
 .stage-dolls svg { width: 20%; overflow: visible; }
 .stage-dolls .pup { --slot: 0; --fur: papayawhip; --coat: darkseagreen; }
 .stage-dolls .cat { --slot: 1; --fur: peachpuff; --coat: lightskyblue; }
