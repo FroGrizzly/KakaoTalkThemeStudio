@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-13T02:32:48.104Z",
+  "generatedAt": "2026-12-13T04:52:12.603Z",
   "registryUrl": "https://github.com/FroGrizzly/KakaoTalkThemeStudio/blob/main/registry/themes.json",
   "themes": [
     {
@@ -157,6 +157,59 @@
         "kthemeBytes": 5797425
       },
       "updatedAt": "2026-12-13T02:17:44Z"
+    },
+    {
+      "slug": "frogrizzly-kakaotalktheme-rescene-woni",
+      "repo": "FroGrizzly/KakaoTalkTheme-RESCENE-Woni",
+      "repoUrl": "https://github.com/FroGrizzly/KakaoTalkTheme-RESCENE-Woni",
+      "branch": "main",
+      "visibility": "public",
+      "name": "RESCENE WONI - 거제굴톤",
+      "summary": "거제 굴 껍데기의 자개 결을 담은 리센느 원이 테마입니다. 대화방에는 쇼! 음악중심 ‘Pretty Girl’ 무대의 원이가, 잠금 화면에는 노란 벽 앞 라이브 장면이 나옵니다.",
+      "author": "FroGrizzly (KakaoTalk Theme Studio)",
+      "themeId": "com.kakao.talk.theme.rescenewoni",
+      "version": "1.2.6",
+      "styleMode": "light",
+      "tags": [
+        "RESCENE",
+        "리센느",
+        "원이",
+        "WONI",
+        "거제굴톤",
+        "자개",
+        "MAMA",
+        "Pretty Girl",
+        "라이트"
+      ],
+      "palette": {
+        "headerBg": "#F6F5F2",
+        "mainBg": "#F6F5F2",
+        "chatBg": "#C9C1E6",
+        "sendBubbleBg": "#3F4A53",
+        "receiveBubbleBg": "#FBFAF7",
+        "accent": "#2B3035"
+      },
+      "platforms": {
+        "ios": true,
+        "android": true
+      },
+      "urls": {
+        "kthemeRaw": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Woni/4159dd38bdbdfc8893702fa414ed638659f16513/ios/rescene-woni.ktheme",
+        "androidSplashRaw": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Woni/4159dd38bdbdfc8893702fa414ed638659f16513/android/app/src/main/theme/drawable-xxhdpi/theme_splash_image.png",
+        "creditsUrl": "https://github.com/FroGrizzly/KakaoTalkTheme-RESCENE-Woni/blob/main/CREDITS.md",
+        "iconPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Woni/4159dd38bdbdfc8893702fa414ed638659f16513/previews/theme-icon.png",
+        "chatPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Woni/4159dd38bdbdfc8893702fa414ed638659f16513/previews/chat-bg.jpg",
+        "passcodePreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Woni/4159dd38bdbdfc8893702fa414ed638659f16513/previews/passcode-bg.jpg",
+        "splashPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Woni/4159dd38bdbdfc8893702fa414ed638659f16513/previews/splash-android.jpg"
+      },
+      "validation": {
+        "errors": 0,
+        "warnings": 0,
+        "infos": 4,
+        "passedChecks": 118,
+        "kthemeBytes": 5464627
+      },
+      "updatedAt": "2026-12-13T04:51:05Z"
     },
     {
       "slug": "frogrizzly-kakaotalktheme-rescene-zenatrot",
