@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { drawSongBackdrop } from './songBackdrop';
 import { charWaveAt, currentSong, danceAt, MEDLEY_DURATION, rhythmAt, songs } from './stageDance';
@@ -207,6 +209,61 @@ describe('RESCENE mini stage', () => {
           expect(state.clearCount).toBe(1);
           expect(state.saveDepth).toBe(0);
           expect(state.drawOps, `${song.title} (${song.scene}) @ beat ${beat}`).toBeGreaterThan(0);
+        }
+      }
+    }
+  });
+
+  it('simulates all 30 scenes cleanly in the compiled WebAssembly physics module', async () => {
+    const wasmBytes = readFileSync(resolve(process.cwd(), 'public/wasm/backdrop-sim.wasm'));
+    const { instance } = await WebAssembly.instantiate(wasmBytes);
+    const exports = instance.exports as unknown as {
+      memory: WebAssembly.Memory;
+      get_buffer_ptr(): number;
+      get_max_instances(): number;
+      reset(): void;
+      step(
+        dt: number,
+        w: number,
+        h: number,
+        sceneId: number,
+        eraId: number,
+        beat: number,
+        pulse: number,
+        breath: number,
+        sway: number,
+        fade: number,
+        compact: number,
+      ): number;
+    };
+
+    const ptr = exports.get_buffer_ptr();
+    const max = exports.get_max_instances();
+    expect(max).toBe(256);
+
+    const view = new Float32Array(exports.memory.buffer, ptr, max * 12);
+
+    // Zero fade produces 0 instances immediately
+    expect(exports.step(0.016, 1440, 900, 0, 0, 0, 0, 0, 0, 0, 0)).toBe(0);
+
+    for (let sceneId = 0; sceneId < 30; sceneId++) {
+      for (const compact of [0, 1]) {
+        exports.reset();
+        const w = compact ? 390 : 1440;
+        const h = compact ? 844 : 900;
+        const count = exports.step(0.016, w, h, sceneId, sceneId % 8, 6.5, 0.72, 0.5, 0.25, 1.0, compact);
+        expect(count, `scene ${sceneId} compact=${compact}`).toBeGreaterThan(30);
+        expect(count).toBeLessThanOrEqual(max);
+        for (let i = 0; i < count; i++) {
+          const base = i * 12;
+          for (let j = 0; j < 12; j++) {
+            expect(Number.isFinite(view[base + j]), `scene ${sceneId} i=${i} j=${j}`).toBe(true);
+          }
+          expect(view[base + 2]).toBeGreaterThan(0); // size > 0
+          expect(view[base + 7]).toBeGreaterThanOrEqual(0); // alpha >= 0
+          expect(view[base + 7]).toBeLessThanOrEqual(0.56); // alpha capped subtly
+          expect(view[base + 8]).toBeGreaterThanOrEqual(0); // shapeId 0..7
+          expect(view[base + 8]).toBeLessThanOrEqual(7);
         }
       }
     }
