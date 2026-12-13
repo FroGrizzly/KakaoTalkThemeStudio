@@ -61,7 +61,7 @@ describe('RESCENE mini stage', () => {
         expect(frame.phrase).toBeLessThanOrEqual(1);
         if (frame.pulse > maxPulse) maxPulse = frame.pulse;
       }
-      expect(maxPulse).toBeGreaterThan(0.9);
+      expect(maxPulse).toBeGreaterThan(0.75);
     }
   });
 
@@ -70,22 +70,30 @@ describe('RESCENE mini stage', () => {
       const start = charWaveAt(song, song.at, 3);
       const midBoundary = charWaveAt(song, song.at + (8 * 60) / song.bpm, 3);
       const end = charWaveAt(song, song.at + (32 * 60) / song.bpm, 3);
-      expect(start).toEqual({ y: 0, angle: 0, scale: 1 });
-      expect(midBoundary).toEqual({ y: 0, angle: 0, scale: 1 });
-      expect(end).toEqual({ y: 0, angle: 0, scale: 1 });
+      expect(start).toEqual({ x: 0, y: 0, angle: 0, scale: 1 });
+      expect(midBoundary).toEqual({ x: 0, y: 0, angle: 0, scale: 1 });
+      expect(end).toEqual({ x: 0, y: 0, angle: 0, scale: 1 });
 
       const sampleTime = song.at + (2.25 * 60) / song.bpm;
       const c0 = charWaveAt(song, sampleTime, 0);
       const c2 = charWaveAt(song, sampleTime, 2);
-      expect(c0.y).not.toBeCloseTo(c2.y, 2);
+      expect(Math.hypot(c0.x - c2.x, c0.y - c2.y, c0.angle - c2.angle)).toBeGreaterThan(0.05);
       for (let i = 0; i < 16; i++) {
         const frame = charWaveAt(song, sampleTime, i);
+        expect(Math.abs(frame.x)).toBeLessThanOrEqual(1.2);
         expect(frame.y).toBeLessThanOrEqual(0);
         expect(frame.y).toBeGreaterThanOrEqual(-2.7);
         expect(Math.abs(frame.angle)).toBeLessThanOrEqual(2.05);
         expect(frame.scale).toBeGreaterThanOrEqual(1);
         expect(frame.scale).toBeLessThanOrEqual(1.033);
       }
+      const titleFrame = charWaveAt(song, sampleTime, 0, 'title');
+      const bodyFrame = charWaveAt(song, sampleTime, 0, 'body');
+      const blockFrame = charWaveAt(song, sampleTime, 0, 'block');
+      expect(Math.abs(bodyFrame.y)).toBeLessThanOrEqual(Math.abs(titleFrame.y) + 1e-6);
+      expect(Math.abs(blockFrame.y)).toBeLessThanOrEqual(Math.abs(bodyFrame.y) + 1e-6);
+      expect(Math.abs(bodyFrame.angle)).toBeLessThanOrEqual(0.86);
+      expect(Math.abs(blockFrame.angle)).toBeLessThanOrEqual(0.36);
     }
   });
 });

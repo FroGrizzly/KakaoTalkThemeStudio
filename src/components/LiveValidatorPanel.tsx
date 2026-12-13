@@ -4,6 +4,7 @@ import type { AutoFixAction, IssueSeverity, ThemeProject } from '../core/types';
 import { validateThemeProject } from '../core/validator';
 import { useStudioStore } from '../store/useStudioStore';
 import { useKnownGalleryThemes } from '../hooks/useKnownGalleryThemes';
+import { RhythmText } from './RhythmText';
 
 export function LiveValidatorPanel() {
   const { project, focusIssueTarget, applyAutoFix, applyAllAutoFixes } = useStudioStore();
@@ -36,10 +37,10 @@ export function LiveValidatorPanel() {
     >
       <div className="border-b border-slate-200 px-4 py-3">
         <div className="flex items-center justify-between">
-          <h2 className="text-xs font-bold tracking-wide text-slate-900">실시간 검증기</h2>
+          <h2 className="text-xs font-bold tracking-wide text-slate-900"><RhythmText text="실시간 검증기" tier="title" /></h2>
           <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-800">
             <CheckCircle2 className="h-3 w-3" />
-            통과 {report.summary.passedChecks}
+            <RhythmText text={`통과 ${report.summary.passedChecks}`} />
           </span>
         </div>
 
@@ -66,7 +67,7 @@ export function LiveValidatorPanel() {
                     : 'border-border bg-canvas text-text-primary hover:bg-canvas'
                 }`}
               >
-                {item.label} {item.count}
+                <RhythmText text={`${item.label} ${item.count}`} />
               </button>
             );
           })}

@@ -22,6 +22,7 @@ import { GuideReferenceView } from './components/GuideReferenceView';
 import { InspectorPanel } from './components/InspectorPanel';
 import { LivePreview } from './components/LivePreview';
 import { LiveValidatorPanel } from './components/LiveValidatorPanel';
+import { RhythmText } from './components/RhythmText';
 import { supportsNativeFileShare } from './core/iosShare';
 import { importKthemeFromBytes } from './core/packagers';
 import { THEME_PRESETS } from './core/presets';
@@ -38,20 +39,6 @@ import { useStudioStore, type AppMode } from './store/useStudioStore';
 import { useKnownGalleryThemes } from './hooks/useKnownGalleryThemes';
 
 type MobileStudioPane = 'preview' | 'edit' | 'validate';
-
-function renderRhythmChars(text: string, startIndex = 0) {
-  return Array.from(text).map((char, offset) =>
-    char === ' ' ? (
-      <span key={offset} className="rhythm-space" aria-hidden="true">
-        {' '}
-      </span>
-    ) : (
-      <span key={offset} className="rhythm-char" data-rhythm-char={startIndex + offset} aria-hidden="true">
-        {char}
-      </span>
-    ),
-  );
-}
 
 export function App() {
   const {
@@ -209,7 +196,7 @@ export function App() {
   ] as const).map(([id, label, Icon]) => (
     <button key={id} type="button" aria-current={mode === id ? 'page' : undefined} onClick={() => switchMode(id)}>
       <Icon aria-hidden="true" />
-      {label}
+      <RhythmText text={label} />
     </button>
   ));
 
@@ -225,12 +212,17 @@ export function App() {
             <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" />
             <span className="min-w-0">
               <span className="brand-name">
-                <span className="sr-only">FroGrizzly Studio</span>
-                <span aria-hidden="true">{renderRhythmChars('FroGrizzly', 0)}</span>{' '}
-                <span className="brand-accent" aria-hidden="true">{renderRhythmChars('Studio', 11)}</span>
+                <RhythmText text="FroGrizzly" tier="title" />{' '}
+                <span className="brand-accent"><RhythmText text="Studio" tier="title" /></span>
               </span>
               <span className="brand-caption">
-                {mode === 'studio' ? `${project.meta.name} · v${project.meta.version}` : '우주개구리와 그리즐리베어의 테마 공방'}
+                <RhythmText
+                  text={
+                    mode === 'studio'
+                      ? `${project.meta.name} · v${project.meta.version}`
+                      : '우주개구리와 그리즐리베어의 테마 공방'
+                  }
+                />
               </span>
             </span>
           </button>
@@ -305,7 +297,9 @@ export function App() {
               className="inline-flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-border bg-surface px-3 text-xs font-semibold text-text-primary hover:bg-canvas active:bg-canvas md:rounded-lg md:px-2.5 md:py-1.5"
             >
               <Upload className="h-4 w-4 md:h-3.5 md:w-3.5" />
-              <span className={mode === 'studio' ? 'hidden xl:inline' : 'hidden md:inline'}>파일 가져오기</span>
+              <span className={mode === 'studio' ? 'hidden xl:inline' : 'hidden md:inline'}>
+                <RhythmText text="파일 가져오기" />
+              </span>
               <input
                 type="file"
                 accept=".ktheme,.zip,.json"
@@ -330,7 +324,7 @@ export function App() {
                 ) : (
                   <Download className="h-4 w-4 md:h-3.5 md:w-3.5" />
                 )}
-                <span>{canNativeShare ? '공유 · 저장' : '내보내기'}</span>
+                <span><RhythmText text={canNativeShare ? '공유 · 저장' : '내보내기'} /></span>
               </button>
             )}
           </div>
@@ -354,7 +348,7 @@ export function App() {
                 : 'border-amber-200 bg-amber-50 text-amber-950'
           }`}
         >
-          <span className="min-w-0 break-words">{statusMessage.text}</span>
+          <span className="min-w-0 break-words"><RhythmText text={statusMessage.text} /></span>
           <button
             type="button"
             aria-label="알림 닫기"
@@ -387,7 +381,7 @@ export function App() {
                 }`}
               >
                 <Smartphone className="h-3.5 w-3.5" />
-                <span>미리보기</span>
+                <span><RhythmText text="미리보기" /></span>
               </button>
               <button
                 type="button"
@@ -400,7 +394,7 @@ export function App() {
                 }`}
               >
                 <SlidersHorizontal className="h-3.5 w-3.5" />
-                <span>편집</span>
+                <span><RhythmText text="편집" /></span>
               </button>
               <button
                 type="button"
@@ -417,7 +411,7 @@ export function App() {
                     issueBadgeCount > 0 ? 'text-amber-600' : 'text-success'
                   }`}
                 />
-                <span>검증 {issueBadgeCount > 0 ? `(${issueBadgeCount})` : '· 0'}</span>
+                <span><RhythmText text={`검증 ${issueBadgeCount > 0 ? `(${issueBadgeCount})` : '· 0'}`} /></span>
               </button>
             </div>
           </div>
@@ -457,7 +451,7 @@ export function App() {
                     }`}
                   >
                     <SlidersHorizontal className="h-3.5 w-3.5" />
-                    <span>편집</span>
+                    <span><RhythmText text="편집" /></span>
                   </button>
                   <button
                     type="button"
@@ -474,7 +468,7 @@ export function App() {
                         issueBadgeCount > 0 ? 'text-amber-600' : 'text-success'
                       }`}
                     />
-                    <span>검증 {issueBadgeCount > 0 ? `(${issueBadgeCount})` : '· 0'}</span>
+                    <span><RhythmText text={`검증 ${issueBadgeCount > 0 ? `(${issueBadgeCount})` : '· 0'}`} /></span>
                   </button>
                 </div>
               </div>

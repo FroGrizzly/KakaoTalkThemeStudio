@@ -112,7 +112,7 @@ export function MiniStage({ audio, visible, onHide, onExited, onRegisterFrame }:
       title={`RESCENE · ${song.title} — 인형 숨기기`}
     >
       <span className="stage-song">
-        <span>RESCENE</span>
+        <span>{song.concept}</span>
         <strong>{song.title}</strong>
       </span>
       <span ref={group} className="stage-dolls" aria-hidden="true">

@@ -34,6 +34,7 @@ import { computePreviewFitScale } from '../core/previewFit';
 import { runViewTransition } from '../core/viewTransition';
 import type { PlatformTarget, PreviewScreen, ThemeProject } from '../core/types';
 import { useStudioStore } from '../store/useStudioStore';
+import { RhythmText } from './RhythmText';
 
 // RESCENE members in the preview use their own photo (Wikimedia Commons, K-POPIT, CC BY 4.0;
 // face-centered crop + resize only). Credits: public/preview/members/CREDITS.md
@@ -1834,7 +1835,7 @@ export function LivePreview() {
               className="inline-flex min-h-[38px] shrink-0 items-center gap-0.5 rounded-xl border border-border bg-canvas px-2.5 py-1.5 text-xs font-bold text-text-primary transition-colors hover:bg-surface sm:min-h-0 sm:rounded-lg sm:px-2"
             >
               <ChevronLeft className="h-3.5 w-3.5" />
-              <span>갤러리</span>
+              <span><RhythmText text="갤러리" /></span>
             </button>
           )}
           <div
@@ -1857,7 +1858,7 @@ export function LivePreview() {
                       : 'text-text-secondary hover:bg-canvas hover:text-text-primary'
                   }`}
                 >
-                  {tab.label}
+                  <RhythmText text={tab.label} />
                 </button>
               );
             })}
@@ -1878,7 +1879,7 @@ export function LivePreview() {
             className="inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-xl bg-accent px-3 py-1.5 text-xs font-bold text-accent-foreground shadow-xs hover:bg-black sm:min-h-0 sm:rounded-lg sm:px-2.5"
           >
             <Maximize2 className="h-3.5 w-3.5" />
-            <span>전체보기</span>
+            <span><RhythmText text="전체보기" /></span>
           </button>
 
           <div
@@ -1898,7 +1899,7 @@ export function LivePreview() {
                     active ? 'bg-surface text-text-primary shadow-xs' : 'text-text-secondary hover:text-text-primary'
                   }`}
                 >
-                  {p.label}
+                  <RhythmText text={p.label} />
                 </button>
               );
             })}
@@ -1916,7 +1917,7 @@ export function LivePreview() {
             }`}
           >
             <Bell className="h-3.5 w-3.5" />
-            <span>앱내 푸시</span>
+            <span><RhythmText text="앱내 푸시" /></span>
           </button>
 
           <button
@@ -1930,7 +1931,7 @@ export function LivePreview() {
             }`}
           >
             <span>{showPressedState ? '✓' : ''}</span>
-            <span>선택 상태</span>
+            <span><RhythmText text="선택 상태" /></span>
           </button>
 
           <button
@@ -1944,7 +1945,7 @@ export function LivePreview() {
             }`}
           >
             <Grid className="h-3.5 w-3.5" />
-            <span>인셋·9-Patch</span>
+            <span><RhythmText text="인셋·9-Patch" /></span>
           </button>
 
           <button
@@ -1958,7 +1959,7 @@ export function LivePreview() {
             }`}
           >
             <Eye className="h-3.5 w-3.5" />
-            <span>대비 수치</span>
+            <span><RhythmText text="대비 수치" /></span>
           </button>
 
           <button
@@ -1973,7 +1974,7 @@ export function LivePreview() {
             }`}
           >
             <Ban className="h-3.5 w-3.5" />
-            <span>미지원 영역</span>
+            <span><RhythmText text="미지원 영역" /></span>
           </button>
 
           <button
@@ -1988,7 +1989,7 @@ export function LivePreview() {
             }`}
           >
             <Droplets className="h-3.5 w-3.5" />
-            <span>iOS 26 흐림</span>
+            <span><RhythmText text="iOS 26 흐림" /></span>
           </button>
         </div>
       </div>

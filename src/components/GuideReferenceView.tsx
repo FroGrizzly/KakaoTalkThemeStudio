@@ -9,6 +9,7 @@ import {
 } from '../core/guideReference';
 import { compatNotesFor, parseKakaoVersion } from '../core/kakaoVersionCompat';
 import { COLOR_GROUPS } from './InspectorPanel';
+import { RhythmText } from './RhythmText';
 
 const KIND_TABS: Array<{ id: GuideEntryKind | 'all'; label: string }> = [
   { id: 'all', label: '전체' },
@@ -57,11 +58,10 @@ export function GuideReferenceView() {
         <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs">
           <h1 className="flex items-center gap-1.5 text-base font-bold text-slate-900">
             <BookOpen className="h-5 w-5" />
-            테마 가이드 검색 (26.9.0 기준)
+            <RhythmText text="테마 가이드 검색 (26.9.0 기준)" tier="title" />
           </h1>
           <p className="mt-1 text-xs text-slate-600">
-            화면 이름이나 키·파일 이름으로 찾으면 iOS CSS 위치와 Android 키·파일 이름을 함께 보여 줍니다. 값은
-            스튜디오가 실제로 내보내는 파일에서 뽑았습니다.
+            <RhythmText text="화면 이름이나 키·파일 이름으로 찾으면 iOS CSS 위치와 Android 키·파일 이름을 함께 보여 줍니다. 값은 스튜디오가 실제로 내보내는 파일에서 뽑았습니다." />
           </p>
           <div className="mt-3 flex flex-col gap-2 sm:flex-row">
             <label className="relative flex-1">
@@ -99,10 +99,10 @@ export function GuideReferenceView() {
                     : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
                 }`}
               >
-                {t.label}
+                <RhythmText text={t.label} />
               </button>
             ))}
-            <span className="ml-auto self-center text-xs text-slate-500">{results.length}개</span>
+            <span className="ml-auto self-center text-xs text-slate-500"><RhythmText text={`${results.length}개`} /></span>
           </div>
           {versionIds && (
             <p className="mt-2 text-[11px] text-violet-700">
@@ -115,9 +115,9 @@ export function GuideReferenceView() {
           {results.map((e) => (
             <li key={e.id} className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs shadow-2xs">
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${KIND_BADGE[e.kind]}`}>{KIND_NAME[e.kind]}</span>
-                <span className="text-[11px] text-slate-500">{e.group}</span>
-                <span className="font-bold text-slate-900">{e.label}</span>
+                <span className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${KIND_BADGE[e.kind]}`}><RhythmText text={KIND_NAME[e.kind]} /></span>
+                <span className="text-[11px] text-slate-500"><RhythmText text={e.group} /></span>
+                <span className="font-bold text-slate-900"><RhythmText text={e.label} /></span>
               </div>
               {(e.ios.length > 0 || e.android.length > 0) && (
                 <dl className="mt-2 grid gap-2 sm:grid-cols-2">
@@ -135,7 +135,7 @@ export function GuideReferenceView() {
                   </div>
                 </dl>
               )}
-              {e.note && <p className="mt-2 text-slate-600">{e.note}</p>}
+              {e.note && <p className="mt-2 text-slate-600"><RhythmText text={e.note} /></p>}
             </li>
           ))}
           {results.length === 0 && (

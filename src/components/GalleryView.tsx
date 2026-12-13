@@ -42,6 +42,7 @@ import {
 } from '../core/remoteThemeLoader';
 import { runViewTransition } from '../core/viewTransition';
 import { useStudioStore } from '../store/useStudioStore';
+import { RhythmText } from './RhythmText';
 import { ThemeSubmitModal } from './ThemeSubmitModal';
 
 function formatBytes(bytes: number): string {
@@ -309,23 +310,12 @@ export function GalleryView() {
         <div className="gallery-toolbar">
           <h1>
             <img src={`${import.meta.env.BASE_URL}workshop.webp`} width="106" height="71" alt="" />
-            <span className="sr-only">테마 갤러리</span>
-            <span className="gallery-heading-text" aria-hidden="true">
-              {Array.from('테마 갤러리').map((char, idx) =>
-                char === ' ' ? (
-                  <span key={idx} className="rhythm-space">
-                    {' '}
-                  </span>
-                ) : (
-                  <span key={idx} className="rhythm-char" data-rhythm-char={idx}>
-                    {char}
-                  </span>
-                ),
-              )}
+            <span className="gallery-heading-text">
+              <RhythmText text="테마 갤러리" tier="title" />
             </span>
             {index && (
               <span className="gallery-count" aria-label={`표시된 테마 ${filteredThemes.length}개`}>
-                {hasActiveFilter ? `${filteredThemes.length}/${totalThemeCount}` : filteredThemes.length}
+                <RhythmText text={hasActiveFilter ? `${filteredThemes.length}/${totalThemeCount}` : filteredThemes.length} tier="title" />
               </span>
             )}
           </h1>
@@ -360,7 +350,7 @@ export function GalleryView() {
                 aria-pressed={styleFilter === id}
                 onClick={() => setStyleFilter(id)}
               >
-                {id === 'light' && <Sun />}{id === 'dark' && <Moon />}<span>{label}</span>
+                {id === 'light' && <Sun />}{id === 'dark' && <Moon />}<span><RhythmText text={label} /></span>
               </button>
             ))}
           </div>
@@ -373,16 +363,16 @@ export function GalleryView() {
               runViewTransition(() => setMode('studio'), 'to-studio');
             }}
           >
-            <Plus />테마 만들기
+            <Plus /><RhythmText text="테마 만들기" />
           </button>
         </div>
         {hasActiveFilter && !loadingIndex && !loadError && filteredThemes.length > 0 && (
           <div className="gallery-active-filter">
             <span>
-              필터 적용 중: <strong>{activeFilterSummary}</strong> ({filteredThemes.length}개 표시)
+              <RhythmText text={`필터 적용 중: ${activeFilterSummary} (${filteredThemes.length}개 표시)`} />
             </span>
             <button type="button" className="gallery-reset-chip" onClick={resetFilters}>
-              <X />필터 초기화
+              <X /><RhythmText text="필터 초기화" />
             </button>
           </div>
         )}
@@ -390,25 +380,29 @@ export function GalleryView() {
           {loadingIndex ? '테마를 불러오는 중' : !loadError && `테마 ${filteredThemes.length}개`}
         </div>
         {loadingIndex ? (
-          <div className="gallery-state"><Loader2 className="animate-spin" />테마를 불러오는 중…</div>
+          <div className="gallery-state"><Loader2 className="animate-spin" /><RhythmText text="테마를 불러오는 중…" /></div>
         ) : loadError ? (
           <div className="gallery-state" role="alert">
-            <AlertCircle className="text-danger" />{loadError}
-            <button type="button" className="gallery-btn" onClick={() => void reloadIndex()}><RefreshCw />다시 시도</button>
+            <AlertCircle className="text-danger" /><RhythmText text={loadError} />
+            <button type="button" className="gallery-btn" onClick={() => void reloadIndex()}><RefreshCw /><RhythmText text="다시 시도" /></button>
           </div>
         ) : filteredThemes.length === 0 ? (
           <div className="gallery-state">
             <p>
-              {hasThemes
-                ? `${activeFilterSummary ? `${activeFilterSummary} ` : ''}검색 조건에 맞는 테마가 없어요.`
-                : '아직 등록된 테마가 없어요.'}
+              <RhythmText
+                text={
+                  hasThemes
+                    ? `${activeFilterSummary ? `${activeFilterSummary} ` : ''}검색 조건에 맞는 테마가 없어요.`
+                    : '아직 등록된 테마가 없어요.'
+                }
+              />
             </p>
             <button
               type="button"
               className="gallery-btn primary"
               onClick={(e) => (hasThemes ? resetFilters() : openSubmitModal(e.currentTarget))}
             >
-              {hasThemes ? '전체 테마 보기' : '첫 테마 등록하기'}
+              <RhythmText text={hasThemes ? '전체 테마 보기' : '첫 테마 등록하기'} />
             </button>
           </div>
         ) : (
@@ -458,7 +452,7 @@ export function GalleryView() {
                         <span className="theme-photo">
                           {image && <img src={image} alt="" onError={(event) => { event.currentTarget.hidden = true; }} />}
                         </span>
-                        <span className="shot-label"><Icon />{label}</span>
+                        <span className="shot-label"><Icon /><RhythmText text={label} /></span>
                       </button>
                     ))}
                   </div>
@@ -467,15 +461,17 @@ export function GalleryView() {
                       <summary>
                         {urls.iconPreview && <img className="theme-icon" src={urls.iconPreview} alt="" onError={(e) => { e.currentTarget.hidden = true; }} />}
                         <span className="min-w-0 flex-1">
-                          <span className="theme-series">{series}{theme.source === 'local-device' && ' · 내 기기'}</span>
-                          <span className="theme-title">{title}</span>
+                          <span className="theme-series">
+                            <RhythmText text={`${series}${theme.source === 'local-device' ? ' · 내 기기' : ''}`} />
+                          </span>
+                          <span className="theme-title"><RhythmText text={title} /></span>
                         </span>
-                        {issues > 0 && <span className="text-danger">확인 {issues}건</span>}
+                        {issues > 0 && <span className="text-danger"><RhythmText text={`확인 ${issues}건`} /></span>}
                         <span className="sr-only">테마 정보</span>
                         <span className="theme-chevron" aria-hidden="true"><ChevronDown /></span>
                       </summary>
                       <div className="theme-meta-row">
-                        <span>{theme.styleMode === 'dark' ? '다크' : '라이트'} · v{theme.version}</span>
+                        <span><RhythmText text={`${theme.styleMode === 'dark' ? '다크' : '라이트'} · v${theme.version}`} /></span>
                         <span
                           className="theme-swatches"
                           role="img"
@@ -486,22 +482,24 @@ export function GalleryView() {
                           ))}
                         </span>
                       </div>
-                      <p>{theme.summary}</p>
-                      <p className="text-text-secondary">{theme.author}<br />{theme.themeId}</p>
+                      <p><RhythmText text={theme.summary} /></p>
+                      <p className="text-text-secondary">
+                        <RhythmText text={theme.author} /><br /><RhythmText text={theme.themeId} />
+                      </p>
                       <p className="flex flex-wrap gap-x-2 text-text-secondary">
-                        {theme.tags.map((tag) => <span key={tag}>#{tag}</span>)}
+                        {theme.tags.map((tag) => <span key={tag}><RhythmText text={`#${tag}`} /></span>)}
                       </p>
                       <div className="theme-platform-row">
-                        {theme.platforms.ios && <span>iOS .ktheme ({formatBytes(validation.kthemeBytes)})</span>}
+                        {theme.platforms.ios && <span><RhythmText text={`iOS .ktheme (${formatBytes(validation.kthemeBytes)})`} /></span>}
                         {theme.platforms.android && (
                           <a className="inline-flex items-center gap-1 underline" href={theme.repoUrl} rel="noreferrer" target="_blank">
-                            Android 프로젝트<ExternalLink />
+                            <RhythmText text="Android 프로젝트" /><ExternalLink />
                           </a>
                         )}
                       </div>
                       <p className="flex items-center gap-1">
                         {issues ? <AlertCircle className="text-danger" /> : <CheckCircle2 className="text-success" />}
-                        통과 {validation.passedChecks} · 오류 {validation.errors} · 경고 {validation.warnings}
+                        <RhythmText text={`통과 ${validation.passedChecks} · 오류 ${validation.errors} · 경고 ${validation.warnings}`} />
                       </p>
                       <button
                         type="button"
@@ -510,11 +508,12 @@ export function GalleryView() {
                         aria-busy={checking}
                         onClick={() => void handleOpenInValidator(theme)}
                       >
-                        {checking ? <Loader2 className="animate-spin" /> : <FileSearch />}{checking ? '파일을 여는 중' : '파일 검증기에서 열기'}
+                        {checking ? <Loader2 className="animate-spin" /> : <FileSearch />}
+                        <RhythmText text={checking ? '파일을 여는 중' : '파일 검증기에서 열기'} />
                       </button>
                       <div className="theme-info-links">
-                        {urls.creditsUrl && <a href={urls.creditsUrl} target="_blank" rel="noreferrer">출처</a>}
-                        <a href={theme.repoUrl} target="_blank" rel="noreferrer">GitHub <ExternalLink /></a>
+                        {urls.creditsUrl && <a href={urls.creditsUrl} target="_blank" rel="noreferrer"><RhythmText text="출처" /></a>}
+                        <a href={theme.repoUrl} target="_blank" rel="noreferrer"><RhythmText text="GitHub" /> <ExternalLink /></a>
                         {theme.source === 'local-device' && (
                           <button
                             type="button"
@@ -523,7 +522,7 @@ export function GalleryView() {
                               if (window.confirm(`내 기기 갤러리에서 ‘${name}’ 테마를 뺄까요?`)) handleRemoveLocalTheme(theme);
                             }}
                           >
-                            <Trash2 />빼기
+                            <Trash2 /><RhythmText text="빼기" />
                           </button>
                         )}
                       </div>
@@ -536,7 +535,8 @@ export function GalleryView() {
                         aria-busy={opening}
                         onClick={() => void handleOpenInStudio(theme)}
                       >
-                        {opening ? <Loader2 className="animate-spin" /> : <Eye />}{opening ? '여는 중' : '미리보기'}
+                        {opening ? <Loader2 className="animate-spin" /> : <Eye />}
+                        <RhythmText text={opening ? '여는 중' : '미리보기'} />
                       </button>
                       <button
                         type="button"
@@ -546,7 +546,7 @@ export function GalleryView() {
                         onClick={() => void handleShareOrDownloadKtheme(theme)}
                       >
                         {sharing ? <Loader2 className="animate-spin" /> : canNativeShare ? <Share /> : <Download />}
-                        {sharing ? '준비 중' : canNativeShare ? '테마 공유' : '.ktheme 받기'}
+                        <RhythmText text={sharing ? '준비 중' : canNativeShare ? '테마 공유' : '.ktheme 받기'} />
                       </button>
                     </div>
                     <div className="sr-only" role="status">
@@ -568,10 +568,10 @@ export function GalleryView() {
               onClick={() => setLinkOpen(!linkOpen)}
               className="gallery-btn"
             >
-              <Link2 />링크로 열기
+              <Link2 /><RhythmText text="링크로 열기" />
             </button>
             <button type="button" onClick={(e) => openSubmitModal(e.currentTarget)} className="gallery-btn">
-              <Plus />테마 등록
+              <Plus /><RhythmText text="테마 등록" />
             </button>
           </div>
           {linkOpen && (
@@ -600,15 +600,15 @@ export function GalleryView() {
               />
               <button type="submit" disabled={!directInput.trim() || busy} className="gallery-btn primary">
                 {directBusy === 'studio' && <Loader2 className="animate-spin" />}
-                스튜디오에서 열기
+                <RhythmText text="스튜디오에서 열기" />
               </button>
               <button type="button" disabled={!directInput.trim() || busy} onClick={() => void handleDirectOpen('validator')} className="gallery-btn">
-                {directBusy === 'validator' ? <Loader2 className="animate-spin" /> : <FileSearch />}파일 검증
+                {directBusy === 'validator' ? <Loader2 className="animate-spin" /> : <FileSearch />}<RhythmText text="파일 검증" />
               </button>
             </form>
           )}
           <a href={`${import.meta.env.BASE_URL}CREDITS.md`} target="_blank" rel="noreferrer">
-            oozoofrog &amp; Grizzly Bear
+            <RhythmText text="oozoofrog & Grizzly Bear" />
           </a>
         </footer>
       </div>

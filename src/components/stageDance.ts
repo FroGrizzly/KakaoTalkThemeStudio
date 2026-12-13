@@ -1,47 +1,75 @@
 // Each figure lasts eight beats. Lanes -2 ... +2 run left to right.
 // x and y are offsets from a doll's neutral spot in its 72 × 88 viewBox.
 type Figure = 'ripple' | 'wings' | 'swing' | 'bloom' | 'pairs' | 'gather' | 'zigzag' | 'drop' | 'run';
-export type SongMood = 'honey' | 'sage' | 'blush' | 'amber';
-export type Song = { at: number; bpm: number; title: string; mood: SongMood; figures: [Figure, Figure, Figure, Figure] };
+
+export type SongEra =
+  | 'floral-amber'
+  | 'ambergris-sea'
+  | 'soap-bubble'
+  | 'grass-dew'
+  | 'berry-pop'
+  | 'musk-pulse'
+  | 'neon-rush'
+  | 'starlight-ost';
+
+export type MotionStyle =
+  | 'velvet'
+  | 'arcade'
+  | 'float'
+  | 'nostalgia'
+  | 'spark'
+  | 'heartbeat'
+  | 'rush'
+  | 'waltz';
+
+export type Song = {
+  at: number;
+  bpm: number;
+  title: string;
+  era: SongEra;
+  concept: string;
+  motion: MotionStyle;
+  figures: [Figure, Figure, Figure, Figure];
+};
 
 export const MEDLEY_DURATION = 585.041179;
 
 export const songs: Song[] = [
-  { at: 0.0, bpm: 85, title: 'Pinball', mood: 'honey', figures: ['ripple', 'zigzag', 'pairs', 'ripple'] },
-  { at: 22.588, bpm: 86, title: 'MEME', mood: 'amber', figures: ['zigzag', 'pairs', 'drop', 'swing'] },
-  { at: 44.914, bpm: 93, title: 'Love Echo', mood: 'blush', figures: ['ripple', 'bloom', 'wings', 'gather'] },
-  { at: 65.559, bpm: 94, title: 'Lucky you', mood: 'sage', figures: ['swing', 'bloom', 'pairs', 'wings'] },
-  { at: 85.985, bpm: 96, title: '백화요란 (Inside Out)', mood: 'blush', figures: ['bloom', 'gather', 'ripple', 'bloom'] },
-  { at: 105.985, bpm: 98, title: 'CRASH', mood: 'amber', figures: ['drop', 'zigzag', 'run', 'drop'] },
-  { at: 125.576, bpm: 99, title: '고백주파수', mood: 'blush', figures: ['wings', 'ripple', 'pairs', 'bloom'] },
-  { at: 144.97, bpm: 100, title: 'New World', mood: 'sage', figures: ['pairs', 'wings', 'gather', 'wings'] },
-  { at: 164.17, bpm: 100, title: 'Cotton Candy', mood: 'honey', figures: ['bloom', 'swing', 'ripple', 'wings'] },
-  { at: 183.37, bpm: 105, title: 'YoYo', mood: 'amber', figures: ['swing', 'pairs', 'swing', 'drop'] },
-  { at: 201.656, bpm: 106, title: 'Bloom', mood: 'blush', figures: ['gather', 'bloom', 'pairs', 'bloom'] },
-  { at: 219.769, bpm: 108, title: 'Finest Thing', mood: 'honey', figures: ['pairs', 'ripple', 'bloom', 'wings'] },
-  { at: 237.547, bpm: 109, title: 'Higher', mood: 'sage', figures: ['wings', 'run', 'bloom', 'wings'] },
-  { at: 255.162, bpm: 110, title: 'UhUh', mood: 'honey', figures: ['zigzag', 'swing', 'pairs', 'zigzag'] },
-  { at: 272.616, bpm: 110, title: 'Going on', mood: 'sage', figures: ['run', 'pairs', 'swing', 'run'] },
-  { at: 290.071, bpm: 112, title: 'LOVE ATTACK', mood: 'blush', figures: ['gather', 'drop', 'ripple', 'bloom'] },
-  { at: 307.214, bpm: 118, title: 'Glow Up', mood: 'amber', figures: ['swing', 'ripple', 'bloom', 'pairs'] },
-  { at: 323.485, bpm: 120, title: 'MVP', mood: 'honey', figures: ['run', 'drop', 'zigzag', 'bloom'] },
-  { at: 339.485, bpm: 120, title: 'Magic', mood: 'blush', figures: ['bloom', 'ripple', 'wings', 'bloom'] },
-  { at: 355.485, bpm: 125, title: 'Deja Vu', mood: 'sage', figures: ['pairs', 'zigzag', 'pairs', 'swing'] },
-  { at: 370.845, bpm: 125, title: 'Hello XO', mood: 'amber', figures: ['zigzag', 'bloom', 'pairs', 'drop'] },
-  { at: 386.205, bpm: 134, title: 'Pretty Girl', mood: 'blush', figures: ['swing', 'pairs', 'bloom', 'run'] },
-  { at: 400.533, bpm: 135, title: 'Heart Drop', mood: 'blush', figures: ['drop', 'gather', 'drop', 'zigzag'] },
-  { at: 414.755, bpm: 135, title: 'In my lotion', mood: 'honey', figures: ['ripple', 'pairs', 'swing', 'bloom'] },
-  { at: 428.978, bpm: 150, title: 'Busy Boy', mood: 'amber', figures: ['run', 'zigzag', 'drop', 'run'] },
-  { at: 441.778, bpm: 85, title: 'Runaway', mood: 'sage', figures: ['run', 'ripple', 'run', 'wings'] },
-  { at: 464.366, bpm: 78, title: '밤밤밤 (BamBamBam)', mood: 'blush', figures: ['swing', 'gather', 'ripple', 'wings'] },
-  { at: 488.981, bpm: 78, title: 'Counting Star', mood: 'amber', figures: ['wings', 'bloom', 'ripple', 'gather'] },
-  { at: 513.597, bpm: 78, title: 'Dragon', mood: 'sage', figures: ['gather', 'wings', 'drop', 'wings'] },
-  { at: 538.212, bpm: 82, title: 'Mood', mood: 'blush', figures: ['ripple', 'wings', 'gather', 'ripple'] },
-  { at: 561.627, bpm: 82, title: 'With', mood: 'honey', figures: ['wings', 'pairs', 'gather', 'bloom'] },
+  { at: 0.0, bpm: 85, title: 'Pinball', era: 'ambergris-sea', concept: 'SCENEDROME', motion: 'arcade', figures: ['ripple', 'zigzag', 'pairs', 'ripple'] },
+  { at: 22.588, bpm: 86, title: 'MEME', era: 'musk-pulse', concept: 'PULSE', motion: 'heartbeat', figures: ['zigzag', 'pairs', 'drop', 'swing'] },
+  { at: 44.914, bpm: 93, title: 'Love Echo', era: 'berry-pop', concept: 'lip bomb', motion: 'spark', figures: ['ripple', 'bloom', 'wings', 'gather'] },
+  { at: 65.559, bpm: 94, title: 'Lucky you', era: 'ambergris-sea', concept: 'SCENEDROME', motion: 'arcade', figures: ['swing', 'bloom', 'pairs', 'wings'] },
+  { at: 85.985, bpm: 96, title: '백화요란 (Inside Out)', era: 'musk-pulse', concept: 'PULSE', motion: 'heartbeat', figures: ['bloom', 'gather', 'ripple', 'bloom'] },
+  { at: 105.985, bpm: 98, title: 'CRASH', era: 'soap-bubble', concept: 'Glow Up', motion: 'float', figures: ['drop', 'zigzag', 'run', 'drop'] },
+  { at: 125.576, bpm: 99, title: '고백주파수', era: 'starlight-ost', concept: 'OST', motion: 'waltz', figures: ['wings', 'ripple', 'pairs', 'bloom'] },
+  { at: 144.97, bpm: 100, title: 'New World', era: 'ambergris-sea', concept: 'SCENEDROME', motion: 'arcade', figures: ['pairs', 'wings', 'gather', 'wings'] },
+  { at: 164.17, bpm: 100, title: 'Cotton Candy', era: 'soap-bubble', concept: 'Glow Up', motion: 'float', figures: ['bloom', 'swing', 'ripple', 'wings'] },
+  { at: 183.37, bpm: 105, title: 'YoYo', era: 'floral-amber', concept: 'Re:Scene', motion: 'velvet', figures: ['swing', 'pairs', 'swing', 'drop'] },
+  { at: 201.656, bpm: 106, title: 'Bloom', era: 'berry-pop', concept: 'lip bomb', motion: 'spark', figures: ['gather', 'bloom', 'pairs', 'bloom'] },
+  { at: 219.769, bpm: 108, title: 'Finest Thing', era: 'musk-pulse', concept: 'PULSE', motion: 'heartbeat', figures: ['pairs', 'ripple', 'bloom', 'wings'] },
+  { at: 237.547, bpm: 109, title: 'Higher', era: 'starlight-ost', concept: 'OST', motion: 'waltz', figures: ['wings', 'run', 'bloom', 'wings'] },
+  { at: 255.162, bpm: 110, title: 'UhUh', era: 'floral-amber', concept: 'Re:Scene', motion: 'velvet', figures: ['zigzag', 'swing', 'pairs', 'zigzag'] },
+  { at: 272.616, bpm: 110, title: 'Going on', era: 'soap-bubble', concept: 'Glow Up', motion: 'float', figures: ['run', 'pairs', 'swing', 'run'] },
+  { at: 290.071, bpm: 112, title: 'LOVE ATTACK', era: 'ambergris-sea', concept: 'SCENEDROME', motion: 'arcade', figures: ['gather', 'drop', 'ripple', 'bloom'] },
+  { at: 307.214, bpm: 118, title: 'Glow Up', era: 'soap-bubble', concept: 'Glow Up', motion: 'float', figures: ['swing', 'ripple', 'bloom', 'pairs'] },
+  { at: 323.485, bpm: 120, title: 'MVP', era: 'berry-pop', concept: 'lip bomb', motion: 'spark', figures: ['run', 'drop', 'zigzag', 'bloom'] },
+  { at: 339.485, bpm: 120, title: 'Magic', era: 'starlight-ost', concept: 'OST', motion: 'waltz', figures: ['bloom', 'ripple', 'wings', 'bloom'] },
+  { at: 355.485, bpm: 125, title: 'Deja Vu', era: 'grass-dew', concept: 'Dearest', motion: 'nostalgia', figures: ['pairs', 'zigzag', 'pairs', 'swing'] },
+  { at: 370.845, bpm: 125, title: 'Hello XO', era: 'berry-pop', concept: 'lip bomb', motion: 'spark', figures: ['zigzag', 'bloom', 'pairs', 'drop'] },
+  { at: 386.205, bpm: 134, title: 'Pretty Girl', era: 'berry-pop', concept: 'Special', motion: 'spark', figures: ['swing', 'pairs', 'bloom', 'run'] },
+  { at: 400.533, bpm: 135, title: 'Heart Drop', era: 'berry-pop', concept: 'lip bomb', motion: 'spark', figures: ['drop', 'gather', 'drop', 'zigzag'] },
+  { at: 414.755, bpm: 135, title: 'In my lotion', era: 'soap-bubble', concept: 'Glow Up', motion: 'float', figures: ['ripple', 'pairs', 'swing', 'bloom'] },
+  { at: 428.978, bpm: 150, title: 'Busy Boy', era: 'neon-rush', concept: 'Single', motion: 'rush', figures: ['run', 'zigzag', 'drop', 'run'] },
+  { at: 441.778, bpm: 85, title: 'Runaway', era: 'neon-rush', concept: 'Single', motion: 'rush', figures: ['run', 'ripple', 'run', 'wings'] },
+  { at: 464.366, bpm: 78, title: '밤밤밤 (BamBamBam)', era: 'starlight-ost', concept: 'OST', motion: 'waltz', figures: ['swing', 'gather', 'ripple', 'wings'] },
+  { at: 488.981, bpm: 78, title: 'Counting Star', era: 'starlight-ost', concept: 'OST', motion: 'waltz', figures: ['wings', 'bloom', 'ripple', 'gather'] },
+  { at: 513.597, bpm: 78, title: 'Dragon', era: 'musk-pulse', concept: 'PULSE', motion: 'heartbeat', figures: ['gather', 'wings', 'drop', 'wings'] },
+  { at: 538.212, bpm: 82, title: 'Mood', era: 'grass-dew', concept: 'Dearest', motion: 'nostalgia', figures: ['ripple', 'wings', 'gather', 'ripple'] },
+  { at: 561.627, bpm: 82, title: 'With', era: 'musk-pulse', concept: 'PULSE', motion: 'heartbeat', figures: ['wings', 'pairs', 'gather', 'bloom'] },
 ];
 
 export interface RhythmFrame {
-  /** Smooth beat envelope in [0, 1]: soft attack, gentle decay, 0 at phrase boundaries. */
+  /** Genre-shaped beat envelope in [0, 1], 0 at phrase boundaries. */
   pulse: number;
   /** Calm 4-beat breathing wave in [0, 1], 0 at bar boundaries. */
   breath: number;
@@ -51,31 +79,67 @@ export interface RhythmFrame {
   phrase: number;
 }
 
+function envelopeForMotion(motion: MotionStyle, frac: number): number {
+  if (frac <= 0 || frac >= 1) return 0;
+  switch (motion) {
+    case 'spark':
+      // Crisp pop-attack with quick sparkle decay
+      return frac < 0.08
+        ? Math.sin((frac / 0.08) * (Math.PI / 2))
+        : Math.pow(Math.max(0, 1 - (frac - 0.08) / 0.92), 3.1);
+    case 'heartbeat': {
+      // Intimate lub-dub double peak (primary hit + softer echo at 38% beat)
+      const lub =
+        frac < 0.12
+          ? Math.sin((frac / 0.12) * (Math.PI / 2))
+          : Math.pow(Math.max(0, 1 - (frac - 0.12) / 0.55), 2.4);
+      const dub =
+        frac > 0.28 && frac < 0.85
+          ? 0.58 * Math.sin(((frac - 0.28) / 0.57) * Math.PI) ** 2
+          : 0;
+      return Math.min(1, Math.max(lub, dub));
+    }
+    case 'float':
+      // Weightless, symmetric soap-bubble swell
+      return Math.sin(frac * Math.PI) ** 1.4;
+    case 'nostalgia':
+      // Hushed, soft-edged cinema breath
+      return Math.sin(frac * Math.PI) ** 2 * 0.82;
+    case 'rush':
+      // Tight forward-driving garage kick
+      return frac < 0.1
+        ? Math.sin((frac / 0.1) * (Math.PI / 2))
+        : Math.pow(Math.max(0, 1 - (frac - 0.1) / 0.9), 2.8);
+    case 'waltz':
+      // Flowing lyrical arc
+      return Math.sin(frac * Math.PI) ** 1.15;
+    case 'arcade':
+      // Bouncy pinball pop-rebound (0 at both frac=0 and frac=1 for seamless beat continuity)
+      return Math.abs(Math.sin(frac * Math.PI * 2)) * (1 - frac * 0.55);
+    case 'velvet':
+    default:
+      return frac < 0.16
+        ? Math.sin((frac / 0.16) * (Math.PI / 2))
+        : Math.pow(Math.max(0, 1 - (frac - 0.16) / 0.84), 2.0);
+  }
+}
+
 export function rhythmAt(song: Song, time: number): RhythmFrame {
   const beat = Math.min(32, Math.max(0, ((time - song.at) * song.bpm) / 60));
   const frac = beat >= 32 ? 0 : beat % 1;
-  const attack = 0.14;
-  const pulse =
-    frac === 0
-      ? 0
-      : frac < attack
-        ? Math.sin((frac / attack) * (Math.PI / 2))
-        : Math.pow(Math.max(0, 1 - (frac - attack) / (1 - attack)), 2.2);
   const barAngle = (beat % 4) * (Math.PI / 2);
   return {
-    pulse,
+    pulse: Math.min(1, Math.max(0, envelopeForMotion(song.motion, frac))),
     breath: (1 - Math.cos(barAngle)) / 2,
     sway: Math.sin(barAngle),
     phrase: beat / 32,
   };
 }
 
-export function currentSong(time: number) {
-  return songs.reduce((active, song) => time >= song.at ? song : active);
-}
-
 export interface CharWaveFrame {
-  /** Subtle vertical lift in px (<= 0 at crest, 0 at phrase boundaries). */
+  /** Subtle horizontal drift in px (0 at phrase boundaries). */
+  x: number;
+  /** Subtle vertical lift in px (0 at phrase boundaries). */
   y: number;
   /** Gentle tilt in degrees (0 at phrase boundaries). */
   angle: number;
@@ -83,20 +147,114 @@ export interface CharWaveFrame {
   scale: number;
 }
 
-export function charWaveAt(song: Song, time: number, index: number): CharWaveFrame {
+export type RhythmTier = 'title' | 'body' | 'block';
+
+export function charWaveAt(
+  song: Song,
+  time: number,
+  phaseIndex: number,
+  tier: RhythmTier = 'title',
+): CharWaveFrame {
   const beat = Math.min(32, Math.max(0, ((time - song.at) * song.bpm) / 60));
   const count = beat % 8;
   // Smoothly resolve back to neutral at every 8-beat phrase boundary and loop wrap.
   const weight = Math.sin(Math.min(count, 8 - count, 1) * (Math.PI / 2)) ** 2;
-  if (weight < 1e-6) return { y: 0, angle: 0, scale: 1 };
+  if (weight < 1e-6) return { x: 0, y: 0, angle: 0, scale: 1 };
+
   const { pulse } = rhythmAt(song, time);
-  const wavePhase = beat * Math.PI - index * 0.45;
+  const amp = tier === 'title' ? 1 : tier === 'body' ? 0.48 : 0.36;
+  const tiltMax = tier === 'title' ? 2.0 : tier === 'body' ? 0.85 : 0.35;
+  const scaleMax = tier === 'title' ? 0.032 : tier === 'body' ? 0.012 : 0.004;
+
+  const wavePhase = beat * Math.PI - phaseIndex * 0.45;
   const crest = (1 + Math.sin(wavePhase)) / 2;
-  return {
-    y: -crest * (1.2 + pulse * 1.4) * weight,
-    angle: Math.cos(wavePhase) * 2.0 * weight,
-    scale: 1 + crest * 0.032 * weight,
-  };
+
+  switch (song.motion) {
+    case 'arcade': {
+      // Crisp pinball bounce: quick upward hop with alternating micro-tilt
+      const hop = Math.abs(Math.sin(wavePhase));
+      return {
+        x: Math.sin(wavePhase * 0.5) * 0.55 * amp * weight,
+        y: -hop * (1.35 + pulse * 1.25) * amp * weight,
+        angle: Math.sin(wavePhase) * tiltMax * 0.9 * weight,
+        scale: 1 + hop * scaleMax * weight,
+      };
+    }
+    case 'float': {
+      // Weightless soap-bubble drift: slow gentle vertical & lateral bob
+      const slow = beat * Math.PI * 0.5 - phaseIndex * 0.35;
+      return {
+        x: Math.cos(slow) * 0.9 * amp * weight,
+        y: -((1 + Math.sin(slow)) / 2) * (1.4 + pulse * 0.9) * amp * weight,
+        angle: Math.sin(slow) * tiltMax * 0.65 * weight,
+        scale: 1 + ((1 + Math.sin(slow)) / 2) * scaleMax * 0.95 * weight,
+      };
+    }
+    case 'spark': {
+      // Snappy berry-pop beat accent with lively shimmer
+      const pop = Math.pow(crest, 1.8);
+      return {
+        x: 0,
+        y: -pop * (1.1 + pulse * 1.5) * amp * weight,
+        angle: Math.cos(wavePhase) * tiltMax * weight,
+        scale: 1 + (pop * 0.6 + pulse * 0.4) * scaleMax * weight,
+      };
+    }
+    case 'heartbeat': {
+      // Deep warm pulse: gentle vertical swell synchronized to lub-dub envelope
+      const swell = crest * 0.45 + pulse * 0.55;
+      return {
+        x: 0,
+        y: -swell * 2.1 * amp * weight,
+        angle: Math.sin(wavePhase * 0.5) * tiltMax * 0.55 * weight,
+        scale: 1 + pulse * scaleMax * weight,
+      };
+    }
+    case 'rush': {
+      // Kinetic garage forward sprint: slight horizontal glide + forward slant
+      const stride = Math.sin(wavePhase);
+      return {
+        x: stride * 1.15 * amp * weight,
+        y: -Math.max(0, stride) * (1.1 + pulse * 1.2) * amp * weight,
+        angle: (0.45 + stride * 0.55) * tiltMax * 0.95 * weight,
+        scale: 1 + pulse * scaleMax * 0.75 * weight,
+      };
+    }
+    case 'nostalgia': {
+      // Hushed dewy filmic wave: softer amplitude, almost horizontal calm
+      const calm = beat * Math.PI * 0.5 - phaseIndex * 0.3;
+      return {
+        x: 0,
+        y: -((1 + Math.sin(calm)) / 2) * (0.9 + pulse * 0.7) * amp * weight,
+        angle: Math.cos(calm) * tiltMax * 0.4 * weight,
+        scale: 1 + ((1 + Math.sin(calm)) / 2) * scaleMax * 0.55 * weight,
+      };
+    }
+    case 'waltz': {
+      // Lyrical 3-beat fairytale arc
+      const arc = beat * Math.PI * 0.75 - phaseIndex * 0.38;
+      return {
+        x: Math.sin(arc) * 0.75 * amp * weight,
+        y: -((1 + Math.sin(arc)) / 2) * (1.2 + pulse * 1.1) * amp * weight,
+        angle: Math.cos(arc) * tiltMax * 0.85 * weight,
+        scale: 1 + ((1 + Math.sin(arc)) / 2) * scaleMax * 0.8 * weight,
+      };
+    }
+    case 'velvet':
+    default: {
+      // Poised, silky floral-amber sway
+      return {
+        x: Math.sin(wavePhase * 0.5) * 0.5 * amp * weight,
+        y: -crest * (1.15 + pulse * 1.25) * amp * weight,
+        angle: Math.cos(wavePhase) * tiltMax * 0.85 * weight,
+        scale: 1 + crest * scaleMax * 0.85 * weight,
+      };
+    }
+  }
+}
+
+export function currentSong(time: number) {
+  return songs.reduce((active, song) => (time >= song.at ? song : active));
 }
 
 export function danceAt(song: Song, time: number, lane: number) {

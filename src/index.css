@@ -102,30 +102,86 @@ label:has(input.sr-only:focus-visible) {
   --oat: rgb(243 236 225);
   --rhythm-accent: var(--moss);
   --rhythm-glow: var(--butter);
+  --rhythm-glow-alt: var(--moss);
+  --rhythm-surface-tint: var(--cream);
+  --rhythm-card-edge: var(--edge);
 }
-:root[data-music-mood="honey"] {
-  --rhythm-accent: var(--moss);
-  --rhythm-glow: var(--butter);
+/* 8 RESCENE album/scent/MV eras: subtle whole-web tone & manner while playing */
+:root[data-music="playing"][data-music-era="floral-amber"] {
+  --rhythm-accent: rgb(162 66 76);
+  --rhythm-glow: rgb(234 156 122);
+  --rhythm-glow-alt: rgb(196 104 114);
+  --rhythm-surface-tint: rgb(255 246 240);
+  --rhythm-card-edge: rgb(236 206 196);
 }
-:root[data-music-mood="sage"] {
-  --rhythm-accent: var(--moss);
-  --rhythm-glow: rgb(146 184 148);
+:root[data-music="playing"][data-music-era="ambergris-sea"] {
+  --rhythm-accent: rgb(42 122 146);
+  --rhythm-glow: rgb(126 198 218);
+  --rhythm-glow-alt: rgb(118 176 210);
+  --rhythm-surface-tint: rgb(244 251 253);
+  --rhythm-card-edge: rgb(198 224 232);
 }
-:root[data-music-mood="blush"] {
-  --rhythm-accent: rgb(172 96 104);
-  --rhythm-glow: rgb(244 196 182);
+:root[data-music="playing"][data-music-era="soap-bubble"] {
+  --rhythm-accent: rgb(60 132 118);
+  --rhythm-glow: rgb(174 222 210);
+  --rhythm-glow-alt: rgb(206 184 236);
+  --rhythm-surface-tint: rgb(247 253 251);
+  --rhythm-card-edge: rgb(206 228 224);
 }
-:root[data-music-mood="amber"] {
-  --rhythm-accent: rgb(164 112 52);
-  --rhythm-glow: rgb(246 212 142);
+:root[data-music="playing"][data-music-era="grass-dew"] {
+  --rhythm-accent: rgb(56 114 72);
+  --rhythm-glow: rgb(156 202 144);
+  --rhythm-glow-alt: rgb(228 206 138);
+  --rhythm-surface-tint: rgb(248 252 244);
+  --rhythm-card-edge: rgb(208 226 198);
 }
-.app-shell[data-mode="gallery"] { background: var(--cream); }
+:root[data-music="playing"][data-music-era="berry-pop"] {
+  --rhythm-accent: rgb(184 56 102);
+  --rhythm-glow: rgb(244 150 174);
+  --rhythm-glow-alt: rgb(250 198 142);
+  --rhythm-surface-tint: rgb(255 245 248);
+  --rhythm-card-edge: rgb(242 204 216);
+}
+:root[data-music="playing"][data-music-era="musk-pulse"] {
+  --rhythm-accent: rgb(154 96 42);
+  --rhythm-glow: rgb(244 200 124);
+  --rhythm-glow-alt: rgb(216 146 98);
+  --rhythm-surface-tint: rgb(255 250 241);
+  --rhythm-card-edge: rgb(238 220 192);
+}
+:root[data-music="playing"][data-music-era="neon-rush"] {
+  --rhythm-accent: rgb(68 88 168);
+  --rhythm-glow: rgb(142 166 238);
+  --rhythm-glow-alt: rgb(242 156 182);
+  --rhythm-surface-tint: rgb(246 248 255);
+  --rhythm-card-edge: rgb(206 214 240);
+}
+:root[data-music="playing"][data-music-era="starlight-ost"] {
+  --rhythm-accent: rgb(112 78 156);
+  --rhythm-glow: rgb(198 176 238);
+  --rhythm-glow-alt: rgb(248 218 148);
+  --rhythm-surface-tint: rgb(250 247 255);
+  --rhythm-card-edge: rgb(222 212 238);
+}
+.app-shell[data-mode="gallery"] {
+  background: var(--cream);
+  transition: background-color 900ms var(--dw-easing-standard);
+}
+:root[data-music="playing"] .app-shell[data-mode="gallery"] {
+  background: var(--rhythm-surface-tint);
+}
 .app-bar, .mobile-nav {
   position: relative;
   z-index: 10;
   background: var(--cream);
   color: var(--cocoa);
   letter-spacing: -.025em;
+  transition: background-color 900ms var(--dw-easing-standard), border-color 900ms var(--dw-easing-standard);
+}
+:root[data-music="playing"] .app-bar,
+:root[data-music="playing"] .mobile-nav {
+  background: color-mix(in srgb, var(--cream) 72%, var(--rhythm-surface-tint));
+  border-color: var(--rhythm-card-edge);
 }
 .gallery {
   position: relative;
@@ -178,7 +234,12 @@ label:has(input.sr-only:focus-visible) {
 }
 .music-toggle svg { position: relative; width: 18px; height: 18px; }
 .app-bar label:hover, .music-toggle:hover { background: var(--oat); }
-.music-toggle[aria-pressed="true"] { color: white; background: var(--moss); }
+.music-toggle[aria-pressed="true"] {
+  color: white;
+  background: var(--rhythm-accent);
+  border-color: transparent;
+  transition: background-color 900ms var(--dw-easing-standard);
+}
 .brand {
   display: flex;
   align-items: center;
@@ -266,8 +327,8 @@ label:has(input.sr-only:focus-visible) {
   left: -90px;
   width: min(52vw, 460px);
   height: min(52vw, 460px);
-  background: radial-gradient(circle, var(--rhythm-accent) 0%, transparent 72%);
-  opacity: .05;
+  background: radial-gradient(circle, var(--rhythm-glow-alt) 0%, transparent 72%);
+  opacity: .06;
 }
 @media (prefers-reduced-motion: reduce) {
   .rhythm-ribbon-sheen,
@@ -282,10 +343,17 @@ label:has(input.sr-only:focus-visible) {
   font: 800 23px/1.15 'Avenir Next', sans-serif;
   letter-spacing: -.055em;
 }
-.brand-name .brand-accent { color: var(--moss); }
+.brand-name .brand-accent {
+  color: var(--rhythm-accent);
+  transition: color 900ms var(--dw-easing-standard);
+}
+.rhythm-text { display: inline; }
+.rhythm-word { white-space: nowrap; }
 .rhythm-char {
   display: inline-block;
   transform-origin: 50% 78%;
+}
+:root[data-music="playing"] .rhythm-char {
   will-change: transform;
 }
 .rhythm-space { white-space: pre; }
@@ -311,8 +379,8 @@ label:has(input.sr-only:focus-visible) {
   gap: 7px;
 }
 .app-bar nav svg { width: 18px; height: 18px; }
-.app-bar nav button:hover, .app-bar nav button[aria-current] { color: var(--moss); }
-.app-bar nav button[aria-current] { box-shadow: inset 0 -3px var(--moss); }
+.app-bar nav button:hover, .app-bar nav button[aria-current] { color: var(--rhythm-accent); }
+.app-bar nav button[aria-current] { box-shadow: inset 0 -3px var(--rhythm-accent); }
 .mobile-nav { border-top: 1px solid var(--edge); }
 .mobile-nav button {
   flex-direction: column;
@@ -322,7 +390,11 @@ label:has(input.sr-only:focus-visible) {
   border-radius: 15px;
 }
 .mobile-nav svg { width: 21px; height: 21px; }
-.mobile-nav button[aria-current] { background: rgb(233 239 223); color: var(--moss); }
+.mobile-nav button[aria-current] {
+  background: color-mix(in srgb, var(--rhythm-accent) 14%, var(--cream));
+  color: var(--rhythm-accent);
+  transition: background-color 900ms var(--dw-easing-standard), color 900ms var(--dw-easing-standard);
+}
 .gallery-toolbar, .gallery-filter, .gallery-btn, .gallery-filter button,
 .theme-info a, .gallery-state, .gallery-link, .gallery-tools, .gallery-toolbar h1,
 .gallery-active-filter, .gallery-reset-chip, .theme-meta-row, .theme-platform-row, .theme-info-links {
@@ -356,8 +428,9 @@ label:has(input.sr-only:focus-visible) {
 }
 .gallery-toolbar .gallery-count {
   font-size: clamp(14px, 1.3vw, 18px);
-  color: var(--moss);
+  color: var(--rhythm-accent);
   font-variant-numeric: tabular-nums;
+  transition: color 900ms var(--dw-easing-standard);
 }
 .gallery-active-filter {
   flex-wrap: wrap;
@@ -410,7 +483,12 @@ label:has(input.sr-only:focus-visible) {
   color: var(--cocoa);
   border-color: transparent;
 }
-.gallery-btn.create-theme { background: var(--moss); color: white; border-color: transparent; }
+.gallery-btn.create-theme {
+  background: var(--rhythm-accent);
+  color: white;
+  border-color: transparent;
+  transition: background-color 900ms var(--dw-easing-standard), filter var(--dw-duration-fast);
+}
 .gallery-btn[aria-expanded=true] { border-color: currentColor; }
 .gallery-shell svg {
   width: 17px;
@@ -485,9 +563,9 @@ label:has(input.sr-only:focus-visible) {
   color: var(--latte);
 }
 .gallery-filter button[aria-pressed=true] {
-  color: var(--moss);
+  color: var(--rhythm-accent);
   background: var(--dw-color-surface);
-  border-color: var(--edge);
+  border-color: var(--rhythm-card-edge);
   box-shadow: 0 1px 3px rgb(0 0 0/.09);
 }
 .gallery-state {
@@ -515,8 +593,12 @@ label:has(input.sr-only:focus-visible) {
   border-radius: 22px;
   overflow: hidden;
   background: var(--dw-color-surface);
-  border: 1px solid var(--edge);
+  border: 1px solid var(--rhythm-card-edge);
   box-shadow: 0 3px 10px rgb(0 0 0/.035);
+  transition: border-color 900ms var(--dw-easing-standard), box-shadow 900ms var(--dw-easing-standard);
+}
+:root[data-music="playing"] .theme-card {
+  box-shadow: 0 4px 16px color-mix(in srgb, var(--rhythm-glow) 18%, rgb(0 0 0/.04));
 }
 .theme-pair {
   display: grid;

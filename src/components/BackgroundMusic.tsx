@@ -1,11 +1,103 @@
 import { Loader2, Music2, Pause } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { MiniStage, type StageFrameListener } from './MiniStage';
-import { charWaveAt, currentSong, rhythmAt, type Song } from './stageDance';
+import { charWaveAt, currentSong, rhythmAt, type RhythmTier, type Song } from './stageDance';
 import { useStudioStore } from '../store/useStudioStore';
 
-function applyRhythmNodes(
+interface RhythmTarget {
+  el: HTMLElement;
+  phase: number;
+  tier: RhythmTier;
+}
+
+interface ChromeNodes {
+  ribbonFill: HTMLElement | null;
+  ribbonSheen: HTMLElement | null;
+  orbA: HTMLElement | null;
+  orbB: HTMLElement | null;
+  brandMark: HTMLElement | null;
+  workshopMark: HTMLElement | null;
+}
+
+const SKIP_ANCESTOR_SELECTOR =
+  '.phone-mockup-shell, .mini-stage, .sr-only, .rhythm-text, .rhythm-char, pre, code, input, textarea, select, option, [contenteditable="true"], [data-rhythm-skip]';
+
+const AUTO_TEXT_SELECTOR =
+  'h1, h2, h3, h4, p, li, dt, dd, summary, a, button, label, span, div';
+
+function hasDirectVisibleText(el: HTMLElement): boolean {
+  for (const node of el.childNodes) {
+    if (node.nodeType === Node.TEXT_NODE && node.textContent && node.textContent.trim().length > 0) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function collectChromeNodes(): ChromeNodes {
+  return {
+    ribbonFill: document.querySelector<HTMLElement>('.rhythm-ribbon-fill'),
+    ribbonSheen: document.querySelector<HTMLElement>('.rhythm-ribbon-sheen'),
+    orbA: document.querySelector<HTMLElement>('.rhythm-orb-a'),
+    orbB: document.querySelector<HTMLElement>('.rhythm-orb-b'),
+    brandMark: document.querySelector<HTMLElement>('.brand img'),
+    workshopMark: document.querySelector<HTMLElement>('.gallery-toolbar h1 img'),
+  };
+}
+
+function collectRhythmTargets(touched: Set<HTMLElement>): RhythmTarget[] {
+  const root = document.getElementById('root');
+  if (!root) return [];
+
+  const vh = window.innerHeight || 900;
+  const targets: RhythmTarget[] = [];
+  const nextSet = new Set<HTMLElement>();
+
+  // 1. Explicit per-character <RhythmText> nodes
+  for (const el of root.querySelectorAll<HTMLElement>('.rhythm-char')) {
+    if (el.closest('.phone-mockup-shell, .mini-stage, [data-rhythm-skip]')) continue;
+    const r = el.getBoundingClientRect();
+    if (r.width <= 0 || r.height <= 0 || r.bottom < -48 || r.top > vh + 48) continue;
+    const tier: RhythmTier = el.dataset.rhythmTier === 'title' ? 'title' : 'body';
+    const phase = r.left * 0.032 + r.top * 0.014;
+    targets.push({ el, phase, tier });
+    nextSet.add(el);
+    touched.add(el);
+  }
+
+  // 2. Automatic whole-web leaf text elements (outside simulated KakaoTalk preview & form controls)
+  for (const el of root.querySelectorAll<HTMLElement>(AUTO_TEXT_SELECTOR)) {
+    if (nextSet.has(el)) continue;
+    if (el.closest(SKIP_ANCESTOR_SELECTOR)) continue;
+    if (el.getAttribute('aria-hidden') === 'true') continue;
+    if (el.querySelector('.rhythm-char, input, textarea, select')) continue;
+    if (!hasDirectVisibleText(el)) continue;
+    // Avoid animating container divs or form-wrapping labels
+    if (el.tagName === 'DIV' && el.children.length > 0) continue;
+    if (el.tagName === 'LABEL' && el.querySelector('input, select, textarea')) continue;
+    const r = el.getBoundingClientRect();
+    if (r.width <= 0 || r.height <= 0 || r.bottom < -48 || r.top > vh + 48) continue;
+    const phase = r.left * 0.032 + r.top * 0.014;
+    targets.push({ el, phase, tier: 'block' });
+    nextSet.add(el);
+    touched.add(el);
+  }
+
+  // Clear elements that scrolled out of view or were replaced
+  for (const prev of touched) {
+    if (!nextSet.has(prev)) {
+      prev.style.transform = '';
+      if (!prev.isConnected) touched.delete(prev);
+    }
+  }
+
+  return targets;
+}
+
+function applyRhythmFrame(
+  chrome: ChromeNodes,
   halo: HTMLElement | null,
+  targets: RhythmTarget[],
   song: Song,
   time: number,
   pulse: number,
@@ -13,59 +105,59 @@ function applyRhythmNodes(
   sway: number,
   phrase: number,
 ) {
-  const ribbonFill = document.querySelector<HTMLElement>('.rhythm-ribbon-fill');
-  const ribbonSheen = document.querySelector<HTMLElement>('.rhythm-ribbon-sheen');
-  const orbA = document.querySelector<HTMLElement>('.rhythm-orb-a');
-  const orbB = document.querySelector<HTMLElement>('.rhythm-orb-b');
-  const brandMark = document.querySelector<HTMLElement>('.brand img');
-  const workshopMark = document.querySelector<HTMLElement>('.gallery-toolbar h1 img');
-  const rhythmChars = document.querySelectorAll<HTMLElement>('.rhythm-char');
-
-  if (ribbonFill) ribbonFill.style.opacity = (0.28 + pulse * 0.56).toFixed(3);
-  if (ribbonSheen) {
-    ribbonSheen.style.transform = `translate3d(${(phrase * 120 - 20).toFixed(2)}%, 0, 0)`;
-    ribbonSheen.style.opacity = (0.3 + pulse * 0.6).toFixed(3);
+  if (chrome.ribbonFill) chrome.ribbonFill.style.opacity = (0.28 + pulse * 0.56).toFixed(3);
+  if (chrome.ribbonSheen) {
+    chrome.ribbonSheen.style.transform = `translate3d(${(phrase * 120 - 20).toFixed(2)}%, 0, 0)`;
+    chrome.ribbonSheen.style.opacity = (0.3 + pulse * 0.6).toFixed(3);
   }
-  if (orbA) {
-    orbA.style.transform = `translate3d(${(sway * 16).toFixed(1)}px, ${(breath * -10).toFixed(1)}px, 0) scale(${(1 + breath * 0.07).toFixed(3)})`;
-    orbA.style.opacity = (0.065 + breath * 0.065 + pulse * 0.035).toFixed(3);
+  // Motion-matched ambient orb drift & mascot nod per song genre/MV style
+  const orbX = song.motion === 'rush' ? 24 : song.motion === 'float' ? 22 : song.motion === 'nostalgia' ? 10 : 16;
+  const orbY = song.motion === 'float' ? -18 : song.motion === 'heartbeat' ? -6 : -10;
+  const orbScale = song.motion === 'heartbeat' ? 0.11 * pulse : 0.07 * breath;
+  if (chrome.orbA) {
+    chrome.orbA.style.transform = `translate3d(${(sway * orbX).toFixed(1)}px, ${(breath * orbY).toFixed(1)}px, 0) scale(${(1 + orbScale).toFixed(3)})`;
+    chrome.orbA.style.opacity = (0.075 + breath * 0.065 + pulse * 0.045).toFixed(3);
   }
-  if (orbB) {
-    orbB.style.transform = `translate3d(${(-sway * 14).toFixed(1)}px, ${(breath * 8).toFixed(1)}px, 0) scale(${(1 + pulse * 0.06).toFixed(3)})`;
-    orbB.style.opacity = (0.05 + pulse * 0.06).toFixed(3);
+  if (chrome.orbB) {
+    chrome.orbB.style.transform = `translate3d(${(-sway * orbX * 0.85).toFixed(1)}px, ${(breath * -orbY * 0.8).toFixed(1)}px, 0) scale(${(1 + pulse * 0.07).toFixed(3)})`;
+    chrome.orbB.style.opacity = (0.06 + pulse * 0.065).toFixed(3);
   }
   if (halo) {
-    halo.style.transform = `scale(${(1 + pulse * 0.24).toFixed(3)})`;
-    halo.style.opacity = (0.12 + pulse * 0.44).toFixed(3);
+    const haloScale = song.motion === 'spark' || song.motion === 'heartbeat' ? 0.28 : 0.2;
+    halo.style.transform = `scale(${(1 + pulse * haloScale).toFixed(3)})`;
+    halo.style.opacity = (0.14 + pulse * 0.48).toFixed(3);
   }
-  const nod = `translate3d(0, ${(-pulse * 1.8).toFixed(2)}px, 0) rotate(${(sway * 1.5).toFixed(2)}deg)`;
-  if (brandMark) brandMark.style.transform = nod;
-  if (workshopMark) workshopMark.style.transform = nod;
+  const nodX = song.motion === 'rush' ? sway * 1.4 : song.motion === 'float' ? sway * 1.1 : 0;
+  const nodY = song.motion === 'nostalgia' ? -pulse * 1.1 : -pulse * 2.0;
+  const nodDeg = song.motion === 'nostalgia' ? sway * 0.9 : sway * 1.7;
+  const nod = `translate3d(${nodX.toFixed(2)}px, ${nodY.toFixed(2)}px, 0) rotate(${nodDeg.toFixed(2)}deg)`;
+  if (chrome.brandMark) chrome.brandMark.style.transform = nod;
+  if (chrome.workshopMark) chrome.workshopMark.style.transform = nod;
 
-  for (const el of rhythmChars) {
-    const idx = Number(el.dataset.rhythmChar ?? 0);
-    const { y, angle, scale } = charWaveAt(song, time, idx);
-    el.style.transform = `translate3d(0, ${y.toFixed(2)}px, 0) rotate(${angle.toFixed(2)}deg) scale(${scale.toFixed(3)})`;
+  for (let i = 0; i < targets.length; i++) {
+    const { el, phase, tier } = targets[i];
+    const { x, y, angle, scale } = charWaveAt(song, time, phase, tier);
+    el.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) rotate(${angle.toFixed(2)}deg) scale(${scale.toFixed(3)})`;
   }
 }
 
-function clearRhythmNodes(halo: HTMLElement | null) {
-  for (const selector of [
-    '.rhythm-ribbon-fill',
-    '.rhythm-ribbon-sheen',
-    '.rhythm-orb-a',
-    '.rhythm-orb-b',
-    '.brand img',
-    '.gallery-toolbar h1 img',
+function clearAllRhythm(chrome: ChromeNodes, halo: HTMLElement | null, touched: Set<HTMLElement>) {
+  for (const el of [
+    chrome.ribbonFill,
+    chrome.ribbonSheen,
+    chrome.orbA,
+    chrome.orbB,
+    chrome.brandMark,
+    chrome.workshopMark,
   ]) {
-    const el = document.querySelector<HTMLElement>(selector);
     if (!el) continue;
     el.style.transform = '';
     el.style.opacity = '';
   }
-  for (const el of document.querySelectorAll<HTMLElement>('.rhythm-char')) {
+  for (const el of touched) {
     el.style.transform = '';
   }
+  touched.clear();
   if (halo) {
     halo.style.transform = '';
     halo.style.opacity = '';
@@ -96,27 +188,49 @@ export function BackgroundMusic() {
   useEffect(() => {
     const root = document.documentElement;
     const player = audio.current;
+    const touched = new Set<HTMLElement>();
+    let chrome = collectChromeNodes();
+
     if (state !== 'playing' || !player) {
       delete root.dataset.music;
-      delete root.dataset.musicMood;
-      clearRhythmNodes(haloRef.current);
+      delete root.dataset.musicEra;
+      delete root.dataset.musicMotion;
+      clearAllRhythm(chrome, haloRef.current, touched);
       return;
     }
 
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
     let frame = 0;
+    let refreshFrame = 0;
     let lastTime = -1;
-    let lastMood: Song['mood'] | null = null;
+    let lastEra: Song['era'] | null = null;
+    let lastMotion: Song['motion'] | null = null;
+    let targets: RhythmTarget[] = [];
 
-    const syncMood = (song: Song) => {
-      if (song.mood !== lastMood) {
-        lastMood = song.mood;
-        root.dataset.musicMood = song.mood;
+    const syncEra = (song: Song) => {
+      if (song.era !== lastEra) {
+        lastEra = song.era;
+        root.dataset.musicEra = song.era;
+      }
+      if (song.motion !== lastMotion) {
+        lastMotion = song.motion;
+        root.dataset.musicMotion = song.motion;
       }
     };
 
+    const rebuildTargets = () => {
+      refreshFrame = 0;
+      chrome = collectChromeNodes();
+      targets = motion.matches || document.hidden ? [] : collectRhythmTargets(touched);
+    };
+
+    const scheduleRebuild = () => {
+      if (refreshFrame) return;
+      refreshFrame = requestAnimationFrame(rebuildTargets);
+    };
+
     root.dataset.music = 'playing';
-    syncMood(currentSong(player.currentTime));
+    syncEra(currentSong(player.currentTime));
 
     function draw() {
       if (!player || player.paused || document.hidden || motion.matches) return;
@@ -124,9 +238,9 @@ export function BackgroundMusic() {
       if (time !== lastTime) {
         lastTime = time;
         const song = currentSong(time);
-        syncMood(song);
+        syncEra(song);
         const { pulse, breath, sway, phrase } = rhythmAt(song, time);
-        applyRhythmNodes(haloRef.current, song, time, pulse, breath, sway, phrase);
+        applyRhythmFrame(chrome, haloRef.current, targets, song, time, pulse, breath, sway, phrase);
         stageListenerRef.current?.(time, song);
       }
       frame = requestAnimationFrame(draw);
@@ -135,32 +249,48 @@ export function BackgroundMusic() {
     function syncLoop() {
       cancelAnimationFrame(frame);
       if (motion.matches || document.hidden) {
-        clearRhythmNodes(haloRef.current);
+        targets = [];
+        clearAllRhythm(chrome, haloRef.current, touched);
         if (motion.matches) stageListenerRef.current?.(0, currentSong(0));
         lastTime = -1;
       } else {
+        rebuildTargets();
         draw();
       }
     }
 
     const onTimeUpdate = () => {
       if (!player) return;
-      syncMood(currentSong(player.currentTime));
+      syncEra(currentSong(player.currentTime));
     };
+
+    const appRoot = document.getElementById('root');
+    const observer =
+      appRoot && typeof MutationObserver !== 'undefined'
+        ? new MutationObserver(scheduleRebuild)
+        : null;
+    observer?.observe(appRoot!, { childList: true, subtree: true });
 
     player.addEventListener('timeupdate', onTimeUpdate);
     motion.addEventListener('change', syncLoop);
     document.addEventListener('visibilitychange', syncLoop);
+    window.addEventListener('resize', scheduleRebuild, { passive: true });
+    window.addEventListener('scroll', scheduleRebuild, { capture: true, passive: true });
     syncLoop();
 
     return () => {
       cancelAnimationFrame(frame);
+      cancelAnimationFrame(refreshFrame);
+      observer?.disconnect();
       player.removeEventListener('timeupdate', onTimeUpdate);
       motion.removeEventListener('change', syncLoop);
       document.removeEventListener('visibilitychange', syncLoop);
+      window.removeEventListener('resize', scheduleRebuild);
+      window.removeEventListener('scroll', scheduleRebuild, { capture: true });
       delete root.dataset.music;
-      delete root.dataset.musicMood;
-      clearRhythmNodes(haloRef.current);
+      delete root.dataset.musicEra;
+      delete root.dataset.musicMotion;
+      clearAllRhythm(chrome, haloRef.current, touched);
     };
   }, [state]);
 

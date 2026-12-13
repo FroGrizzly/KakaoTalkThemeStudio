@@ -21,10 +21,13 @@
   line-height: 1.2;
 }
 .stage-song span {
-  color: var(--moss);
+  display: block;
+  white-space: nowrap;
+  color: var(--rhythm-accent, var(--moss));
   font-size: 10px;
   font-weight: 750;
   letter-spacing: .09em;
+  transition: color 900ms var(--dw-easing-standard);
 }
 .stage-song strong { display: block; font-size: 13px; white-space: nowrap; }
 .stage-close {
