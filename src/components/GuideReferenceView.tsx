@@ -5,11 +5,26 @@ import {
   buildImageEntries,
   buildVersionEntries,
   searchGuideEntries,
+  type GuideEntry,
   type GuideEntryKind,
 } from '../core/guideReference';
 import { compatNotesFor, parseKakaoVersion } from '../core/kakaoVersionCompat';
 import { COLOR_GROUPS } from './InspectorPanel';
 import { RhythmText } from './RhythmText';
+
+let cachedEntries: GuideEntry[] | null = null;
+function getGuideEntries(): GuideEntry[] {
+  if (!cachedEntries) {
+    cachedEntries = [
+      ...buildColorEntries(
+        COLOR_GROUPS.flatMap((g) => g.fields.map((f) => ({ key: f.key, label: f.label, group: g.title }))),
+      ),
+      ...buildImageEntries(),
+      ...buildVersionEntries(),
+    ];
+  }
+  return cachedEntries;
+}
 
 const KIND_TABS: Array<{ id: GuideEntryKind | 'all'; label: string }> = [
   { id: 'all', label: '전체' },
@@ -27,16 +42,7 @@ const KIND_BADGE: Record<GuideEntryKind, string> = {
 const KIND_NAME: Record<GuideEntryKind, string> = { color: '색상', image: '이미지', version: '버전' };
 
 export function GuideReferenceView() {
-  const entries = useMemo(
-    () => [
-      ...buildColorEntries(
-        COLOR_GROUPS.flatMap((g) => g.fields.map((f) => ({ key: f.key, label: f.label, group: g.title }))),
-      ),
-      ...buildImageEntries(),
-      ...buildVersionEntries(),
-    ],
-    [],
-  );
+  const entries = useMemo(() => getGuideEntries(), []);
   const [query, setQuery] = useState('');
   const [kind, setKind] = useState<GuideEntryKind | 'all'>('all');
   const [version, setVersion] = useState('');
@@ -61,7 +67,7 @@ export function GuideReferenceView() {
             <RhythmText text="테마 가이드 검색 (26.9.0 기준)" tier="title" />
           </h1>
           <p className="mt-1 text-xs text-slate-600">
-            <RhythmText text="화면 이름이나 키·파일 이름으로 찾으면 iOS CSS 위치와 Android 키·파일 이름을 함께 보여 줍니다. 값은 스튜디오가 실제로 내보내는 파일에서 뽑았습니다." />
+            화면 이름이나 키·파일 이름으로 찾으면 iOS CSS 위치와 Android 키·파일 이름을 함께 보여 줍니다. 값은 스튜디오가 실제로 내보내는 파일에서 뽑았습니다.
           </p>
           <div className="mt-3 flex flex-col gap-2 sm:flex-row">
             <label className="relative flex-1">
@@ -113,11 +119,11 @@ export function GuideReferenceView() {
 
         <ul className="space-y-2">
           {results.map((e) => (
-            <li key={e.id} className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs shadow-2xs">
+            <li key={e.id} className="guide-entry-card rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs shadow-2xs">
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${KIND_BADGE[e.kind]}`}><RhythmText text={KIND_NAME[e.kind]} /></span>
-                <span className="text-[11px] text-slate-500"><RhythmText text={e.group} /></span>
-                <span className="font-bold text-slate-900"><RhythmText text={e.label} /></span>
+                <span className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${KIND_BADGE[e.kind]}`}>{KIND_NAME[e.kind]}</span>
+                <span className="text-[11px] text-slate-500">{e.group}</span>
+                <span className="font-bold text-slate-900">{e.label}</span>
               </div>
               {(e.ios.length > 0 || e.android.length > 0) && (
                 <dl className="mt-2 grid gap-2 sm:grid-cols-2">
@@ -135,7 +141,7 @@ export function GuideReferenceView() {
                   </div>
                 </dl>
               )}
-              {e.note && <p className="mt-2 text-slate-600"><RhythmText text={e.note} /></p>}
+              {e.note && <p className="mt-2 text-slate-600">{e.note}</p>}
             </li>
           ))}
           {results.length === 0 && (

@@ -104,6 +104,9 @@ function collectChromeNodes(): ChromeNodes {
   };
 }
 
+const MAX_CHAR_TARGETS = 480;
+const MAX_BLOCK_TARGETS = 140;
+
 function collectRhythmTargets(touched: Set<HTMLElement>): RhythmTarget[] {
   const root = document.getElementById('root');
   if (!root) return [];
@@ -112,34 +115,52 @@ function collectRhythmTargets(touched: Set<HTMLElement>): RhythmTarget[] {
   const targets: RhythmTarget[] = [];
   const nextSet = new Set<HTMLElement>();
 
-  // 1. Explicit per-character <RhythmText> nodes
-  for (const el of root.querySelectorAll<HTMLElement>('.rhythm-char')) {
-    if (el.closest('.phone-mockup-shell, .mini-stage, [data-rhythm-skip]')) continue;
-    const r = el.getBoundingClientRect();
-    if (r.width <= 0 || r.height <= 0 || r.bottom < -48 || r.top > vh + 48) continue;
-    const tier: RhythmTier = el.dataset.rhythmTier === 'title' ? 'title' : 'body';
-    const phase = r.left * 0.032 + r.top * 0.014;
-    targets.push({ el, phase, tier });
-    nextSet.add(el);
-    touched.add(el);
+  // 1. Explicit per-character <RhythmText> wrappers (check bounding rect once per wrapper, not per char)
+  let charCount = 0;
+  for (const wrapper of root.querySelectorAll<HTMLElement>('.rhythm-text')) {
+    if (charCount >= MAX_CHAR_TARGETS) break;
+    if (wrapper.closest('.phone-mockup-shell, .mini-stage, [data-rhythm-skip]')) continue;
+    const wr = wrapper.getBoundingClientRect();
+    if (wr.width <= 0 || wr.height <= 0 || wr.bottom < -48 || wr.top > vh + 48) continue;
+    const basePhase = wr.left * 0.032 + wr.top * 0.014;
+    const chars = wrapper.querySelectorAll<HTMLElement>('.rhythm-char');
+    for (let i = 0; i < chars.length && charCount < MAX_CHAR_TARGETS; i++) {
+      const el = chars[i];
+      const tier: RhythmTier = el.dataset.rhythmTier === 'title' ? 'title' : 'body';
+      targets.push({ el, phase: basePhase + i * 0.42, tier });
+      nextSet.add(el);
+      touched.add(el);
+      charCount += 1;
+    }
   }
 
   // 2. Automatic whole-web leaf text elements (outside simulated KakaoTalk preview & form controls)
+  let blockCount = 0;
   for (const el of root.querySelectorAll<HTMLElement>(AUTO_TEXT_SELECTOR)) {
+    if (blockCount >= MAX_BLOCK_TARGETS) break;
     if (nextSet.has(el)) continue;
-    if (el.closest(SKIP_ANCESTOR_SELECTOR)) continue;
+    const cl = el.classList;
+    if (
+      cl.contains('rhythm-char') ||
+      cl.contains('rhythm-word') ||
+      cl.contains('rhythm-space') ||
+      cl.contains('rhythm-text')
+    ) {
+      continue;
+    }
+    if (el.tagName === 'DIV' && el.childElementCount > 0) continue;
     if (el.getAttribute('aria-hidden') === 'true') continue;
-    if (el.querySelector('.rhythm-char, input, textarea, select')) continue;
     if (!hasDirectVisibleText(el)) continue;
-    // Avoid animating container divs or form-wrapping labels
-    if (el.tagName === 'DIV' && el.children.length > 0) continue;
     if (el.tagName === 'LABEL' && el.querySelector('input, select, textarea')) continue;
+    if (el.childElementCount > 0 && el.querySelector('.rhythm-char, input, textarea, select')) continue;
+    if (el.closest(SKIP_ANCESTOR_SELECTOR)) continue;
     const r = el.getBoundingClientRect();
     if (r.width <= 0 || r.height <= 0 || r.bottom < -48 || r.top > vh + 48) continue;
     const phase = r.left * 0.032 + r.top * 0.014;
     targets.push({ el, phase, tier: 'block' });
     nextSet.add(el);
     touched.add(el);
+    blockCount += 1;
   }
 
   // Clear elements that scrolled out of view or were replaced
@@ -270,6 +291,8 @@ export function BackgroundMusic() {
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
     let frame = 0;
     let refreshFrame = 0;
+    let scrollTimer = 0;
+    let lastScrollRebuild = 0;
     let lastTime = -1;
     let lastEra: Song['era'] | null = null;
     let lastMotion: Song['motion'] | null = null;
@@ -286,6 +309,11 @@ export function BackgroundMusic() {
       }
     };
 
+    const rebuildTargetsOnly = () => {
+      refreshFrame = 0;
+      targets = motion.matches || document.hidden ? [] : collectRhythmTargets(touched);
+    };
+
     const rebuildTargets = () => {
       refreshFrame = 0;
       chrome = collectChromeNodes();
@@ -295,6 +323,22 @@ export function BackgroundMusic() {
     const scheduleRebuild = () => {
       if (refreshFrame) return;
       refreshFrame = requestAnimationFrame(rebuildTargets);
+    };
+
+    // Throttle scroll-driven target scans to avoid 60Hz DOM geometry walks while scrolling long lists
+    const scheduleScrollRebuild = () => {
+      const now = performance.now();
+      const elapsed = now - lastScrollRebuild;
+      if (elapsed >= 120) {
+        lastScrollRebuild = now;
+        if (!refreshFrame) refreshFrame = requestAnimationFrame(rebuildTargetsOnly);
+      } else if (!scrollTimer) {
+        scrollTimer = window.setTimeout(() => {
+          scrollTimer = 0;
+          lastScrollRebuild = performance.now();
+          if (!refreshFrame) refreshFrame = requestAnimationFrame(rebuildTargetsOnly);
+        }, 120 - elapsed);
+      }
     };
 
     root.dataset.music = 'playing';
@@ -348,18 +392,19 @@ export function BackgroundMusic() {
     motion.addEventListener('change', syncLoop);
     document.addEventListener('visibilitychange', syncLoop);
     window.addEventListener('resize', scheduleRebuild, { passive: true });
-    window.addEventListener('scroll', scheduleRebuild, { capture: true, passive: true });
+    window.addEventListener('scroll', scheduleScrollRebuild, { capture: true, passive: true });
     syncLoop();
 
     return () => {
       cancelAnimationFrame(frame);
       cancelAnimationFrame(refreshFrame);
+      if (scrollTimer) clearTimeout(scrollTimer);
       observer?.disconnect();
       player.removeEventListener('timeupdate', onTimeUpdate);
       motion.removeEventListener('change', syncLoop);
       document.removeEventListener('visibilitychange', syncLoop);
       window.removeEventListener('resize', scheduleRebuild);
-      window.removeEventListener('scroll', scheduleRebuild, { capture: true });
+      window.removeEventListener('scroll', scheduleScrollRebuild, { capture: true });
       delete root.dataset.music;
       delete root.dataset.musicEra;
       delete root.dataset.musicMotion;

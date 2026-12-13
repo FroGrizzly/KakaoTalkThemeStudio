@@ -361,10 +361,11 @@ label:has(input.sr-only:focus-visible) {
   display: inline-block;
   transform-origin: 50% 78%;
 }
-:root[data-music="playing"] .rhythm-char {
-  will-change: transform;
-}
 .rhythm-space { white-space: pre; }
+.guide-entry-card {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 116px;
+}
 .brand-caption {
   display: block;
   max-width: 244px;
