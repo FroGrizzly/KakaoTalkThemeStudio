@@ -31,6 +31,7 @@ import { getContrastRatio, getRelativeLuminance, parseCssHex } from '../core/col
 import { resolveChipPillBg } from '../core/headerPushContrast';
 import { bubbleBorderImageLayout, type BubbleSlot } from '../core/bubbleImage';
 import { computePreviewFitScale } from '../core/previewFit';
+import { runViewTransition } from '../core/viewTransition';
 import type { PlatformTarget, PreviewScreen, ThemeProject } from '../core/types';
 import { useStudioStore } from '../store/useStudioStore';
 
@@ -159,6 +160,7 @@ function PhoneMockup({
   showUnsupported = false,
   liquidGlass = false,
   showInAppPush = false,
+  isPrimary = false,
   hideLabel = false,
   fixedFullSize = false,
 }: {
@@ -171,6 +173,7 @@ function PhoneMockup({
   showUnsupported?: boolean;
   liquidGlass?: boolean;
   showInAppPush?: boolean;
+  isPrimary?: boolean;
   hideLabel?: boolean;
   fixedFullSize?: boolean;
 }) {
@@ -698,7 +701,8 @@ function PhoneMockup({
 
       {/* Device Shell — scales smoothly on narrow 375px iPhone screens; fixed 294x584 inside auto-fit fullscreen */}
       <div
-        className={`relative isolate flex flex-col overflow-hidden border-[6px] border-slate-900 bg-slate-900 shadow-xl ${
+        data-primary={isPrimary ? 'true' : undefined}
+        className={`phone-mockup-shell relative isolate flex flex-col overflow-hidden border-[6px] border-slate-900 bg-slate-900 shadow-xl ${
           fixedFullSize
             ? 'h-[584px] w-[294px]'
             : 'h-[548px] w-[276px] sm:h-[584px] sm:w-[294px]'
@@ -767,6 +771,7 @@ function PhoneMockup({
         </div>
 
         {/* Screen Body */}
+        <div key={screen} className="preview-screen-body flex min-h-0 flex-1 flex-col">
         {screen === 'friends' && (
           <div className="flex min-h-0 flex-1 flex-col">
             {/* Friends tab navigation: my profile on the left, actions on the right */}
@@ -1687,6 +1692,7 @@ function PhoneMockup({
             ) : null}
           </div>
         )}
+        </div>
 
         {/* Home indicator */}
         <div
@@ -1722,6 +1728,8 @@ export function LivePreview() {
     showUnsupportedOverlay,
     showLiquidGlass,
     showInAppPush,
+    lastGallerySlug,
+    setMode,
     setPreviewScreen,
     setPreviewPlatform,
     togglePressedState,
@@ -1815,37 +1823,49 @@ export function LivePreview() {
       aria-label="실시간 테마 미리보기"
       className="flex min-h-0 flex-1 flex-col overflow-hidden"
     >
-      {/* Preview control strip — swipeable single-row strips on iPhone */}
-      <div className="preview-controls flex flex-col gap-2 border-b border-border bg-surface px-3 py-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:px-4 sm:py-2.5">
-        {/* Screen tabs */}
-        <div
-          role="group"
-          aria-label="미리보기 화면 선택"
-          className="no-scrollbar flex flex-nowrap gap-1 overflow-x-auto sm:flex-wrap"
-        >
-          {SCREEN_TABS.map((tab) => {
-            const selected = previewScreen === tab.id;
-            return (
-              <button
-                key={tab.id}
-                ref={selected ? selectedScreen : undefined}
-                type="button"
-                aria-pressed={selected}
-                onClick={() => setPreviewScreen(tab.id)}
-                className={`min-h-[38px] shrink-0 rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors sm:min-h-0 sm:rounded-lg sm:px-2.5 ${
-                  selected
-                    ? 'bg-accent text-accent-foreground shadow-xs'
-                    : 'text-text-secondary hover:bg-canvas hover:text-text-primary'
-                }`}
-              >
-                {tab.label}
-              </button>
-            );
-          })}
+      {/* Preview control strip — compact 2-row swipeable rails on phone & tablet, wrapping on wide desktop */}
+      <div className="preview-controls flex flex-col gap-1.5 border-b border-border bg-surface px-3 py-2 sm:px-4 xl:flex-row xl:flex-wrap xl:items-center xl:justify-between xl:gap-2 xl:py-2.5">
+        {/* Back to Gallery (pinned) + Screen tabs */}
+        <div className="flex min-w-0 items-center gap-1.5">
+          {lastGallerySlug && (
+            <button
+              type="button"
+              onClick={() => runViewTransition(() => setMode('gallery'), 'to-gallery')}
+              className="inline-flex min-h-[38px] shrink-0 items-center gap-0.5 rounded-xl border border-border bg-canvas px-2.5 py-1.5 text-xs font-bold text-text-primary transition-colors hover:bg-surface sm:min-h-0 sm:rounded-lg sm:px-2"
+            >
+              <ChevronLeft className="h-3.5 w-3.5" />
+              <span>갤러리</span>
+            </button>
+          )}
+          <div
+            role="group"
+            aria-label="미리보기 화면 선택"
+            className="no-scrollbar flex min-w-0 flex-1 flex-nowrap items-center gap-1 overflow-x-auto xl:flex-wrap"
+          >
+            {SCREEN_TABS.map((tab) => {
+              const selected = previewScreen === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  ref={selected ? selectedScreen : undefined}
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() => setPreviewScreen(tab.id)}
+                  className={`min-h-[38px] shrink-0 rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors sm:min-h-0 sm:rounded-lg sm:px-2.5 ${
+                    selected
+                      ? 'bg-accent text-accent-foreground shadow-xs'
+                      : 'text-text-secondary hover:bg-canvas hover:text-text-primary'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         {/* Fullscreen CTA + Platform & visual overlays */}
-        <div className="no-scrollbar flex flex-nowrap items-center gap-1.5 overflow-x-auto sm:flex-wrap sm:gap-2">
+        <div className="no-scrollbar flex flex-nowrap items-center gap-1.5 overflow-x-auto xl:flex-wrap xl:gap-2">
           <button
             ref={openTriggerRef}
             type="button"
@@ -1991,6 +2011,7 @@ export function LivePreview() {
               showUnsupported={showUnsupportedOverlay}
               liquidGlass={showLiquidGlass}
               showInAppPush={showInAppPush}
+              isPrimary
             />
           )}
           {(previewPlatform === 'android' || previewPlatform === 'both') && (
@@ -2004,6 +2025,7 @@ export function LivePreview() {
               showUnsupported={showUnsupportedOverlay}
               liquidGlass={showLiquidGlass}
               showInAppPush={showInAppPush}
+              isPrimary={previewPlatform === 'android'}
             />
           )}
         </div>

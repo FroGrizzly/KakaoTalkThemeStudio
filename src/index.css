@@ -751,3 +751,75 @@ label:has(input.sr-only:focus-visible) {
   --preview-dark-surface: rgb(43 43 48);
   --short-form-ink: white;
 }
+
+/* Gallery <-> Studio responsive shared-element & pane transitions */
+:root[data-transition^="to-"] .phone-mockup-shell[data-primary="true"],
+:root[data-transition="to-gallery"] [data-active-gallery-card="true"] .theme-pair,
+:root[data-transition="to-gallery"] [data-active-gallery-shot="true"] {
+  view-transition-name: theme-preview-stage;
+}
+
+@keyframes dw-view-fade-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+@keyframes dw-view-enter-studio {
+  from { opacity: 0; transform: translate3d(0, 10px, 0) scale(.992); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+@keyframes dw-view-enter-gallery {
+  from { opacity: 0; transform: translate3d(0, -8px, 0) scale(.994); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+@keyframes dw-pane-enter {
+  from { opacity: 0; transform: translate3d(0, 5px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+::view-transition-group(theme-preview-stage) {
+  animation-duration: var(--dw-duration-slow);
+  animation-timing-function: var(--dw-easing-standard);
+}
+::view-transition-old(theme-preview-stage),
+::view-transition-new(theme-preview-stage) {
+  height: 100%;
+  object-fit: cover;
+  overflow: clip;
+  border-radius: 24px;
+}
+:root[data-transition="to-studio"]::view-transition-old(root) {
+  animation: dw-view-fade-out var(--dw-duration-base) var(--dw-easing-standard) both;
+}
+:root[data-transition="to-studio"]::view-transition-new(root) {
+  animation: dw-view-enter-studio var(--dw-duration-slow) var(--dw-easing-standard) both;
+}
+:root[data-transition="to-gallery"]::view-transition-old(root) {
+  animation: dw-view-fade-out var(--dw-duration-base) var(--dw-easing-standard) both;
+}
+:root[data-transition="to-gallery"]::view-transition-new(root) {
+  animation: dw-view-enter-gallery var(--dw-duration-slow) var(--dw-easing-standard) both;
+}
+:root[data-transition="mode"]::view-transition-old(root) {
+  animation: dw-view-fade-out var(--dw-duration-fast) var(--dw-easing-standard) both;
+}
+:root[data-transition="mode"]::view-transition-new(root) {
+  animation: dw-pane-enter var(--dw-duration-base) var(--dw-easing-standard) both;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .preview-screen-body,
+  .studio-pane {
+    animation: dw-pane-enter var(--dw-duration-base) var(--dw-easing-standard) both;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 0.01ms !important;
+  }
+  .preview-screen-body,
+  .studio-pane {
+    animation: none;
+  }
+}

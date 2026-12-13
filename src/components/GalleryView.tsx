@@ -19,7 +19,7 @@ import {
   Share,
   Trash2,
 } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   isPublicGalleryEntry,
   isTrustedThemeUrl,
@@ -40,6 +40,7 @@ import {
   loadProjectFromGalleryEntry,
   loadProjectFromGithubRepo,
 } from '../core/remoteThemeLoader';
+import { runViewTransition } from '../core/viewTransition';
 import { useStudioStore } from '../store/useStudioStore';
 import { ThemeSubmitModal } from './ThemeSubmitModal';
 
@@ -49,8 +50,19 @@ function formatBytes(bytes: number): string {
 }
 
 export function GalleryView() {
-  const { setMode, loadProject, openValidatorWithBytes, setStatusMessage, setPreviewScreen } =
-    useStudioStore();
+  const {
+    setMode,
+    loadProject,
+    openValidatorWithBytes,
+    setStatusMessage,
+    setPreviewScreen,
+    lastGallerySlug,
+    lastGalleryShot,
+    galleryScrollTop,
+    setGalleryOrigin,
+    setGalleryScrollTop,
+  } = useStudioStore();
+  const galleryMainRef = useRef<HTMLElement>(null);
 
   const [index, setIndex] = useState<GalleryIndex | null>(null);
   const [loadingIndex, setLoadingIndex] = useState(true);
@@ -97,6 +109,12 @@ export function GalleryView() {
     void reloadIndex();
   }, [reloadIndex]);
 
+  useLayoutEffect(() => {
+    if (!loadingIndex && galleryMainRef.current && galleryScrollTop > 0) {
+      galleryMainRef.current.scrollTop = galleryScrollTop;
+    }
+  }, [loadingIndex, galleryScrollTop]);
+
   const publicThemes = useMemo(
     () => (index?.themes ?? []).filter((t) => isPublicGalleryEntry(t)),
     [index],
@@ -138,12 +156,38 @@ export function GalleryView() {
     });
   };
 
-  const handleOpenInStudio = async (entry: GalleryThemeEntry, screen: 'chatroom' | 'passcode' = 'chatroom') => {
+  const handleOpenInStudio = async (
+    entry: GalleryThemeEntry,
+    screen: 'chatroom' | 'passcode' = 'chatroom',
+    transitionTarget?: HTMLElement | null,
+    fromShot = false,
+  ) => {
     setBusyKey(`${entry.slug}:studio`);
     try {
       const { project } = await loadProjectFromGalleryEntry(entry);
-      setPreviewScreen(screen);
-      loadProject(project, entry.name);
+      const scrollTop = galleryMainRef.current?.scrollTop ?? 0;
+      const morphEl =
+        transitionTarget ??
+        galleryMainRef.current?.querySelector<HTMLElement>(
+          `article[data-theme-slug="${entry.slug}"] .theme-pair`,
+        ) ??
+        null;
+
+      runViewTransition(
+        () => {
+          setGalleryScrollTop(scrollTop);
+          setGalleryOrigin(entry.slug, fromShot ? screen : null);
+          setPreviewScreen(screen);
+          loadProject(project, entry.name);
+        },
+        'to-studio',
+        () => {
+          if (morphEl) morphEl.style.viewTransitionName = 'theme-preview-stage';
+        },
+        () => {
+          if (morphEl) morphEl.style.viewTransitionName = '';
+        },
+      );
       // Sync URL share parameter without page reload
       const url = new URL(window.location.href);
       url.searchParams.set('repo', entry.repo);
@@ -260,7 +304,7 @@ export function GalleryView() {
     .join(' · ');
 
   return (
-    <main className="gallery min-h-0 flex-1 overflow-y-auto">
+    <main ref={galleryMainRef} className="gallery min-h-0 flex-1 overflow-y-auto">
       <div className="gallery-shell">
         <div className="gallery-toolbar">
           <h1>
@@ -307,7 +351,15 @@ export function GalleryView() {
               </button>
             ))}
           </div>
-          <button type="button" className="gallery-btn create-theme" onClick={() => setMode('studio')}>
+          <button
+            type="button"
+            className="gallery-btn create-theme"
+            onClick={() => {
+              setGalleryScrollTop(galleryMainRef.current?.scrollTop ?? 0);
+              setGalleryOrigin(null);
+              runViewTransition(() => setMode('studio'), 'to-studio');
+            }}
+          >
             <Plus />테마 만들기
           </button>
         </div>
@@ -365,8 +417,15 @@ export function GalleryView() {
                 palette.receiveBubbleBg,
                 palette.accent,
               ];
+              const isOriginCard = lastGallerySlug === theme.slug;
               return (
-                <article key={theme.slug} className="theme-card" aria-label={name}>
+                <article
+                  key={theme.slug}
+                  className="theme-card"
+                  aria-label={name}
+                  data-theme-slug={theme.slug}
+                  data-active-gallery-card={isOriginCard && !lastGalleryShot ? 'true' : undefined}
+                >
                   <div className="theme-pair" style={{ backgroundColor: `color-mix(in srgb, ${palette.chatBg} 36%, var(--cream))` }}>
                     {([
                       ['chatroom', '대화방', urls.chatPreview, MessageCircle],
@@ -378,7 +437,8 @@ export function GalleryView() {
                         disabled={busy}
                         aria-busy={opening}
                         aria-label={`${name} ${label} 미리보기`}
-                        onClick={() => void handleOpenInStudio(theme, screen)}
+                        data-active-gallery-shot={isOriginCard && lastGalleryShot === screen ? 'true' : undefined}
+                        onClick={(e) => void handleOpenInStudio(theme, screen, e.currentTarget, true)}
                         className={`theme-shot ${screen}`}
                         style={{ backgroundColor: screen === 'chatroom' ? palette.chatBg : palette.mainBg }}
                       >

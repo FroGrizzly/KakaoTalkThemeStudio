@@ -85,6 +85,10 @@ interface StudioState {
   showInAppPush: boolean;
   highlightedColorKey: keyof ThemeColors | null;
   highlightedMetaField: keyof ThemeMeta | null;
+  /** Tracks the last Gallery card opened in Studio so back-navigation restores context & morphs smoothly. */
+  lastGallerySlug: string | null;
+  lastGalleryShot: 'chatroom' | 'passcode' | null;
+  galleryScrollTop: number;
   statusMessage: { kind: 'info' | 'success' | 'error'; text: string } | null;
   pendingValidatorFile: { fileName: string; bytes: Uint8Array } | null;
 
@@ -93,6 +97,8 @@ interface StudioState {
   future: ThemeProject[];
 
   setMode: (mode: AppMode) => void;
+  setGalleryOrigin: (slug: string | null, shot?: 'chatroom' | 'passcode' | null) => void;
+  setGalleryScrollTop: (scrollTop: number) => void;
   openValidatorWithBytes: (fileName: string, bytes: Uint8Array) => void;
   clearPendingValidatorFile: () => void;
   setInspectorTab: (tab: InspectorTab) => void;
@@ -145,6 +151,9 @@ export const useStudioStore = create<StudioState>((set, get) => {
     showInAppPush: false,
     highlightedColorKey: null,
     highlightedMetaField: null,
+    lastGallerySlug: null,
+    lastGalleryShot: null,
+    galleryScrollTop: 0,
     statusMessage: null,
     pendingValidatorFile: null,
 
@@ -153,6 +162,8 @@ export const useStudioStore = create<StudioState>((set, get) => {
     future: [],
 
     setMode: (mode) => set({ mode }),
+    setGalleryOrigin: (slug, shot = null) => set({ lastGallerySlug: slug, lastGalleryShot: shot }),
+    setGalleryScrollTop: (galleryScrollTop) => set({ galleryScrollTop }),
     openValidatorWithBytes: (fileName, bytes) =>
       set({
         mode: 'validator',

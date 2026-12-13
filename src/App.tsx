@@ -33,7 +33,8 @@ import {
 } from './core/remoteThemeLoader';
 import type { ThemeProject } from './core/types';
 import { validateThemeProject } from './core/validator';
-import { useStudioStore } from './store/useStudioStore';
+import { runViewTransition } from './core/viewTransition';
+import { useStudioStore, type AppMode } from './store/useStudioStore';
 import { useKnownGalleryThemes } from './hooks/useKnownGalleryThemes';
 
 type MobileStudioPane = 'preview' | 'edit' | 'validate';
@@ -58,8 +59,27 @@ export function App() {
 
   const [exportOpen, setExportOpen] = useState(false);
   const [mobileStudioPane, setMobileStudioPane] = useState<MobileStudioPane>('preview');
+  const [tabletSidePane, setTabletSidePane] = useState<'edit' | 'validate'>('edit');
   const deepLinkHandledRef = useRef(false);
   const canNativeShare = useMemo(() => supportsNativeFileShare(), []);
+
+  const switchMode = (nextMode: AppMode) => {
+    if (nextMode === mode) return;
+    const direction =
+      mode === 'gallery' && nextMode === 'studio'
+        ? 'to-studio'
+        : mode === 'studio' && nextMode === 'gallery'
+          ? 'to-gallery'
+          : 'mode';
+    runViewTransition(() => setMode(nextMode), direction);
+  };
+
+  const selectMobilePane = (pane: MobileStudioPane) => {
+    setMobileStudioPane(pane);
+    if (pane === 'edit' || pane === 'validate') {
+      setTabletSidePane(pane);
+    }
+  };
 
   const knownThemes = useKnownGalleryThemes();
   const liveSummary = useMemo(
@@ -173,7 +193,7 @@ export function App() {
     ['validator', '검증기', FileCheck],
     ['guide', '가이드', BookOpen],
   ] as const).map(([id, label, Icon]) => (
-    <button key={id} type="button" aria-current={mode === id ? 'page' : undefined} onClick={() => setMode(id)}>
+    <button key={id} type="button" aria-current={mode === id ? 'page' : undefined} onClick={() => switchMode(id)}>
       <Icon aria-hidden="true" />
       {label}
     </button>
@@ -187,7 +207,7 @@ export function App() {
       </div>
       <header className="app-bar safe-top shrink-0" data-mode={mode}>
         <div className="flex items-center justify-between gap-2">
-          <button type="button" className="brand" aria-label="FroGrizzly Studio 갤러리" onClick={() => setMode('gallery')}>
+          <button type="button" className="brand" aria-label="FroGrizzly Studio 갤러리" onClick={() => switchMode('gallery')}>
             <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" />
             <span className="min-w-0">
               <span className="brand-name">FroGrizzly <span>Studio</span></span>
@@ -330,9 +350,9 @@ export function App() {
 
       {/* Main Content */}
       {mode === 'studio' ? (
-        <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-          {/* Mobile/Tablet Studio Segmented Switcher — Preview FIRST */}
-          <div className="studio-switch shrink-0 border-b border-border bg-surface px-3 py-2 xl:hidden">
+        <div className="studio-workspace flex min-h-0 flex-1 flex-col overflow-hidden">
+          {/* Phone (<820px) Studio Segmented Switcher — Preview FIRST */}
+          <div className="studio-switch shrink-0 border-b border-border bg-surface px-3 py-2 min-[820px]:hidden">
             <div
               role="group"
               aria-label="스튜디오 패널 전환"
@@ -341,7 +361,7 @@ export function App() {
               <button
                 type="button"
                 aria-pressed={mobileStudioPane === 'preview'}
-                onClick={() => setMobileStudioPane('preview')}
+                onClick={() => selectMobilePane('preview')}
                 className={`inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-lg text-xs font-bold transition-colors ${
                   mobileStudioPane === 'preview'
                     ? 'bg-surface text-text-primary shadow-xs'
@@ -354,7 +374,7 @@ export function App() {
               <button
                 type="button"
                 aria-pressed={mobileStudioPane === 'edit'}
-                onClick={() => setMobileStudioPane('edit')}
+                onClick={() => selectMobilePane('edit')}
                 className={`inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-lg text-xs font-bold transition-colors ${
                   mobileStudioPane === 'edit'
                     ? 'bg-surface text-text-primary shadow-xs'
@@ -367,7 +387,7 @@ export function App() {
               <button
                 type="button"
                 aria-pressed={mobileStudioPane === 'validate'}
-                onClick={() => setMobileStudioPane('validate')}
+                onClick={() => selectMobilePane('validate')}
                 className={`inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-lg text-xs font-bold transition-colors ${
                   mobileStudioPane === 'validate'
                     ? 'bg-surface text-text-primary shadow-xs'
@@ -384,28 +404,86 @@ export function App() {
             </div>
           </div>
 
-          {/* Responsive 3-column desktop / Single-pane segmented mobile */}
-          <div className="flex min-h-0 flex-1 flex-col overflow-hidden xl:flex-row">
+          {/* 3-tier responsive Studio (single mounted instance per panel via xl:contents):
+              Phone 1-pane (<820px) / Tablet 2-pane split (820-1279px) / Desktop 3-pane (>=1280px) */}
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden min-[820px]:flex-row">
+            {/* LivePreview: primary pane on Phone when selected, ALWAYS visible on Tablet (left) & Desktop (center) */}
             <div
-              className={`${
-                mobileStudioPane === 'edit' ? 'flex min-h-0 flex-1 flex-col' : 'hidden'
-              } xl:flex xl:min-h-0 xl:flex-none xl:flex-col`}
-            >
-              <InspectorPanel />
-            </div>
-            <div
-              className={`${
+              className={`studio-pane ${
                 mobileStudioPane === 'preview' ? 'flex min-h-0 flex-1 flex-col' : 'hidden'
-              } xl:flex xl:min-h-0 xl:flex-1 xl:flex-col`}
+              } min-[820px]:order-1 min-[820px]:flex min-[820px]:min-h-0 min-[820px]:min-w-0 min-[820px]:flex-1 min-[820px]:flex-col xl:order-2`}
             >
               <LivePreview />
             </div>
+
+            {/* Utility panels: Phone shows active pane full-width; Tablet docks [편집 | 검증] on right; Desktop unwraps via xl:contents into left + right columns */}
             <div
               className={`${
-                mobileStudioPane === 'validate' ? 'flex min-h-0 flex-1 flex-col' : 'hidden'
-              } xl:flex xl:min-h-0 xl:flex-none xl:flex-col`}
+                mobileStudioPane === 'preview' ? 'hidden' : 'flex min-h-0 flex-1 flex-col'
+              } min-[820px]:order-2 min-[820px]:flex min-[820px]:min-h-0 min-[820px]:w-[336px] min-[820px]:flex-none min-[820px]:flex-col min-[820px]:border-l min-[820px]:border-border min-[820px]:bg-surface lg:w-[368px] xl:contents`}
             >
-              <LiveValidatorPanel />
+              <div className="studio-switch hidden shrink-0 border-b border-border bg-surface px-3 py-2 min-[820px]:block xl:hidden">
+                <div
+                  role="group"
+                  aria-label="태블릿 보조 패널 전환"
+                  className="grid grid-cols-2 gap-1 rounded-xl bg-canvas p-1"
+                >
+                  <button
+                    type="button"
+                    aria-pressed={tabletSidePane === 'edit'}
+                    onClick={() => setTabletSidePane('edit')}
+                    className={`inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-lg text-xs font-bold transition-colors ${
+                      tabletSidePane === 'edit'
+                        ? 'bg-surface text-text-primary shadow-xs'
+                        : 'text-text-secondary'
+                    }`}
+                  >
+                    <SlidersHorizontal className="h-3.5 w-3.5" />
+                    <span>편집</span>
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={tabletSidePane === 'validate'}
+                    onClick={() => setTabletSidePane('validate')}
+                    className={`inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-lg text-xs font-bold transition-colors ${
+                      tabletSidePane === 'validate'
+                        ? 'bg-surface text-text-primary shadow-xs'
+                        : 'text-text-secondary'
+                    }`}
+                  >
+                    <CheckCircle2
+                      className={`h-3.5 w-3.5 ${
+                        issueBadgeCount > 0 ? 'text-amber-600' : 'text-success'
+                      }`}
+                    />
+                    <span>검증 {issueBadgeCount > 0 ? `(${issueBadgeCount})` : '· 0'}</span>
+                  </button>
+                </div>
+              </div>
+
+              <div
+                className={`studio-pane ${
+                  mobileStudioPane === 'edit' ? 'flex min-h-0 flex-1 flex-col' : 'hidden'
+                } ${
+                  tabletSidePane === 'edit'
+                    ? 'min-[820px]:flex min-[820px]:min-h-0 min-[820px]:flex-1 min-[820px]:flex-col'
+                    : 'min-[820px]:hidden'
+                } xl:order-1 xl:flex xl:min-h-0 xl:flex-none xl:flex-col`}
+              >
+                <InspectorPanel />
+              </div>
+
+              <div
+                className={`studio-pane ${
+                  mobileStudioPane === 'validate' ? 'flex min-h-0 flex-1 flex-col' : 'hidden'
+                } ${
+                  tabletSidePane === 'validate'
+                    ? 'min-[820px]:flex min-[820px]:min-h-0 min-[820px]:flex-1 min-[820px]:flex-col'
+                    : 'min-[820px]:hidden'
+                } xl:order-3 xl:flex xl:min-h-0 xl:flex-none xl:flex-col`}
+              >
+                <LiveValidatorPanel />
+              </div>
             </div>
           </div>
         </div>
