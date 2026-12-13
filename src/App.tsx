@@ -205,6 +205,7 @@ export function App() {
       <div className="rhythm-ambient" aria-hidden="true">
         <span className="rhythm-orb rhythm-orb-a" />
         <span className="rhythm-orb rhythm-orb-b" />
+        <canvas className="rhythm-backdrop-canvas" />
       </div>
       <header className="app-bar safe-top shrink-0" data-mode={mode}>
         <div className="flex items-center justify-between gap-2">

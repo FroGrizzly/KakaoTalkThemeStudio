@@ -1,5 +1,89 @@
 import { describe, expect, it } from 'vitest';
+import { drawSongBackdrop } from './songBackdrop';
 import { charWaveAt, currentSong, danceAt, MEDLEY_DURATION, rhythmAt, songs } from './stageDance';
+
+function createMockCanvasContext() {
+  let saveDepth = 0;
+  let clearCount = 0;
+  let drawOps = 0;
+  const assertFinite = (...nums: number[]) => {
+    for (const n of nums) {
+      if (!Number.isFinite(n)) throw new Error(`Non-finite canvas coordinate: ${n}`);
+    }
+  };
+  const grad = {
+    addColorStop(offset: number, color: string) {
+      assertFinite(offset);
+      if (offset < 0 || offset > 1) throw new Error(`Color stop out of range: ${offset}`);
+      if (!color) throw new Error('Empty color stop');
+    },
+  };
+  const ctx = {
+    fillStyle: '' as string | typeof grad,
+    strokeStyle: '' as string | typeof grad,
+    lineWidth: 1,
+    lineCap: 'butt',
+    lineJoin: 'miter',
+    clearRect(x: number, y: number, w: number, h: number) {
+      assertFinite(x, y, w, h);
+      clearCount += 1;
+    },
+    save() {
+      saveDepth += 1;
+    },
+    restore() {
+      saveDepth -= 1;
+      if (saveDepth < 0) throw new Error('Unbalanced restore()');
+    },
+    translate(x: number, y: number) {
+      assertFinite(x, y);
+    },
+    rotate(angle: number) {
+      assertFinite(angle);
+    },
+    beginPath() {},
+    closePath() {},
+    moveTo(x: number, y: number) {
+      assertFinite(x, y);
+    },
+    lineTo(x: number, y: number) {
+      assertFinite(x, y);
+    },
+    quadraticCurveTo(cpx: number, cpy: number, x: number, y: number) {
+      assertFinite(cpx, cpy, x, y);
+    },
+    bezierCurveTo(cp1x: number, cp1y: number, cp2x: number, cp2y: number, x: number, y: number) {
+      assertFinite(cp1x, cp1y, cp2x, cp2y, x, y);
+    },
+    arc(x: number, y: number, r: number, s: number, e: number) {
+      assertFinite(x, y, r, s, e);
+      if (r < 0) throw new Error(`Negative arc radius: ${r}`);
+    },
+    fill() {
+      drawOps += 1;
+    },
+    stroke() {
+      drawOps += 1;
+    },
+    createLinearGradient(x0: number, y0: number, x1: number, y1: number) {
+      assertFinite(x0, y0, x1, y1);
+      return grad;
+    },
+    createRadialGradient(x0: number, y0: number, r0: number, x1: number, y1: number, r1: number) {
+      assertFinite(x0, y0, r0, x1, y1, r1);
+      if (r0 < 0 || r1 < 0) throw new Error(`Negative radial gradient radius: ${r0}, ${r1}`);
+      return grad;
+    },
+  };
+  return {
+    ctx: ctx as unknown as CanvasRenderingContext2D,
+    getState: () => ({ saveDepth, clearCount, drawOps }),
+    resetOps: () => {
+      clearCount = 0;
+      drawOps = 0;
+    },
+  };
+}
 
 describe('RESCENE mini stage', () => {
   it('matches the 32-beat edits and switches on the exact cue, including the loop', () => {
@@ -94,6 +178,37 @@ describe('RESCENE mini stage', () => {
       expect(Math.abs(blockFrame.y)).toBeLessThanOrEqual(Math.abs(bodyFrame.y) + 1e-6);
       expect(Math.abs(bodyFrame.angle)).toBeLessThanOrEqual(0.86);
       expect(Math.abs(blockFrame.angle)).toBeLessThanOrEqual(0.36);
+    }
+  });
+
+  it('renders every song backdrop scene cleanly across desktop and mobile without NaN coordinates or leaked canvas state', () => {
+    const distinctScenes = new Set(songs.map(song => song.scene));
+    expect(distinctScenes.size).toBe(30);
+
+    const mock = createMockCanvasContext();
+    const viewports: ReadonlyArray<readonly [number, number]> = [
+      [1440, 900],
+      [390, 844],
+    ];
+
+    for (const song of songs) {
+      for (const [w, h] of viewports) {
+        // Song boundary: fade === 0, should only clearRect and emit zero draw ops
+        mock.resetOps();
+        drawSongBackdrop(mock.ctx, w, h, song, song.at, rhythmAt(song, song.at));
+        expect(mock.getState()).toEqual({ saveDepth: 0, clearCount: 1, drawOps: 0 });
+
+        // Active mid-song beats: must draw geometry cleanly with balanced save/restore
+        for (const beat of [2.5, 11.25, 22.75, 30.2]) {
+          const time = song.at + (beat * 60) / song.bpm;
+          mock.resetOps();
+          drawSongBackdrop(mock.ctx, w, h, song, time, rhythmAt(song, time));
+          const state = mock.getState();
+          expect(state.clearCount).toBe(1);
+          expect(state.saveDepth).toBe(0);
+          expect(state.drawOps, `${song.title} (${song.scene}) @ beat ${beat}`).toBeGreaterThan(0);
+        }
+      }
     }
   });
 });

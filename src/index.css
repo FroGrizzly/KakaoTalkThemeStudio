@@ -330,9 +330,17 @@ label:has(input.sr-only:focus-visible) {
   background: radial-gradient(circle, var(--rhythm-glow-alt) 0%, transparent 72%);
   opacity: .06;
 }
+.rhythm-backdrop-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
 @media (prefers-reduced-motion: reduce) {
   .rhythm-ribbon-sheen,
-  .music-halo {
+  .music-halo,
+  .rhythm-backdrop-canvas {
     display: none;
   }
   .rhythm-orb-a { opacity: .07; }

@@ -22,6 +22,38 @@ export type MotionStyle =
   | 'rush'
   | 'waltz';
 
+export type BackdropScene =
+  | 'pinball-bumpers'
+  | 'ocean-hearts'
+  | 'sky-trails'
+  | 'seafoam-sparkles'
+  | 'velvet-pendulum'
+  | 'burning-petals'
+  | 'soap-bubbles'
+  | 'prism-burst'
+  | 'cotton-clouds'
+  | 'mint-ribbons'
+  | 'dew-ripples'
+  | 'sunbeam-motes'
+  | 'bloom-petals'
+  | 'heart-drop'
+  | 'sound-echo'
+  | 'xo-confetti'
+  | 'stage-beams'
+  | 'mirror-glint'
+  | 'pulse-bokeh'
+  | 'gold-shimmer'
+  | 'blossom-spiral'
+  | 'dot-matrix'
+  | 'dragon-ribbons'
+  | 'speed-streaks'
+  | 'night-highway'
+  | 'constellations'
+  | 'lantern-fireflies'
+  | 'radio-waves'
+  | 'aurora-lift'
+  | 'magic-stardust';
+
 export type Song = {
   at: number;
   bpm: number;
@@ -29,43 +61,44 @@ export type Song = {
   era: SongEra;
   concept: string;
   motion: MotionStyle;
+  scene: BackdropScene;
   figures: [Figure, Figure, Figure, Figure];
 };
 
 export const MEDLEY_DURATION = 585.041179;
 
 export const songs: Song[] = [
-  { at: 0.0, bpm: 85, title: 'Pinball', era: 'ambergris-sea', concept: 'SCENEDROME', motion: 'arcade', figures: ['ripple', 'zigzag', 'pairs', 'ripple'] },
-  { at: 22.588, bpm: 86, title: 'MEME', era: 'musk-pulse', concept: 'PULSE', motion: 'heartbeat', figures: ['zigzag', 'pairs', 'drop', 'swing'] },
-  { at: 44.914, bpm: 93, title: 'Love Echo', era: 'berry-pop', concept: 'lip bomb', motion: 'spark', figures: ['ripple', 'bloom', 'wings', 'gather'] },
-  { at: 65.559, bpm: 94, title: 'Lucky you', era: 'ambergris-sea', concept: 'SCENEDROME', motion: 'arcade', figures: ['swing', 'bloom', 'pairs', 'wings'] },
-  { at: 85.985, bpm: 96, title: '백화요란 (Inside Out)', era: 'musk-pulse', concept: 'PULSE', motion: 'heartbeat', figures: ['bloom', 'gather', 'ripple', 'bloom'] },
-  { at: 105.985, bpm: 98, title: 'CRASH', era: 'soap-bubble', concept: 'Glow Up', motion: 'float', figures: ['drop', 'zigzag', 'run', 'drop'] },
-  { at: 125.576, bpm: 99, title: '고백주파수', era: 'starlight-ost', concept: 'OST', motion: 'waltz', figures: ['wings', 'ripple', 'pairs', 'bloom'] },
-  { at: 144.97, bpm: 100, title: 'New World', era: 'ambergris-sea', concept: 'SCENEDROME', motion: 'arcade', figures: ['pairs', 'wings', 'gather', 'wings'] },
-  { at: 164.17, bpm: 100, title: 'Cotton Candy', era: 'soap-bubble', concept: 'Glow Up', motion: 'float', figures: ['bloom', 'swing', 'ripple', 'wings'] },
-  { at: 183.37, bpm: 105, title: 'YoYo', era: 'floral-amber', concept: 'Re:Scene', motion: 'velvet', figures: ['swing', 'pairs', 'swing', 'drop'] },
-  { at: 201.656, bpm: 106, title: 'Bloom', era: 'berry-pop', concept: 'lip bomb', motion: 'spark', figures: ['gather', 'bloom', 'pairs', 'bloom'] },
-  { at: 219.769, bpm: 108, title: 'Finest Thing', era: 'musk-pulse', concept: 'PULSE', motion: 'heartbeat', figures: ['pairs', 'ripple', 'bloom', 'wings'] },
-  { at: 237.547, bpm: 109, title: 'Higher', era: 'starlight-ost', concept: 'OST', motion: 'waltz', figures: ['wings', 'run', 'bloom', 'wings'] },
-  { at: 255.162, bpm: 110, title: 'UhUh', era: 'floral-amber', concept: 'Re:Scene', motion: 'velvet', figures: ['zigzag', 'swing', 'pairs', 'zigzag'] },
-  { at: 272.616, bpm: 110, title: 'Going on', era: 'soap-bubble', concept: 'Glow Up', motion: 'float', figures: ['run', 'pairs', 'swing', 'run'] },
-  { at: 290.071, bpm: 112, title: 'LOVE ATTACK', era: 'ambergris-sea', concept: 'SCENEDROME', motion: 'arcade', figures: ['gather', 'drop', 'ripple', 'bloom'] },
-  { at: 307.214, bpm: 118, title: 'Glow Up', era: 'soap-bubble', concept: 'Glow Up', motion: 'float', figures: ['swing', 'ripple', 'bloom', 'pairs'] },
-  { at: 323.485, bpm: 120, title: 'MVP', era: 'berry-pop', concept: 'lip bomb', motion: 'spark', figures: ['run', 'drop', 'zigzag', 'bloom'] },
-  { at: 339.485, bpm: 120, title: 'Magic', era: 'starlight-ost', concept: 'OST', motion: 'waltz', figures: ['bloom', 'ripple', 'wings', 'bloom'] },
-  { at: 355.485, bpm: 125, title: 'Deja Vu', era: 'grass-dew', concept: 'Dearest', motion: 'nostalgia', figures: ['pairs', 'zigzag', 'pairs', 'swing'] },
-  { at: 370.845, bpm: 125, title: 'Hello XO', era: 'berry-pop', concept: 'lip bomb', motion: 'spark', figures: ['zigzag', 'bloom', 'pairs', 'drop'] },
-  { at: 386.205, bpm: 134, title: 'Pretty Girl', era: 'berry-pop', concept: 'Special', motion: 'spark', figures: ['swing', 'pairs', 'bloom', 'run'] },
-  { at: 400.533, bpm: 135, title: 'Heart Drop', era: 'berry-pop', concept: 'lip bomb', motion: 'spark', figures: ['drop', 'gather', 'drop', 'zigzag'] },
-  { at: 414.755, bpm: 135, title: 'In my lotion', era: 'soap-bubble', concept: 'Glow Up', motion: 'float', figures: ['ripple', 'pairs', 'swing', 'bloom'] },
-  { at: 428.978, bpm: 150, title: 'Busy Boy', era: 'neon-rush', concept: 'Single', motion: 'rush', figures: ['run', 'zigzag', 'drop', 'run'] },
-  { at: 441.778, bpm: 85, title: 'Runaway', era: 'neon-rush', concept: 'Single', motion: 'rush', figures: ['run', 'ripple', 'run', 'wings'] },
-  { at: 464.366, bpm: 78, title: '밤밤밤 (BamBamBam)', era: 'starlight-ost', concept: 'OST', motion: 'waltz', figures: ['swing', 'gather', 'ripple', 'wings'] },
-  { at: 488.981, bpm: 78, title: 'Counting Star', era: 'starlight-ost', concept: 'OST', motion: 'waltz', figures: ['wings', 'bloom', 'ripple', 'gather'] },
-  { at: 513.597, bpm: 78, title: 'Dragon', era: 'musk-pulse', concept: 'PULSE', motion: 'heartbeat', figures: ['gather', 'wings', 'drop', 'wings'] },
-  { at: 538.212, bpm: 82, title: 'Mood', era: 'grass-dew', concept: 'Dearest', motion: 'nostalgia', figures: ['ripple', 'wings', 'gather', 'ripple'] },
-  { at: 561.627, bpm: 82, title: 'With', era: 'musk-pulse', concept: 'PULSE', motion: 'heartbeat', figures: ['wings', 'pairs', 'gather', 'bloom'] },
+  { at: 0.0, bpm: 85, title: 'Pinball', era: 'ambergris-sea', concept: 'SCENEDROME', motion: 'arcade', scene: 'pinball-bumpers', figures: ['ripple', 'zigzag', 'pairs', 'ripple'] },
+  { at: 22.588, bpm: 86, title: 'MEME', era: 'musk-pulse', concept: 'PULSE', motion: 'heartbeat', scene: 'dot-matrix', figures: ['zigzag', 'pairs', 'drop', 'swing'] },
+  { at: 44.914, bpm: 93, title: 'Love Echo', era: 'berry-pop', concept: 'lip bomb', motion: 'spark', scene: 'sound-echo', figures: ['ripple', 'bloom', 'wings', 'gather'] },
+  { at: 65.559, bpm: 94, title: 'Lucky you', era: 'ambergris-sea', concept: 'SCENEDROME', motion: 'arcade', scene: 'seafoam-sparkles', figures: ['swing', 'bloom', 'pairs', 'wings'] },
+  { at: 85.985, bpm: 96, title: '백화요란 (Inside Out)', era: 'musk-pulse', concept: 'PULSE', motion: 'heartbeat', scene: 'blossom-spiral', figures: ['bloom', 'gather', 'ripple', 'bloom'] },
+  { at: 105.985, bpm: 98, title: 'CRASH', era: 'soap-bubble', concept: 'Glow Up', motion: 'float', scene: 'prism-burst', figures: ['drop', 'zigzag', 'run', 'drop'] },
+  { at: 125.576, bpm: 99, title: '고백주파수', era: 'starlight-ost', concept: 'OST', motion: 'waltz', scene: 'radio-waves', figures: ['wings', 'ripple', 'pairs', 'bloom'] },
+  { at: 144.97, bpm: 100, title: 'New World', era: 'ambergris-sea', concept: 'SCENEDROME', motion: 'arcade', scene: 'sky-trails', figures: ['pairs', 'wings', 'gather', 'wings'] },
+  { at: 164.17, bpm: 100, title: 'Cotton Candy', era: 'soap-bubble', concept: 'Glow Up', motion: 'float', scene: 'cotton-clouds', figures: ['bloom', 'swing', 'ripple', 'wings'] },
+  { at: 183.37, bpm: 105, title: 'YoYo', era: 'floral-amber', concept: 'Re:Scene', motion: 'velvet', scene: 'velvet-pendulum', figures: ['swing', 'pairs', 'swing', 'drop'] },
+  { at: 201.656, bpm: 106, title: 'Bloom', era: 'berry-pop', concept: 'lip bomb', motion: 'spark', scene: 'bloom-petals', figures: ['gather', 'bloom', 'pairs', 'bloom'] },
+  { at: 219.769, bpm: 108, title: 'Finest Thing', era: 'musk-pulse', concept: 'PULSE', motion: 'heartbeat', scene: 'gold-shimmer', figures: ['pairs', 'ripple', 'bloom', 'wings'] },
+  { at: 237.547, bpm: 109, title: 'Higher', era: 'starlight-ost', concept: 'OST', motion: 'waltz', scene: 'aurora-lift', figures: ['wings', 'run', 'bloom', 'wings'] },
+  { at: 255.162, bpm: 110, title: 'UhUh', era: 'floral-amber', concept: 'Re:Scene', motion: 'velvet', scene: 'burning-petals', figures: ['zigzag', 'swing', 'pairs', 'zigzag'] },
+  { at: 272.616, bpm: 110, title: 'Going on', era: 'soap-bubble', concept: 'Glow Up', motion: 'float', scene: 'mint-ribbons', figures: ['run', 'pairs', 'swing', 'run'] },
+  { at: 290.071, bpm: 112, title: 'LOVE ATTACK', era: 'ambergris-sea', concept: 'SCENEDROME', motion: 'arcade', scene: 'ocean-hearts', figures: ['gather', 'drop', 'ripple', 'bloom'] },
+  { at: 307.214, bpm: 118, title: 'Glow Up', era: 'soap-bubble', concept: 'Glow Up', motion: 'float', scene: 'soap-bubbles', figures: ['swing', 'ripple', 'bloom', 'pairs'] },
+  { at: 323.485, bpm: 120, title: 'MVP', era: 'berry-pop', concept: 'lip bomb', motion: 'spark', scene: 'stage-beams', figures: ['run', 'drop', 'zigzag', 'bloom'] },
+  { at: 339.485, bpm: 120, title: 'Magic', era: 'starlight-ost', concept: 'OST', motion: 'waltz', scene: 'magic-stardust', figures: ['bloom', 'ripple', 'wings', 'bloom'] },
+  { at: 355.485, bpm: 125, title: 'Deja Vu', era: 'grass-dew', concept: 'Dearest', motion: 'nostalgia', scene: 'dew-ripples', figures: ['pairs', 'zigzag', 'pairs', 'swing'] },
+  { at: 370.845, bpm: 125, title: 'Hello XO', era: 'berry-pop', concept: 'lip bomb', motion: 'spark', scene: 'xo-confetti', figures: ['zigzag', 'bloom', 'pairs', 'drop'] },
+  { at: 386.205, bpm: 134, title: 'Pretty Girl', era: 'berry-pop', concept: 'Special', motion: 'spark', scene: 'mirror-glint', figures: ['swing', 'pairs', 'bloom', 'run'] },
+  { at: 400.533, bpm: 135, title: 'Heart Drop', era: 'berry-pop', concept: 'lip bomb', motion: 'spark', scene: 'heart-drop', figures: ['drop', 'gather', 'drop', 'zigzag'] },
+  { at: 414.755, bpm: 135, title: 'In my lotion', era: 'soap-bubble', concept: 'Glow Up', motion: 'float', scene: 'soap-bubbles', figures: ['ripple', 'pairs', 'swing', 'bloom'] },
+  { at: 428.978, bpm: 150, title: 'Busy Boy', era: 'neon-rush', concept: 'Single', motion: 'rush', scene: 'speed-streaks', figures: ['run', 'zigzag', 'drop', 'run'] },
+  { at: 441.778, bpm: 85, title: 'Runaway', era: 'neon-rush', concept: 'Single', motion: 'rush', scene: 'night-highway', figures: ['run', 'ripple', 'run', 'wings'] },
+  { at: 464.366, bpm: 78, title: '밤밤밤 (BamBamBam)', era: 'starlight-ost', concept: 'OST', motion: 'waltz', scene: 'lantern-fireflies', figures: ['swing', 'gather', 'ripple', 'wings'] },
+  { at: 488.981, bpm: 78, title: 'Counting Star', era: 'starlight-ost', concept: 'OST', motion: 'waltz', scene: 'constellations', figures: ['wings', 'bloom', 'ripple', 'gather'] },
+  { at: 513.597, bpm: 78, title: 'Dragon', era: 'musk-pulse', concept: 'PULSE', motion: 'heartbeat', scene: 'dragon-ribbons', figures: ['gather', 'wings', 'drop', 'wings'] },
+  { at: 538.212, bpm: 82, title: 'Mood', era: 'grass-dew', concept: 'Dearest', motion: 'nostalgia', scene: 'sunbeam-motes', figures: ['ripple', 'wings', 'gather', 'ripple'] },
+  { at: 561.627, bpm: 82, title: 'With', era: 'musk-pulse', concept: 'PULSE', motion: 'heartbeat', scene: 'pulse-bokeh', figures: ['wings', 'pairs', 'gather', 'bloom'] },
 ];
 
 export interface RhythmFrame {

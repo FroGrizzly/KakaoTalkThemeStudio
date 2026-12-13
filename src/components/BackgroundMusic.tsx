@@ -17,6 +17,34 @@ interface ChromeNodes {
   orbB: HTMLElement | null;
   brandMark: HTMLElement | null;
   workshopMark: HTMLElement | null;
+  backdropCanvas: HTMLCanvasElement | null;
+  backdropCtx: CanvasRenderingContext2D | null;
+  backdropW: number;
+  backdropH: number;
+  isStudio: boolean;
+}
+
+type BackdropDrawFn = (
+  ctx: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  song: Song,
+  time: number,
+  rhythm: ReturnType<typeof rhythmAt>,
+) => void;
+
+let cachedBackdropDraw: BackdropDrawFn | null = null;
+let backdropLoader: Promise<BackdropDrawFn> | null = null;
+
+function loadBackdropDraw(): Promise<BackdropDrawFn> {
+  if (cachedBackdropDraw) return Promise.resolve(cachedBackdropDraw);
+  if (!backdropLoader) {
+    backdropLoader = import('./songBackdrop').then((m) => {
+      cachedBackdropDraw = m.drawSongBackdrop;
+      return m.drawSongBackdrop;
+    });
+  }
+  return backdropLoader;
 }
 
 const SKIP_ANCESTOR_SELECTOR =
@@ -35,6 +63,32 @@ function hasDirectVisibleText(el: HTMLElement): boolean {
 }
 
 function collectChromeNodes(): ChromeNodes {
+  const backdropCanvas = document.querySelector<HTMLCanvasElement>('.rhythm-backdrop-canvas');
+  const isStudio = document.querySelector<HTMLElement>('.app-shell')?.dataset.mode === 'studio';
+  let backdropCtx: CanvasRenderingContext2D | null = null;
+  let backdropW = 0;
+  let backdropH = 0;
+  if (backdropCanvas) {
+    if (isStudio) {
+      const ctx = backdropCanvas.getContext('2d');
+      if (ctx) {
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.clearRect(0, 0, backdropCanvas.width, backdropCanvas.height);
+      }
+    } else {
+      backdropW = window.innerWidth || 0;
+      backdropH = window.innerHeight || 0;
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.25);
+      const pw = Math.round(backdropW * dpr);
+      const ph = Math.round(backdropH * dpr);
+      if (backdropCanvas.width !== pw || backdropCanvas.height !== ph) {
+        backdropCanvas.width = pw;
+        backdropCanvas.height = ph;
+      }
+      backdropCtx = backdropCanvas.getContext('2d');
+      backdropCtx?.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+  }
   return {
     ribbonFill: document.querySelector<HTMLElement>('.rhythm-ribbon-fill'),
     ribbonSheen: document.querySelector<HTMLElement>('.rhythm-ribbon-sheen'),
@@ -42,6 +96,11 @@ function collectChromeNodes(): ChromeNodes {
     orbB: document.querySelector<HTMLElement>('.rhythm-orb-b'),
     brandMark: document.querySelector<HTMLElement>('.brand img'),
     workshopMark: document.querySelector<HTMLElement>('.gallery-toolbar h1 img'),
+    backdropCanvas,
+    backdropCtx,
+    backdropW,
+    backdropH,
+    isStudio,
   };
 }
 
@@ -100,11 +159,9 @@ function applyRhythmFrame(
   targets: RhythmTarget[],
   song: Song,
   time: number,
-  pulse: number,
-  breath: number,
-  sway: number,
-  phrase: number,
+  rhythm: ReturnType<typeof rhythmAt>,
 ) {
+  const { pulse, breath, sway, phrase } = rhythm;
   if (chrome.ribbonFill) chrome.ribbonFill.style.opacity = (0.28 + pulse * 0.56).toFixed(3);
   if (chrome.ribbonSheen) {
     chrome.ribbonSheen.style.transform = `translate3d(${(phrase * 120 - 20).toFixed(2)}%, 0, 0)`;
@@ -139,6 +196,10 @@ function applyRhythmFrame(
     const { x, y, angle, scale } = charWaveAt(song, time, phase, tier);
     el.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) rotate(${angle.toFixed(2)}deg) scale(${scale.toFixed(3)})`;
   }
+
+  if (cachedBackdropDraw && chrome.backdropCtx && !chrome.isStudio) {
+    cachedBackdropDraw(chrome.backdropCtx, chrome.backdropW, chrome.backdropH, song, time, rhythm);
+  }
 }
 
 function clearAllRhythm(chrome: ChromeNodes, halo: HTMLElement | null, touched: Set<HTMLElement>) {
@@ -153,6 +214,13 @@ function clearAllRhythm(chrome: ChromeNodes, halo: HTMLElement | null, touched: 
     if (!el) continue;
     el.style.transform = '';
     el.style.opacity = '';
+  }
+  if (chrome.backdropCanvas) {
+    const ctx = chrome.backdropCtx ?? chrome.backdropCanvas.getContext('2d');
+    if (ctx) {
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, chrome.backdropCanvas.width, chrome.backdropCanvas.height);
+    }
   }
   for (const el of touched) {
     el.style.transform = '';
@@ -231,6 +299,11 @@ export function BackgroundMusic() {
 
     root.dataset.music = 'playing';
     syncEra(currentSong(player.currentTime));
+    if (!motion.matches) {
+      void loadBackdropDraw().then(() => {
+        lastTime = -1;
+      });
+    }
 
     function draw() {
       if (!player || player.paused || document.hidden || motion.matches) return;
@@ -239,8 +312,8 @@ export function BackgroundMusic() {
         lastTime = time;
         const song = currentSong(time);
         syncEra(song);
-        const { pulse, breath, sway, phrase } = rhythmAt(song, time);
-        applyRhythmFrame(chrome, haloRef.current, targets, song, time, pulse, breath, sway, phrase);
+        const rhythm = rhythmAt(song, time);
+        applyRhythmFrame(chrome, haloRef.current, targets, song, time, rhythm);
         stageListenerRef.current?.(time, song);
       }
       frame = requestAnimationFrame(draw);
@@ -320,7 +393,7 @@ export function BackgroundMusic() {
     <>
       <audio
         ref={audio}
-        src={`${import.meta.env.BASE_URL}audio/rescene-medley.mp3`}
+        src={`${import.meta.env.BASE_URL}audio/rescene-medley.m4a`}
         preload="none"
         loop
         onPlaying={(event) => {
