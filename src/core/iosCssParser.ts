@@ -407,6 +407,8 @@ HeaderStyle-Main {
     background-color: ${normalizeHex(colors.headerBg)};
     -ios-text-color: ${normalizeHex(colors.headerText)};
     -ios-title-color: ${normalizeHex(colors.headerText)};
+    -ios-tab-text-color: ${normalizeHex(colors.headerText)};
+    -ios-tab-highlighted-text-color: ${normalizeHex(colors.headerText)};
     -ios-icon-color: ${normalizeHex(colors.headerIcon)};
 }
 
@@ -454,6 +456,14 @@ BackgroundStyle-ChatRoom {
 
 BackgroundStyle-MessageNotificationBar {
     background-color: ${normalizeHex(colors.headerBg)};
+}
+
+LabelStyle-MessageNotificationBarName {
+    -ios-text-color: ${normalizeHex(colors.headerText)};
+}
+
+LabelStyle-MessageNotificationBarMessage {
+    -ios-text-color: ${normalizeHex(colors.headerText)};
 }
 
 MessageCellStyle-System {
@@ -573,6 +583,9 @@ export function extractThemeFromIosCss(cssText: string): ThemeProject {
   };
 
   applyColor('headerBg', 'HeaderStyle-Main', ['background-color']);
+  if (!getHex('HeaderStyle-Main', ['background-color'])) {
+    applyColor('headerBg', 'BackgroundStyle-MessageNotificationBar', ['background-color']);
+  }
   applyColor('headerText', 'HeaderStyle-Main', ['-ios-title-color', '-ios-text-color']);
   applyColor('headerIcon', 'HeaderStyle-Main', ['-ios-icon-color', '-ios-text-color']);
 

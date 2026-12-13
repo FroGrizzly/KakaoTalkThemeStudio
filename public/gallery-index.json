@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-13T02:17:58.913Z",
+  "generatedAt": "2026-12-13T02:32:48.104Z",
   "registryUrl": "https://github.com/FroGrizzly/KakaoTalkThemeStudio/blob/main/registry/themes.json",
   "themes": [
     {
@@ -51,7 +51,7 @@
         "errors": 0,
         "warnings": 0,
         "infos": 3,
-        "passedChecks": 108,
+        "passedChecks": 116,
         "kthemeBytes": 2929362
       },
       "updatedAt": "2026-12-13T02:17:37Z"
@@ -102,7 +102,7 @@
         "errors": 0,
         "warnings": 0,
         "infos": 4,
-        "passedChecks": 112,
+        "passedChecks": 120,
         "kthemeBytes": 5727570
       },
       "updatedAt": "2026-12-13T02:17:41Z"
@@ -153,7 +153,7 @@
         "errors": 0,
         "warnings": 0,
         "infos": 4,
-        "passedChecks": 112,
+        "passedChecks": 120,
         "kthemeBytes": 5797425
       },
       "updatedAt": "2026-12-13T02:17:44Z"
@@ -168,7 +168,7 @@
       "summary": "붉은 커튼과 금빛 조명을 담은 리센느 트로트 메들리 테마입니다. 암호를 입력하면 별이 코러스 멤버 네 명의 얼굴로 차례로 바뀝니다.",
       "author": "FroGrizzly (KakaoTalk Theme Studio)",
       "themeId": "com.kakao.talk.theme.rescenezenatrot",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "styleMode": "light",
       "tags": [
         "RESCENE",
@@ -183,35 +183,35 @@
         "라이트"
       ],
       "palette": {
-        "headerBg": "#660E23",
+        "headerBg": "#FFF8E9",
         "mainBg": "#FFF8E9",
         "chatBg": "#F4D9BE",
         "sendBubbleBg": "#8E1935",
         "receiveBubbleBg": "#FFF8E9",
-        "accent": "#FFDB97"
+        "accent": "#FFF8E9"
       },
       "platforms": {
         "ios": true,
         "android": true
       },
       "urls": {
-        "kthemeRaw": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-ZenaTrot/594b940a3997878fe8aae925bd1c72ce10ebb0ad/ios/rescene-zenatrot.ktheme",
-        "androidSplashRaw": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-ZenaTrot/594b940a3997878fe8aae925bd1c72ce10ebb0ad/android/app/src/main/theme/drawable-xxhdpi/theme_splash_image.png",
+        "kthemeRaw": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-ZenaTrot/b8753cc590f980259482b197881b5dbb13aac9b4/ios/rescene-zenatrot.ktheme",
+        "androidSplashRaw": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-ZenaTrot/b8753cc590f980259482b197881b5dbb13aac9b4/android/app/src/main/theme/drawable-xxhdpi/theme_splash_image.png",
         "creditsUrl": "https://github.com/FroGrizzly/KakaoTalkTheme-RESCENE-ZenaTrot/blob/main/CREDITS.md",
-        "iconPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-ZenaTrot/594b940a3997878fe8aae925bd1c72ce10ebb0ad/previews/theme-icon.png",
-        "profilePreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-ZenaTrot/594b940a3997878fe8aae925bd1c72ce10ebb0ad/previews/default-profile.png",
-        "chatPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-ZenaTrot/594b940a3997878fe8aae925bd1c72ce10ebb0ad/previews/chat-bg.jpg",
-        "passcodePreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-ZenaTrot/594b940a3997878fe8aae925bd1c72ce10ebb0ad/previews/passcode-bg.jpg",
-        "splashPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-ZenaTrot/594b940a3997878fe8aae925bd1c72ce10ebb0ad/previews/splash-android.jpg"
+        "iconPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-ZenaTrot/b8753cc590f980259482b197881b5dbb13aac9b4/previews/theme-icon.png",
+        "profilePreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-ZenaTrot/b8753cc590f980259482b197881b5dbb13aac9b4/previews/default-profile.png",
+        "chatPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-ZenaTrot/b8753cc590f980259482b197881b5dbb13aac9b4/previews/chat-bg.jpg",
+        "passcodePreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-ZenaTrot/b8753cc590f980259482b197881b5dbb13aac9b4/previews/passcode-bg.jpg",
+        "splashPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-ZenaTrot/b8753cc590f980259482b197881b5dbb13aac9b4/previews/splash-android.jpg"
       },
       "validation": {
         "errors": 0,
         "warnings": 0,
         "infos": 3,
-        "passedChecks": 108,
-        "kthemeBytes": 2936790
+        "passedChecks": 118,
+        "kthemeBytes": 2936806
       },
-      "updatedAt": "2026-12-13T02:17:33Z"
+      "updatedAt": "2026-12-13T02:32:30Z"
     }
   ]
 }

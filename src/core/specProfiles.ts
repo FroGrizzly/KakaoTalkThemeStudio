@@ -48,6 +48,8 @@ export const IOS_KNOWN_SELECTORS = new Set([
   'ButtonStyle-AddFriend',
   'ButtonStyle-Passcode',
   'LabelStyle-DirectShare',
+  'LabelStyle-MessageNotificationBarName',
+  'LabelStyle-MessageNotificationBarMessage',
   'LabelStyle-PasscodeTitle',
   'PasscodeStyle',
   'BottomBannerStyle-Light',

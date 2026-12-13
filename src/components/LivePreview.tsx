@@ -28,6 +28,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { getContrastRatio, getRelativeLuminance, parseCssHex } from '../core/colorUtils';
+import { resolveChipPillBg } from '../core/headerPushContrast';
 import { bubbleBorderImageLayout, type BubbleSlot } from '../core/bubbleImage';
 import { computePreviewFitScale } from '../core/previewFit';
 import type { PlatformTarget, PreviewScreen, ThemeProject } from '../core/types';
@@ -157,6 +158,7 @@ function PhoneMockup({
   showContrast,
   showUnsupported = false,
   liquidGlass = false,
+  showInAppPush = false,
   hideLabel = false,
   fixedFullSize = false,
 }: {
@@ -168,6 +170,7 @@ function PhoneMockup({
   showContrast: boolean;
   showUnsupported?: boolean;
   liquidGlass?: boolean;
+  showInAppPush?: boolean;
   hideLabel?: boolean;
   fixedFullSize?: boolean;
 }) {
@@ -271,25 +274,109 @@ function PhoneMockup({
   const tint = (hex: string, percent: number) =>
     `color-mix(in srgb, ${hex} ${percent}%, transparent)`;
 
-  // Chips (친구/소식, 전체/안읽음…). The guide's chip keys are not editable in the studio yet, so the
-  // preview follows the guide's fallbacks: selected chip text = main background color.
-  const renderChips = (labels: string[], activeIndex: number) => (
-    <div className="flex shrink-0 items-center gap-1.5 px-4 pt-1 pb-2">
-      {labels.map((label, idx) => {
+  // Top filter chips (친구/소식, 전체/안읽음/가족/통화…).
+  // On iOS KakaoTalk, unselected chip labels inherit HeaderStyle-Main (-ios-tab-text-color / -ios-text-color)
+  // over a light/dark system pill, so low-contrast headerText immediately shows up here.
+  const chipPillBg = resolveChipPillBg(colors.mainBg, meta.styleMode);
+  const chipTextColor = os === 'ios' ? colors.headerText : colors.primaryText;
+  const isDarkTheme = meta.styleMode === 'dark' || !isLightColor(colors.mainBg);
+
+  type ChipItem = string | { label: string; badge?: string };
+  const renderChips = (items: ChipItem[], activeIndex: number) => (
+    <div className="relative flex shrink-0 items-center gap-1.5 overflow-hidden px-4 pt-1 pb-2">
+      {items.map((raw, idx) => {
+        const item = typeof raw === 'string' ? { label: raw } : raw;
         const active = idx === activeIndex;
         return (
           <span
-            key={label}
-            className="rounded-full px-3 py-1 text-[11px] font-semibold"
-            style={{
-              backgroundColor: active ? colors.primaryText : tint(colors.primaryText, 8),
-              color: active ? colors.mainBg : colors.primaryText,
-            }}
+            key={item.label}
+            className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold ${
+              active
+                ? isDarkTheme
+                  ? 'bg-white text-neutral-900'
+                  : 'bg-neutral-900 text-white'
+                : ''
+            }`}
+            style={
+              active
+                ? undefined
+                : {
+                    backgroundColor: chipPillBg,
+                    color: chipTextColor,
+                  }
+            }
           >
-            {label}
+            <span>{item.label}</span>
+            {item.badge && (
+              <span
+                className="rounded-full px-1.5 py-0.5 text-[9px] leading-none font-bold"
+                style={{
+                  backgroundColor: colors.tabBadgeBg,
+                  color: colors.tabBadgeText,
+                }}
+              >
+                {item.badge}
+              </span>
+            )}
           </span>
         );
       })}
+      {showContrast && (
+        <div className="pointer-events-none absolute top-0.5 right-3">
+          <ContrastPill fg={chipTextColor} bg={chipPillBg} label="칩" />
+        </div>
+      )}
+    </div>
+  );
+
+  // In-app push notification banner (BackgroundStyle-MessageNotificationBar + Name/Message labels).
+  const renderInAppPushBanner = (withStatusBar: boolean) => (
+    <div
+      className={`${
+        withStatusBar
+          ? 'absolute inset-x-0 top-0 z-20 rounded-b-2xl px-3.5 pb-2 shadow-lg'
+          : 'relative mx-2 mt-1 rounded-2xl px-3 py-2 shadow-lg'
+      }`}
+      style={{ backgroundColor: colors.headerBg }}
+    >
+      {withStatusBar && (
+        <div
+          className="flex h-7 items-center justify-between px-1.5 text-[11px] font-semibold"
+          style={{ color: colors.headerText }}
+        >
+          <span>9:41</span>
+          {os === 'ios' ? (
+            <div className="h-3.5 w-16 rounded-full bg-black" />
+          ) : (
+            <div className="h-2.5 w-2.5 rounded-full bg-black" />
+          )}
+          <span className="text-[10px]">5G 100%</span>
+        </div>
+      )}
+      <div className="flex items-center gap-2.5 pt-0.5">
+        {renderAvatar('원이', 'h-8 w-8', 'rounded-[11px]', '알림 보낸 사람')}
+        <div className="min-w-0 flex-1">
+          <div className="truncate text-[11px] font-bold" style={{ color: colors.headerText }}>
+            원이
+          </div>
+          <div className="truncate text-[10px]" style={{ color: colors.headerText, opacity: 0.85 }}>
+            누가 내 과자먹었냐?
+          </div>
+        </div>
+        {showContrast ? (
+          <ContrastPill fg={colors.headerText} bg={colors.headerBg} label="푸시" />
+        ) : (
+          <span className="shrink-0 text-[9px] font-medium" style={{ color: colors.headerText, opacity: 0.72 }}>
+            앱내 푸시
+          </span>
+        )}
+      </div>
+      <div className="mt-1.5 flex justify-center">
+        <span
+          className="h-1 w-8 rounded-full"
+          style={{ backgroundColor: colors.headerText, opacity: 0.35 }}
+        />
+      </div>
     </div>
   );
 
@@ -644,6 +731,7 @@ function PhoneMockup({
             className="inset-x-0 top-[76px] bottom-13"
           />
         )}
+        {showInAppPush && screen !== 'banners' && screen !== 'splash' && renderInAppPushBanner(true)}
         {/* Status Bar */}
         <div
           className="relative flex h-8 shrink-0 items-center justify-between px-5 text-[11px] font-semibold"
@@ -792,7 +880,7 @@ function PhoneMockup({
 
         {screen === 'chats' && (
           <div className="flex min-h-0 flex-1 flex-col">
-            <div className="flex h-11 shrink-0 items-center justify-between px-4">
+            <div className="relative flex h-11 shrink-0 items-center justify-between px-4">
               <span className="text-base font-bold" style={{ color: colors.headerText }}>
                 채팅
               </span>
@@ -801,9 +889,22 @@ function PhoneMockup({
                 <MessageCircle className="h-4 w-4" />
                 <Settings className="h-4 w-4" />
               </div>
+              {showContrast && (
+                <div className="pointer-events-none absolute top-1 right-24">
+                  <ContrastPill fg={colors.headerText} bg={colors.mainBg} label="헤더" />
+                </div>
+              )}
             </div>
 
-            {renderChips(['전체', '안읽음', '친구', '소식'], 0)}
+            {renderChips(
+              [
+                '전체',
+                { label: '안읽음', badge: '5' },
+                { label: '가족', badge: '1' },
+                '통화',
+              ],
+              0,
+            )}
 
             <div className="min-h-0 flex-1 overflow-y-auto">
               {[
@@ -1471,14 +1572,25 @@ function PhoneMockup({
         )}
 
         {screen === 'banners' && (
-          // Banner colors are not editable in the studio yet; the preview uses an inverted surface
-          // (text color as background) and the guide's "dark color recommended" for the bottom banner.
           <div className="relative flex min-h-0 flex-1 flex-col">
-            <div className="flex h-11 shrink-0 items-center px-4">
+            <div className="flex h-11 shrink-0 items-center justify-between px-4">
               <span className="text-base font-bold" style={{ color: colors.headerText }}>
                 채팅
               </span>
+              <div className="flex items-center gap-3" style={{ color: colors.headerIcon }}>
+                <Search className="h-4 w-4" />
+                <Settings className="h-4 w-4" />
+              </div>
             </div>
+            {renderChips(
+              [
+                '전체',
+                { label: '안읽음', badge: '5' },
+                { label: '가족', badge: '1' },
+                '통화',
+              ],
+              0,
+            )}
             <div className="min-h-0 flex-1 overflow-hidden">
               {['디자인 팀 방', '원이', '안드로이드 빌드 채널'].map((name) => (
                 <div key={name} className="flex items-center gap-3 px-4 py-2.5">
@@ -1495,24 +1607,8 @@ function PhoneMockup({
               ))}
             </div>
 
-            {/* Message notification bar (top) */}
-            <div
-              className="absolute top-1 right-2 left-2 flex items-center gap-2 rounded-2xl px-3 py-2 shadow-lg"
-              style={{ backgroundColor: colors.primaryText }}
-            >
-              {renderAvatar('원이', 'h-7 w-7', 'rounded-[10px]', '알림 보낸 사람')}
-              <div className="min-w-0 flex-1">
-                <div className="truncate text-[11px] font-bold" style={{ color: colors.mainBg }}>
-                  원이
-                </div>
-                <div className="truncate text-[10px]" style={{ color: colors.mainBg, opacity: 0.85 }}>
-                  누가 내 과자먹었냐?
-                </div>
-              </div>
-              <span className="text-[9px]" style={{ color: colors.mainBg, opacity: 0.7 }}>
-                메시지 알림
-              </span>
-            </div>
+            {/* Message notification bar (top, using actual BackgroundStyle-MessageNotificationBar colors) */}
+            <div className="absolute inset-x-0 top-0 z-10">{renderInAppPushBanner(false)}</div>
 
             {/* Direct share (전달 완료) bar */}
             <div
@@ -1625,6 +1721,7 @@ export function LivePreview() {
     showContrastOverlay,
     showUnsupportedOverlay,
     showLiquidGlass,
+    showInAppPush,
     setPreviewScreen,
     setPreviewPlatform,
     togglePressedState,
@@ -1632,6 +1729,7 @@ export function LivePreview() {
     toggleContrastOverlay,
     toggleUnsupportedOverlay,
     toggleLiquidGlass,
+    toggleInAppPush,
   } = useStudioStore();
 
   const [fullscreenOpen, setFullscreenOpen] = useState(false);
@@ -1788,6 +1886,21 @@ export function LivePreview() {
 
           <button
             type="button"
+            aria-pressed={showInAppPush}
+            onClick={toggleInAppPush}
+            title="상단 앱 내 메시지 푸시 배너의 배경·글자 대비를 미리 확인합니다"
+            className={`inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-xl border px-2.5 py-1 text-xs font-medium transition-colors sm:min-h-0 sm:rounded-lg sm:px-2 ${
+              showInAppPush
+                ? 'border-amber-500 bg-amber-50 text-amber-900'
+                : 'border-border bg-surface text-text-secondary hover:bg-canvas'
+            }`}
+          >
+            <Bell className="h-3.5 w-3.5" />
+            <span>앱내 푸시</span>
+          </button>
+
+          <button
+            type="button"
             aria-pressed={showPressedState}
             onClick={togglePressedState}
             className={`inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-xl border px-2.5 py-1 text-xs font-medium transition-colors sm:min-h-0 sm:rounded-lg sm:px-2 ${
@@ -1877,6 +1990,7 @@ export function LivePreview() {
               showContrast={showContrastOverlay}
               showUnsupported={showUnsupportedOverlay}
               liquidGlass={showLiquidGlass}
+              showInAppPush={showInAppPush}
             />
           )}
           {(previewPlatform === 'android' || previewPlatform === 'both') && (
@@ -1889,6 +2003,7 @@ export function LivePreview() {
               showContrast={showContrastOverlay}
               showUnsupported={showUnsupportedOverlay}
               liquidGlass={showLiquidGlass}
+              showInAppPush={showInAppPush}
             />
           )}
         </div>
@@ -1982,6 +2097,7 @@ export function LivePreview() {
                     showContrast={showContrastOverlay}
                     showUnsupported={showUnsupportedOverlay}
                     liquidGlass={showLiquidGlass}
+                    showInAppPush={showInAppPush}
                     hideLabel={!showBothInFullscreen}
                     fixedFullSize
                   />
@@ -1996,6 +2112,7 @@ export function LivePreview() {
                     showContrast={showContrastOverlay}
                     showUnsupported={showUnsupportedOverlay}
                     liquidGlass={showLiquidGlass}
+                    showInAppPush={showInAppPush}
                     hideLabel={!showBothInFullscreen}
                     fixedFullSize
                   />
@@ -2058,6 +2175,20 @@ export function LivePreview() {
                       );
                     })}
                   </div>
+
+                  <button
+                    type="button"
+                    aria-pressed={showInAppPush}
+                    onClick={toggleInAppPush}
+                    className={`inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-xl px-2.5 text-xs font-semibold transition-colors ${
+                      showInAppPush
+                        ? 'bg-amber-300 text-slate-950'
+                        : 'bg-white/10 text-white/90 hover:bg-white/20'
+                    }`}
+                  >
+                    <Bell className="h-3.5 w-3.5" />
+                    <span>앱내 푸시</span>
+                  </button>
 
                   <button
                     type="button"

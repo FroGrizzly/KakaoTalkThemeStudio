@@ -46,11 +46,11 @@ interface ColorFieldDef {
 
 export const COLOR_GROUPS: Array<{ title: string; fields: ColorFieldDef[] }> = [
   {
-    title: '상단 헤더',
+    title: '상단 헤더 · 칩 · 앱내 푸시',
     fields: [
-      { key: 'headerBg', label: '헤더 배경' },
-      { key: 'headerText', label: '헤더 제목', contrastAgainst: 'headerBg', minRatio: 4.5 },
-      { key: 'headerIcon', label: '헤더 아이콘', contrastAgainst: 'headerBg', minRatio: 3.0 },
+      { key: 'headerBg', label: '헤더·앱내 푸시 배경' },
+      { key: 'headerText', label: '헤더·칩·푸시 글자', contrastAgainst: 'mainBg', minRatio: 4.5 },
+      { key: 'headerIcon', label: '헤더 아이콘', contrastAgainst: 'mainBg', minRatio: 3.0 },
     ],
   },
   {

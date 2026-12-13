@@ -81,6 +81,8 @@ interface StudioState {
   showUnsupportedOverlay: boolean;
   /** iOS 26 liquid glass: the system blurs the chatroom header over the background. */
   showLiquidGlass: boolean;
+  /** Shows the KakaoTalk in-app message push banner overlay at the top of the preview. */
+  showInAppPush: boolean;
   highlightedColorKey: keyof ThemeColors | null;
   highlightedMetaField: keyof ThemeMeta | null;
   statusMessage: { kind: 'info' | 'success' | 'error'; text: string } | null;
@@ -101,6 +103,7 @@ interface StudioState {
   toggleContrastOverlay: () => void;
   toggleUnsupportedOverlay: () => void;
   toggleLiquidGlass: () => void;
+  toggleInAppPush: () => void;
   focusIssueTarget: (opts: {
     screen?: PreviewScreen;
     colorKey?: keyof ThemeColors;
@@ -139,6 +142,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
     showContrastOverlay: false,
     showUnsupportedOverlay: false,
     showLiquidGlass: false,
+    showInAppPush: false,
     highlightedColorKey: null,
     highlightedMetaField: null,
     statusMessage: null,
@@ -163,6 +167,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
     toggleContrastOverlay: () => set((s) => ({ showContrastOverlay: !s.showContrastOverlay })),
     toggleUnsupportedOverlay: () => set((s) => ({ showUnsupportedOverlay: !s.showUnsupportedOverlay })),
     toggleLiquidGlass: () => set((s) => ({ showLiquidGlass: !s.showLiquidGlass })),
+    toggleInAppPush: () => set((s) => ({ showInAppPush: !s.showInAppPush })),
 
     focusIssueTarget: ({ screen, colorKey, metaField }) => {
       set((s) => ({

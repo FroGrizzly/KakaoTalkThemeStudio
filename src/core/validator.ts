@@ -1,3 +1,4 @@
+import { checkHeaderChipAndPushContrast } from './headerPushContrast';
 import { checkInputContrast } from './inputContrast';
 import JSZip from 'jszip';
 import {
@@ -722,6 +723,18 @@ export function validateThemeProject(
 
   // 5. Contrast checks (WCAG 2.1)
   passedChecks += checkInputContrast(theme.colors, issues, 'studio');
+  passedChecks += checkHeaderChipAndPushContrast(
+    {
+      styleMode: theme.meta.styleMode,
+      mainBg: theme.colors.mainBg,
+      headerBg: theme.colors.headerBg,
+      headerText: theme.colors.headerText,
+      headerIcon: theme.colors.headerIcon,
+      pushBg: theme.colors.headerBg,
+    },
+    issues,
+    'studio',
+  );
   for (const rule of CONTRAST_RULES) {
     const fg = theme.colors[rule.fgKey];
     const bg = theme.colors[rule.bgKey];
@@ -1429,6 +1442,29 @@ export async function validateArchiveBytes(
       inputBarBg: input('background-color'),
       chatBg: getBlockHex('BackgroundStyle-ChatRoom', 'background-color'),
     }, issues, 'ios');
+
+    const manifestStyle = parsedCss.manifest['-kakaotalk-theme-style'];
+    const iosStyleMode = manifestStyle === 'dark' || manifestStyle === 'light' ? manifestStyle : undefined;
+    passedChecks += checkHeaderChipAndPushContrast(
+      {
+        styleMode: iosStyleMode,
+        mainBg:
+          getBlockHex('MainViewStyle-Primary', 'background-color') ??
+          getBlockHex('MainViewStyle-Primary', '-ios-background-color'),
+        headerBg: getBlockHex('HeaderStyle-Main', 'background-color'),
+        headerText:
+          getBlockHex('HeaderStyle-Main', '-ios-text-color') ??
+          getBlockHex('HeaderStyle-Main', '-ios-title-color'),
+        headerIcon: getBlockHex('HeaderStyle-Main', '-ios-icon-color'),
+        chipText: getBlockHex('HeaderStyle-Main', '-ios-tab-text-color'),
+        pushBg: getBlockHex('BackgroundStyle-MessageNotificationBar', 'background-color'),
+        pushNameText: getBlockHex('LabelStyle-MessageNotificationBarName', '-ios-text-color'),
+        pushMessageText: getBlockHex('LabelStyle-MessageNotificationBarMessage', '-ios-text-color'),
+      },
+      issues,
+      'ios',
+      cssPath,
+    );
 
     // A group or @2x variant can differ even when the first @3x bubble passes.
     for (const side of ['Send', 'Receive'] as const) {
