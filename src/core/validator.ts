@@ -1,3 +1,4 @@
+import { checkInputContrast } from './inputContrast';
 import JSZip from 'jszip';
 import {
   ANDROID_THEME_ACTION,
@@ -46,6 +47,110 @@ import type {
 const THEME_ID_REGEX = /^com\.kakao\.talk\.theme\.[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*$/;
 const REVERSE_DNS_REGEX = /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*){2,}$/;
 const VERSION_REGEX = /^\d+\.\d+(\.\d+)?$/;
+
+export function validateAndroidColorsXml(
+  colorsXml: string,
+  colorsPath: string,
+  issues: ValidationIssue[],
+  manifestDeclaresDark: boolean | null = null,
+  manifestPath?: string,
+) {
+  let passedChecks = 0;
+  const parsed = parseAndroidXml<{
+    resources?: { color?: Array<{ '@_name'?: string; '#text'?: string }> | { '@_name'?: string; '#text'?: string } };
+  }>(colorsXml);
+  if (!parsed.valid) {
+    issues.push({
+      id: 'android-colors-xml-err',
+      severity: 'error',
+      category: 'syntax',
+      title: 'colors.xml 문법 오류',
+      detail: `${parsed.errorMessage ?? 'XML 문법 오류'}${parsed.errorLine ? ` (${parsed.errorLine}행)` : ''}`,
+      location: colorsPath,
+      platform: 'android',
+    });
+  } else {
+    passedChecks += 1;
+    const rawColors = parsed.data?.resources?.color;
+    const colorList = Array.isArray(rawColors) ? rawColors : rawColors ? [rawColors] : [];
+    const colorMap = new Map<string, string>();
+    for (const item of colorList) {
+      const name = item['@_name'];
+      const val = String(item['#text'] ?? '').trim();
+      if (!name) continue;
+      colorMap.set(name, val);
+      if (!parseAndroidHex(val) && !val.startsWith('@color/')) {
+        issues.push({
+          id: `android-bad-color-${name}`,
+          severity: 'error',
+          category: 'syntax',
+          title: `잘못된 Android 색상 형식: ${name}`,
+          detail: `'${val}'은 #RRGGBB 또는 #AARRGGBB 형식이 아닙니다.`,
+          location: colorsPath,
+          platform: 'android',
+        });
+      } else if (isSuspiciousAndroidAlphaOrder(val)) {
+        issues.push({
+          id: `android-alpha-order-${name}`,
+          severity: 'warning',
+          category: 'syntax',
+          title: `알파 채널 순서 주의: ${name} (${val})`,
+          detail: 'Android colors.xml은 웹 CSS(#RRGGBBAA)와 달리 #AARRGGBB 순서를 사용합니다.',
+          location: colorsPath,
+          platform: 'android',
+        });
+      }
+    }
+
+    const chatColor = (key: string) => {
+      let value = colorMap.get('theme_chatroom_' + key);
+      const seen = new Set<string>();
+      while (value?.startsWith('@color/') && !seen.has(value)) {
+        seen.add(value);
+        value = colorMap.get(value.slice('@color/'.length));
+      }
+      if (!value || !parseAndroidHex(value)) return undefined;
+      return value.length === 9 ? '#' + value.slice(3) + value.slice(1, 3) : value;
+    };
+    passedChecks += checkInputContrast({
+      inputText: chatColor('input_text_color'),
+      barText: chatColor('input_bar_color'),
+      inputFieldBg: chatColor('input_field_color'),
+      inputBarBg: chatColor('input_bar_background_color'),
+      chatBg: chatColor('background_color'),
+    }, issues, 'android');
+
+    // Dark background without the dark-style meta-data → black status bar icons on dark tabs
+    const bgRgb = parseAndroidHex(colorMap.get('theme_background_color') ?? '');
+    if (bgRgb && manifestDeclaresDark === false && getRelativeLuminance(bgRgb) < DARK_BACKGROUND_LUMINANCE) {
+      issues.push({
+        id: 'android-dark-style-missing',
+        severity: 'warning',
+        category: 'metadata',
+        title: '배경이 어두운데 다크 모드 meta-data가 없습니다',
+        detail:
+          '친구·채팅·더보기 탭 상단의 시계·배터리 아이콘이 검은색으로 나와 보이지 않습니다. AndroidManifest.xml의 <application> 안에 <meta-data android:name="com.kakao.talk.theme_style" android:value="dark" />를 넣으세요.',
+        location: manifestPath ?? colorsPath,
+        platform: 'android',
+      });
+    }
+
+    for (const reqKey of ANDROID_REQUIRED_COLOR_KEYS) {
+      if (!colorMap.has(reqKey)) {
+        issues.push({
+          id: `android-missing-color-${reqKey}`,
+          severity: 'warning',
+          category: 'metadata',
+          title: `주요 색상 키 누락: ${reqKey}`,
+          detail: '누락 시 카카오톡 기본 테마 색상으로 폴백됩니다.',
+          location: colorsPath,
+          platform: 'android',
+        });
+      }
+    }
+  }
+  return passedChecks;
+}
 
 export interface ContrastCheckRule {
   id: string;
@@ -135,14 +240,6 @@ export const CONTRAST_RULES: ContrastCheckRule[] = [
     fgKey: 'unreadCountText',
     bgKey: 'chatBg',
     minRatio: 3.0,
-    screen: 'chatroom',
-  },
-  {
-    id: 'contrast-input-text',
-    label: '입력창 텍스트 ↔ 입력창 배경',
-    fgKey: 'inputText',
-    bgKey: 'inputFieldBg',
-    minRatio: 4.5,
     screen: 'chatroom',
   },
   {
@@ -624,6 +721,7 @@ export function validateThemeProject(
   }
 
   // 5. Contrast checks (WCAG 2.1)
+  passedChecks += checkInputContrast(theme.colors, issues, 'studio');
   for (const rule of CONTRAST_RULES) {
     const fg = theme.colors[rule.fgKey];
     const bg = theme.colors[rule.bgKey];
@@ -1323,6 +1421,15 @@ export async function validateArchiveBytes(
         .find((b) => b.selector === sel)
         ?.declarations.find((d) => d.property === prop)?.value;
 
+    const input = (prop: string) => getBlockHex('InputBarStyle-Chat', prop);
+    passedChecks += checkInputContrast({
+      inputText: input('-ios-input-field-text-color'),
+      inputAccent: input('-ios-button-text-color'),
+      inputFieldBg: input('-ios-input-field-background-color'),
+      inputBarBg: input('background-color'),
+      chatBg: getBlockHex('BackgroundStyle-ChatRoom', 'background-color'),
+    }, issues, 'ios');
+
     // A group or @2x variant can differ even when the first @3x bubble passes.
     for (const side of ['Send', 'Receive'] as const) {
       const block = `MessageCellStyle-${side}`;
@@ -1520,81 +1627,7 @@ export async function validateArchiveBytes(
       });
     } else {
       const colorsXml = await zip.files[colorsPath].async('string');
-      const parsed = parseAndroidXml<{
-        resources?: { color?: Array<{ '@_name'?: string; '#text'?: string }> | { '@_name'?: string; '#text'?: string } };
-      }>(colorsXml);
-      if (!parsed.valid) {
-        issues.push({
-          id: 'android-colors-xml-err',
-          severity: 'error',
-          category: 'syntax',
-          title: 'colors.xml 문법 오류',
-          detail: `${parsed.errorMessage ?? 'XML 문법 오류'}${parsed.errorLine ? ` (${parsed.errorLine}행)` : ''}`,
-          location: colorsPath,
-          platform: 'android',
-        });
-      } else {
-        passedChecks += 1;
-        const rawColors = parsed.data?.resources?.color;
-        const colorList = Array.isArray(rawColors) ? rawColors : rawColors ? [rawColors] : [];
-        const colorMap = new Map<string, string>();
-        for (const item of colorList) {
-          const name = item['@_name'];
-          const val = String(item['#text'] ?? '').trim();
-          if (!name) continue;
-          colorMap.set(name, val);
-          if (!parseAndroidHex(val) && !val.startsWith('@color/')) {
-            issues.push({
-              id: `android-bad-color-${name}`,
-              severity: 'error',
-              category: 'syntax',
-              title: `잘못된 Android 색상 형식: ${name}`,
-              detail: `'${val}'은 #RRGGBB 또는 #AARRGGBB 형식이 아닙니다.`,
-              location: colorsPath,
-              platform: 'android',
-            });
-          } else if (isSuspiciousAndroidAlphaOrder(val)) {
-            issues.push({
-              id: `android-alpha-order-${name}`,
-              severity: 'warning',
-              category: 'syntax',
-              title: `알파 채널 순서 주의: ${name} (${val})`,
-              detail: 'Android colors.xml은 웹 CSS(#RRGGBBAA)와 달리 #AARRGGBB 순서를 사용합니다.',
-              location: colorsPath,
-              platform: 'android',
-            });
-          }
-        }
-
-        // Dark background without the dark-style meta-data → black status bar icons on dark tabs
-        const bgRgb = parseAndroidHex(colorMap.get('theme_background_color') ?? '');
-        if (bgRgb && manifestDeclaresDark === false && getRelativeLuminance(bgRgb) < DARK_BACKGROUND_LUMINANCE) {
-          issues.push({
-            id: 'android-dark-style-missing',
-            severity: 'warning',
-            category: 'metadata',
-            title: '배경이 어두운데 다크 모드 meta-data가 없습니다',
-            detail:
-              '친구·채팅·더보기 탭 상단의 시계·배터리 아이콘이 검은색으로 나와 보이지 않습니다. AndroidManifest.xml의 <application> 안에 <meta-data android:name="com.kakao.talk.theme_style" android:value="dark" />를 넣으세요.',
-            location: manifestPath ?? colorsPath,
-            platform: 'android',
-          });
-        }
-
-        for (const reqKey of ANDROID_REQUIRED_COLOR_KEYS) {
-          if (!colorMap.has(reqKey)) {
-            issues.push({
-              id: `android-missing-color-${reqKey}`,
-              severity: 'warning',
-              category: 'metadata',
-              title: `주요 색상 키 누락: ${reqKey}`,
-              detail: '누락 시 카카오톡 기본 테마 색상으로 폴백됩니다.',
-              location: colorsPath,
-              platform: 'android',
-            });
-          }
-        }
-      }
+      passedChecks += validateAndroidColorsXml(colorsXml, colorsPath, issues, manifestDeclaresDark, manifestPath);
     }
 
     // 3rd main tab icon: file name differs by KakaoTalk version (≤25.7 openchat, later now)

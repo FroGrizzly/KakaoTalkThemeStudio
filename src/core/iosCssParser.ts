@@ -1,5 +1,5 @@
 import { resolveBubbleCap, type BubbleImageMetrics, type BubbleSlot } from './bubbleImage';
-import { isValidCssHex, normalizeHex } from './colorUtils';
+import { getContrastRatio, isValidCssHex, normalizeHex } from './colorUtils';
 import { cloneThemeProject, THEME_PRESETS } from './presets';
 import type { ThemeProject } from './types';
 
@@ -602,18 +602,24 @@ export function extractThemeFromIosCss(cssText: string): ThemeProject {
   applyColor('inputText', 'InputBarStyle-Chat', ['-ios-input-field-text-color']);
   applyColor('inputAccent', 'InputBarStyle-Chat', ['-ios-button-text-color']);
 
+  applyColor('passcodeBg', 'PasscodeStyle', ['background-color']);
+
   // Derive non-CSS iOS bitmap colors from parsed CSS palette when importing standalone .ktheme
   const inputAccent = getHex('InputBarStyle-Chat', ['-ios-button-text-color']);
   if (inputAccent) {
-    project.colors.tabIconSelected = inputAccent;
-    project.colors.passcodeBulletFilled = inputAccent;
+    // Input buttons may sit on a light field even when the bitmap tab bar is dark.
+    const { headerBg, headerIcon, tabBarBg } = project.colors;
+    const tabAccent = [inputAccent, headerIcon, headerBg].find(
+      color => (getContrastRatio(color, tabBarBg) ?? 0) >= 3,
+    ) ?? inputAccent;
+    project.colors.tabIconSelected = tabAccent;
+    project.colors.passcodeBulletFilled = project.colors.passcodeBg === tabBarBg ? tabAccent : inputAccent;
   }
   const inputFieldBg = getHex('InputBarStyle-Chat', ['-ios-input-field-background-color']);
   if (inputFieldBg && isDark) {
     project.colors.receiveBubbleBg = inputFieldBg;
   }
 
-  applyColor('passcodeBg', 'PasscodeStyle', ['background-color']);
   applyColor('passcodeTitleText', 'PasscodeStyle', ['-ios-title-text-color']);
   applyColor('passcodeKeypadBg', 'PasscodeStyle', ['-ios-keypad-background-color']);
   applyColor('passcodeKeypadText', 'PasscodeStyle', ['-ios-keypad-text-color']);

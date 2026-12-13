@@ -82,7 +82,7 @@ const server = await createServer({
 try {
   const { validateRegistryList } = await server.ssrLoadModule('/src/core/galleryTypes.ts');
   const { importKthemeFromBytes } = await server.ssrLoadModule('/src/core/packagers.ts');
-  const { validateArchiveBytes, validateThemeProject } = await server.ssrLoadModule('/src/core/validator.ts');
+  const { validateAndroidColorsXml, validateArchiveBytes, validateThemeProject } = await server.ssrLoadModule('/src/core/validator.ts');
 
   // 1. Validate registry/themes.json formatting, sorting, uniqueness (SPI PackageList rules)
   const listCheck = validateRegistryList(rawRegistry);
@@ -151,8 +151,26 @@ try {
       importKthemeFromBytes(kthemeBytes),
     ]);
     const liveReport = validateThemeProject(parsedProject);
-    const totalErrors = report.summary.errors + liveReport.summary.errors;
-    const totalWarnings = report.summary.warnings + liveReport.summary.warnings;
+    // Check Android project & splash presence
+    const androidDir = (manifest?.androidDir || 'android').replace(/^\/+|\/+$/g, '');
+    const hasAndroid = await urlExists(`${rawBase}/${androidDir}/app/src/main/AndroidManifest.xml`);
+    const androidIssues = [];
+    if (hasAndroid || manifest?.androidDir) {
+      const paths = ['theme', 'res'].map(dir => `${androidDir}/app/src/main/${dir}/values/colors.xml`);
+      for (const path of paths) {
+        const response = await fetch(`${rawBase}/${path}`);
+        if (response.ok) {
+          validateAndroidColorsXml(await response.text(), path, androidIssues);
+          break;
+        }
+        if (response.status !== 404 || path === paths.at(-1)) {
+          throw new Error(`${fullName}: Android colors.xml 확인 실패 (${response.status})`);
+        }
+      }
+    }
+    const issues = [...report.issues, ...liveReport.issues, ...androidIssues];
+    const totalErrors = issues.filter(i => i.severity === 'error').length;
+    const totalWarnings = issues.filter(i => i.severity === 'warning').length;
 
     console.log(
       `  ✓ iOS .ktheme 검증: 아카이브(오류 ${report.summary.errors}/경고 ${report.summary.warnings}/통과 ${report.summary.passedChecks}) · 스튜디오(오류 ${liveReport.summary.errors}/경고 ${liveReport.summary.warnings}/통과 ${liveReport.summary.passedChecks}) (${(
@@ -162,7 +180,7 @@ try {
 
     if (totalErrors > 0 || (strict && totalWarnings > 0)) {
       console.error(`  ❌ ${fullName}: 검증 오류 ${totalErrors}건 / 경고 ${totalWarnings}건`);
-      for (const issue of [...report.issues, ...liveReport.issues].filter(
+      for (const issue of issues.filter(
         (i) => i.severity === 'error' || (strict && i.severity === 'warning'),
       )) {
         console.error(`     - [${issue.severity.toUpperCase()}] ${issue.title}: ${issue.detail}`);
@@ -171,9 +189,6 @@ try {
       continue;
     }
 
-    // Check Android project & splash presence
-    const androidDir = (manifest?.androidDir || 'android').replace(/^\/+|\/+$/g, '');
-    const hasAndroid = await urlExists(`${rawBase}/${androidDir}/app/src/main/AndroidManifest.xml`);
     const splashCandidate =
       manifest?.androidSplashPath ||
       `${androidDir}/app/src/main/theme/drawable-xxhdpi/theme_splash_image.png`;
