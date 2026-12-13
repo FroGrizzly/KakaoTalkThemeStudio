@@ -4,6 +4,7 @@ import { generateAndroidColorsXml, generateAndroidManifestXml } from './androidP
 import { renderBubblePng } from './assetRenderer';
 import { buildColorEntries, buildImageEntries, buildVersionEntries, searchGuideEntries } from './guideReference';
 import { compatNotesFor } from './kakaoVersionCompat';
+import { THEME_SYMPTOMS, troubleshootReport } from './themeTroubleshoot';
 import {
   cssHexToAndroidHex,
   getContrastRatio,
@@ -1007,5 +1008,25 @@ describe('Guide reference', () => {
     const all = [...buildImageEntries(), ...buildVersionEntries()];
     const hits = searchGuideEntries(all, '지금 탭');
     expect(hits.some((e) => e.android.some((a) => a.startsWith('theme_maintab_ico_openchat_image.png')))).toBe(true);
+  });
+});
+
+describe('Theme troubleshooting (public)', () => {
+  it('explains the dark-style problem to the user and tells them how to fix it', async () => {
+    const theme = cloneThemeProject(THEME_PRESETS[1].project); // dark preset
+    const zip = await JSZip.loadAsync(await buildAndroidProjectUint8Array(theme));
+    const manifestPath = Object.keys(zip.files).find((p) => p.endsWith('AndroidManifest.xml'))!;
+    const manifest = await zip.files[manifestPath].async('string');
+    zip.file(manifestPath, manifest.replace(/\s*<meta-data[^>]*theme_style[^>]*\/>/, ''));
+    const report = await validateArchiveBytes('dark.zip', await zip.generateAsync({ type: 'uint8array' }));
+
+    const r = troubleshootReport(report, 'status-bar');
+    expect(r.problems.map((p) => p.issue.id)).toContain('android-dark-style-missing');
+    expect(r.shareText).toContain('com.kakao.talk.theme_style');
+    expect(r.shareText).not.toContain('고객');
+
+    const none = troubleshootReport(report, 'theme-replaced');
+    expect(none.problems).toHaveLength(0);
+    expect(none.shareText).toContain(THEME_SYMPTOMS.find((s) => s.id === 'theme-replaced')!.whenFileIsFine);
   });
 });

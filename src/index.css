@@ -1,4 +1,6 @@
 @import "tailwindcss";
+/* src/internal/ is git-ignored (company-only CS panel), so Tailwind skips it unless named. */
+@source "./internal";
 @import "../.design-env/generated/web/tokens.css";
 @import "../.design-env/generated/web/tailwind-theme.css";
 

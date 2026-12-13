@@ -21,6 +21,7 @@ import type { DetectedArchiveKind, IssueSeverity, ValidationReport } from '../co
 import { formatReportMarkdown, validateArchiveBytes } from '../core/validator';
 import { useKnownGalleryThemes } from '../hooks/useKnownGalleryThemes';
 import { CsDiagnosisPanel, CsFileRequestButton } from './CsDiagnosisSlot';
+import { ThemeTroubleshootPanel } from './ThemeTroubleshootPanel';
 
 /**
  * CS diagnosis is company-only: on in the local dev server when src/internal/ exists
@@ -325,6 +326,7 @@ export function FileValidatorView() {
               </div>
             </div>
 
+            <ThemeTroubleshootPanel report={report} />
             {CS_MODE_ENABLED && <CsDiagnosisPanel report={report} />}
 
             {/* Diagnostics list */}
