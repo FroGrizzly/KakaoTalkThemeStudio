@@ -1,16 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { currentSong, danceAt, rhythmAt, songs } from './stageDance';
+import { charWaveAt, currentSong, danceAt, MEDLEY_DURATION, rhythmAt, songs } from './stageDance';
 
 describe('RESCENE mini stage', () => {
   it('matches the 32-beat edits and switches on the exact cue, including the loop', () => {
-    expect(songs).toHaveLength(11);
+    expect(songs).toHaveLength(31);
     for (const [index, song] of songs.entries()) {
-      const end = songs[index + 1]?.at ?? 204.640794;
-      expect(Math.abs(end - song.at - 32 * 60 / song.bpm)).toBeLessThan(.001);
+      const end = songs[index + 1]?.at ?? MEDLEY_DURATION;
+      expect(Math.abs(end - song.at - 32 * 60 / song.bpm)).toBeLessThan(.002);
       expect(currentSong(song.at)).toBe(song);
       expect(currentSong(end - .001)).toBe(song);
     }
     expect(currentSong(0).title).toBe('Pinball');
+    expect(currentSong(MEDLEY_DURATION - .001).title).toBe('With');
   });
 
   it('uses a different formation sequence for each track', () => {
@@ -61,6 +62,30 @@ describe('RESCENE mini stage', () => {
         if (frame.pulse > maxPulse) maxPulse = frame.pulse;
       }
       expect(maxPulse).toBeGreaterThan(0.9);
+    }
+  });
+
+  it('produces subtle, phrase-continuous traveling wave motion for individual title characters', () => {
+    for (const song of songs) {
+      const start = charWaveAt(song, song.at, 3);
+      const midBoundary = charWaveAt(song, song.at + (8 * 60) / song.bpm, 3);
+      const end = charWaveAt(song, song.at + (32 * 60) / song.bpm, 3);
+      expect(start).toEqual({ y: 0, angle: 0, scale: 1 });
+      expect(midBoundary).toEqual({ y: 0, angle: 0, scale: 1 });
+      expect(end).toEqual({ y: 0, angle: 0, scale: 1 });
+
+      const sampleTime = song.at + (2.25 * 60) / song.bpm;
+      const c0 = charWaveAt(song, sampleTime, 0);
+      const c2 = charWaveAt(song, sampleTime, 2);
+      expect(c0.y).not.toBeCloseTo(c2.y, 2);
+      for (let i = 0; i < 16; i++) {
+        const frame = charWaveAt(song, sampleTime, i);
+        expect(frame.y).toBeLessThanOrEqual(0);
+        expect(frame.y).toBeGreaterThanOrEqual(-2.7);
+        expect(Math.abs(frame.angle)).toBeLessThanOrEqual(2.05);
+        expect(frame.scale).toBeGreaterThanOrEqual(1);
+        expect(frame.scale).toBeLessThanOrEqual(1.033);
+      }
     }
   });
 });

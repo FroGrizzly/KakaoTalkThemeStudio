@@ -7,21 +7,41 @@ workshop.webp는 oozoofrog와 Grizzly Bear가 함께 말풍선을 꿰매는 공�
 - [RESCENE May · Portica Cream](https://github.com/FroGrizzly/KakaoTalkTheme-RESCENE-May/blob/main/CREDITS.md)
 - [RESCENE 제나의 트로트 메들리](https://github.com/FroGrizzly/KakaoTalkTheme-RESCENE-ZenaTrot/blob/main/CREDITS.md)
 
-## 배경음악 · RESCENE
+## 배경음악 · RESCENE (전곡 31곡 메들리)
 
-리센느 공식 채널의 뮤직비디오에서 각 곡의 일부를 발췌해 FroGrizzly Studio용 메들리로 편집했습니다. 표기 시간은 메들리에서 각 곡이 시작되는 시점입니다.
+리센느 공식 채널의 뮤직비디오·공식 음원·OST에서 각 곡의 하이라이트 32박을 발췌해 FroGrizzly Studio용 31곡 연속 루프 메들리로 편집했습니다. 표기 시간은 메들리에서 각 곡이 시작되는 시점입니다.
 
 - 00:00 [Pinball](https://www.youtube.com/watch?v=B8JJ8RNM-60)
-- 00:23 [New World](https://www.youtube.com/watch?v=QNXeGm-Wkms)
-- 00:42 [YoYo](https://www.youtube.com/watch?v=uDYy2UyO1X4)
-- 01:00 [Bloom](https://www.youtube.com/watch?v=MC6-82GRK5I)
-- 01:18 [UhUh](https://www.youtube.com/watch?v=zpSejlkSXLA)
-- 01:36 [LOVE ATTACK](https://www.youtube.com/watch?v=9XttLI0oH0I)
-- 01:53 [Glow Up](https://www.youtube.com/watch?v=h0xUtrb_JBc)
-- 02:09 [Deja Vu](https://www.youtube.com/watch?v=ZbO9PBdFRdc)
-- 02:24 [Heart Drop](https://www.youtube.com/watch?v=ByX8EZq8500)
-- 02:39 [Runaway](https://www.youtube.com/watch?v=rsZwrTNklos)
-- 03:01 [With](https://www.youtube.com/watch?v=pey3E47eSc8)
+- 00:23 [MEME](https://www.youtube.com/watch?v=uGM5hvD6ku4)
+- 00:45 [Love Echo](https://www.youtube.com/watch?v=0kZRjyGUQc0)
+- 01:06 [Lucky you](https://www.youtube.com/watch?v=0UMsSFysM8o)
+- 01:26 [백화요란 (Inside Out)](https://www.youtube.com/watch?v=nrBsmCzbE0U)
+- 01:46 [CRASH](https://www.youtube.com/watch?v=_ivLUJ3R62U)
+- 02:06 [고백주파수](https://www.youtube.com/watch?v=39gg4Su8MI8)
+- 02:25 [New World](https://www.youtube.com/watch?v=QNXeGm-Wkms)
+- 02:44 [Cotton Candy](https://www.youtube.com/watch?v=e3xnTvAMezI)
+- 03:03 [YoYo](https://www.youtube.com/watch?v=uDYy2UyO1X4)
+- 03:22 [Bloom](https://www.youtube.com/watch?v=MC6-82GRK5I)
+- 03:40 [Finest Thing](https://www.youtube.com/watch?v=V_kzqTam8lQ)
+- 03:58 [Higher](https://www.youtube.com/watch?v=HlR_f2gHxoo)
+- 04:15 [UhUh](https://www.youtube.com/watch?v=zpSejlkSXLA)
+- 04:33 [Going on](https://www.youtube.com/watch?v=SIre1awR938)
+- 04:50 [LOVE ATTACK](https://www.youtube.com/watch?v=9XttLI0oH0I)
+- 05:07 [Glow Up](https://www.youtube.com/watch?v=h0xUtrb_JBc)
+- 05:23 [MVP](https://www.youtube.com/watch?v=TF2y-wSc2ss)
+- 05:39 [Magic](https://www.youtube.com/watch?v=bpbt1jsdzwg)
+- 05:55 [Deja Vu](https://www.youtube.com/watch?v=ZbO9PBdFRdc)
+- 06:11 [Hello XO](https://www.youtube.com/watch?v=jVKfnPIkTwY)
+- 06:26 [Pretty Girl](https://www.youtube.com/watch?v=qZlu2j2SiBA)
+- 06:41 [Heart Drop](https://www.youtube.com/watch?v=ByX8EZq8500)
+- 06:55 [In my lotion](https://www.youtube.com/watch?v=rm3yX5-vusA)
+- 07:09 [Busy Boy](https://www.youtube.com/watch?v=ewubELWBMaE)
+- 07:22 [Runaway](https://www.youtube.com/watch?v=rsZwrTNklos)
+- 07:44 [밤밤밤 (BamBamBam)](https://www.youtube.com/watch?v=AfiBC_VR2K4)
+- 08:09 [Counting Star](https://www.youtube.com/watch?v=mBAEnI5kjdI)
+- 08:34 [Dragon](https://www.youtube.com/watch?v=2mi_9Q01MkI)
+- 08:58 [Mood](https://www.youtube.com/watch?v=v5we0mJpoDM)
+- 09:22 [With](https://www.youtube.com/watch?v=pey3E47eSc8)
 
 ## 미니 스테이지 동작 참고 영상
 

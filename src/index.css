@@ -282,7 +282,13 @@ label:has(input.sr-only:focus-visible) {
   font: 800 23px/1.15 'Avenir Next', sans-serif;
   letter-spacing: -.055em;
 }
-.brand-name span { color: var(--moss); }
+.brand-name .brand-accent { color: var(--moss); }
+.rhythm-char {
+  display: inline-block;
+  transform-origin: 50% 78%;
+  will-change: transform;
+}
+.rhythm-space { white-space: pre; }
 .brand-caption {
   display: block;
   max-width: 244px;

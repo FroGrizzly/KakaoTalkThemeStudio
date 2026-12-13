@@ -1,11 +1,13 @@
 import { Loader2, Music2, Pause } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { MiniStage, type StageFrameListener } from './MiniStage';
-import { currentSong, rhythmAt, type Song } from './stageDance';
+import { charWaveAt, currentSong, rhythmAt, type Song } from './stageDance';
 import { useStudioStore } from '../store/useStudioStore';
 
 function applyRhythmNodes(
   halo: HTMLElement | null,
+  song: Song,
+  time: number,
   pulse: number,
   breath: number,
   sway: number,
@@ -17,6 +19,7 @@ function applyRhythmNodes(
   const orbB = document.querySelector<HTMLElement>('.rhythm-orb-b');
   const brandMark = document.querySelector<HTMLElement>('.brand img');
   const workshopMark = document.querySelector<HTMLElement>('.gallery-toolbar h1 img');
+  const rhythmChars = document.querySelectorAll<HTMLElement>('.rhythm-char');
 
   if (ribbonFill) ribbonFill.style.opacity = (0.28 + pulse * 0.56).toFixed(3);
   if (ribbonSheen) {
@@ -38,6 +41,12 @@ function applyRhythmNodes(
   const nod = `translate3d(0, ${(-pulse * 1.8).toFixed(2)}px, 0) rotate(${(sway * 1.5).toFixed(2)}deg)`;
   if (brandMark) brandMark.style.transform = nod;
   if (workshopMark) workshopMark.style.transform = nod;
+
+  for (const el of rhythmChars) {
+    const idx = Number(el.dataset.rhythmChar ?? 0);
+    const { y, angle, scale } = charWaveAt(song, time, idx);
+    el.style.transform = `translate3d(0, ${y.toFixed(2)}px, 0) rotate(${angle.toFixed(2)}deg) scale(${scale.toFixed(3)})`;
+  }
 }
 
 function clearRhythmNodes(halo: HTMLElement | null) {
@@ -53,6 +62,9 @@ function clearRhythmNodes(halo: HTMLElement | null) {
     if (!el) continue;
     el.style.transform = '';
     el.style.opacity = '';
+  }
+  for (const el of document.querySelectorAll<HTMLElement>('.rhythm-char')) {
+    el.style.transform = '';
   }
   if (halo) {
     halo.style.transform = '';
@@ -114,7 +126,7 @@ export function BackgroundMusic() {
         const song = currentSong(time);
         syncMood(song);
         const { pulse, breath, sway, phrase } = rhythmAt(song, time);
-        applyRhythmNodes(haloRef.current, pulse, breath, sway, phrase);
+        applyRhythmNodes(haloRef.current, song, time, pulse, breath, sway, phrase);
         stageListenerRef.current?.(time, song);
       }
       frame = requestAnimationFrame(draw);

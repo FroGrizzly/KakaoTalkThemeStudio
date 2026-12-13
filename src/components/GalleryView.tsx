@@ -309,7 +309,20 @@ export function GalleryView() {
         <div className="gallery-toolbar">
           <h1>
             <img src={`${import.meta.env.BASE_URL}workshop.webp`} width="106" height="71" alt="" />
-            <span className="gallery-heading-text">테마 갤러리</span>
+            <span className="sr-only">테마 갤러리</span>
+            <span className="gallery-heading-text" aria-hidden="true">
+              {Array.from('테마 갤러리').map((char, idx) =>
+                char === ' ' ? (
+                  <span key={idx} className="rhythm-space">
+                    {' '}
+                  </span>
+                ) : (
+                  <span key={idx} className="rhythm-char" data-rhythm-char={idx}>
+                    {char}
+                  </span>
+                ),
+              )}
+            </span>
             {index && (
               <span className="gallery-count" aria-label={`표시된 테마 ${filteredThemes.length}개`}>
                 {hasActiveFilter ? `${filteredThemes.length}/${totalThemeCount}` : filteredThemes.length}

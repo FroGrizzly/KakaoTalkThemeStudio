@@ -39,6 +39,20 @@ import { useKnownGalleryThemes } from './hooks/useKnownGalleryThemes';
 
 type MobileStudioPane = 'preview' | 'edit' | 'validate';
 
+function renderRhythmChars(text: string, startIndex = 0) {
+  return Array.from(text).map((char, offset) =>
+    char === ' ' ? (
+      <span key={offset} className="rhythm-space" aria-hidden="true">
+        {' '}
+      </span>
+    ) : (
+      <span key={offset} className="rhythm-char" data-rhythm-char={startIndex + offset} aria-hidden="true">
+        {char}
+      </span>
+    ),
+  );
+}
+
 export function App() {
   const {
     mode,
@@ -210,7 +224,11 @@ export function App() {
           <button type="button" className="brand" aria-label="FroGrizzly Studio 갤러리" onClick={() => switchMode('gallery')}>
             <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" />
             <span className="min-w-0">
-              <span className="brand-name">FroGrizzly <span>Studio</span></span>
+              <span className="brand-name">
+                <span className="sr-only">FroGrizzly Studio</span>
+                <span aria-hidden="true">{renderRhythmChars('FroGrizzly', 0)}</span>{' '}
+                <span className="brand-accent" aria-hidden="true">{renderRhythmChars('Studio', 11)}</span>
+              </span>
               <span className="brand-caption">
                 {mode === 'studio' ? `${project.meta.name} · v${project.meta.version}` : '우주개구리와 그리즐리베어의 테마 공방'}
               </span>

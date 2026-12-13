@@ -63,7 +63,7 @@
 }
 @media (max-width: 480px) {
   .app-bar:has(.mini-stage) .brand-caption,
-  .app-bar:has(.mini-stage) .brand-name span { display: none; }
+  .app-bar:has(.mini-stage) .brand-name .brand-accent { display: none; }
 }
 @media (max-width: 365px) {
   .app-bar:has(.mini-stage) .brand-name { display: none; }
