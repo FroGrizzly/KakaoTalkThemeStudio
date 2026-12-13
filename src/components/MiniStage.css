@@ -68,6 +68,9 @@
 @media (max-width: 365px) {
   .app-bar:has(.mini-stage) .brand-name { display: none; }
 }
+@media (min-width: 768px) and (max-width: 980px) {
+  .app-bar:has(.mini-stage) .brand-caption { display: none; }
+}
 @media (max-width: 550px), (min-width: 768px) and (max-width: 980px), (min-width: 1280px) and (max-width: 1440px) {
   .app-bar[data-mode="studio"]:has(.mini-stage) .brand > span { display: none; }
 }

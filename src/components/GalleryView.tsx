@@ -63,7 +63,15 @@ export function GalleryView() {
   const [linkOpen, setLinkOpen] = useState(false);
   const linkToggle = useRef<HTMLButtonElement>(null);
   const searchInput = useRef<HTMLInputElement>(null);
-  const closeSubmit = useCallback(() => setSubmitOpen(false), []);
+  const submitTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const closeSubmit = useCallback(() => {
+    setSubmitOpen(false);
+    requestAnimationFrame(() => submitTriggerRef.current?.focus());
+  }, []);
+  const openSubmitModal = useCallback((trigger: HTMLButtonElement | null) => {
+    submitTriggerRef.current = trigger;
+    setSubmitOpen(true);
+  }, []);
   const [directInput, setDirectInput] = useState('');
   const [directBusy, setDirectBusy] = useState<'studio' | 'validator' | null>(null);
   const [submitOpen, setSubmitOpen] = useState(false);
@@ -238,7 +246,18 @@ export function GalleryView() {
     setStyleFilter('all');
     searchInput.current?.focus();
   };
-  const hasThemes = publicThemes.length + localThemes.length > 0;
+  const totalThemeCount = useMemo(() => {
+    const publicReposLower = new Set(publicThemes.map((t) => t.repo.toLowerCase()));
+    return publicThemes.length + localThemes.filter((lt) => !publicReposLower.has(lt.repo.toLowerCase())).length;
+  }, [localThemes, publicThemes]);
+  const hasThemes = totalThemeCount > 0;
+  const hasActiveFilter = query.trim().length > 0 || styleFilter !== 'all';
+  const activeFilterSummary = [
+    query.trim() ? `‘${query.trim()}’` : null,
+    styleFilter === 'light' ? '라이트 모드' : styleFilter === 'dark' ? '다크 모드' : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
 
   return (
     <main className="gallery min-h-0 flex-1 overflow-y-auto">
@@ -246,20 +265,30 @@ export function GalleryView() {
         <div className="gallery-toolbar">
           <h1>
             <img src={`${import.meta.env.BASE_URL}workshop.webp`} width="106" height="71" alt="" />
-            테마 갤러리
-            {index && <span>{filteredThemes.length}</span>}
+            <span className="gallery-heading-text">테마 갤러리</span>
+            {index && (
+              <span className="gallery-count" aria-label={`표시된 테마 ${filteredThemes.length}개`}>
+                {hasActiveFilter ? `${filteredThemes.length}/${totalThemeCount}` : filteredThemes.length}
+              </span>
+            )}
           </h1>
           <div className="gallery-search">
             <Search aria-hidden="true" />
             <input
               ref={searchInput}
+              type="search"
+              enterKeyHint="search"
               aria-label="테마 검색"
               value={query}
               placeholder="테마 이름, 태그 검색"
               onChange={(e) => setQuery(e.target.value)}
             />
             {query && (
-              <button aria-label="검색어 지우기" onClick={() => { setQuery(''); searchInput.current?.focus(); }}>
+              <button
+                type="button"
+                aria-label="검색어 지우기"
+                onClick={() => { setQuery(''); searchInput.current?.focus(); }}
+              >
                 <X />
               </button>
             )}
@@ -268,15 +297,30 @@ export function GalleryView() {
             {([
               ['all', '전체'], ['light', '라이트'], ['dark', '다크'],
             ] as const).map(([id, label]) => (
-              <button key={id} aria-pressed={styleFilter === id} onClick={() => setStyleFilter(id)}>
-                {id === 'light' && <Sun />}{id === 'dark' && <Moon />}{label}
+              <button
+                key={id}
+                type="button"
+                aria-pressed={styleFilter === id}
+                onClick={() => setStyleFilter(id)}
+              >
+                {id === 'light' && <Sun />}{id === 'dark' && <Moon />}<span>{label}</span>
               </button>
             ))}
           </div>
-          <button className="gallery-btn create-theme" onClick={() => setMode('studio')}>
+          <button type="button" className="gallery-btn create-theme" onClick={() => setMode('studio')}>
             <Plus />테마 만들기
           </button>
         </div>
+        {hasActiveFilter && !loadingIndex && !loadError && filteredThemes.length > 0 && (
+          <div className="gallery-active-filter">
+            <span>
+              필터 적용 중: <strong>{activeFilterSummary}</strong> ({filteredThemes.length}개 표시)
+            </span>
+            <button type="button" className="gallery-reset-chip" onClick={resetFilters}>
+              <X />필터 초기화
+            </button>
+          </div>
+        )}
         <div role="status" className="sr-only">
           {loadingIndex ? '테마를 불러오는 중' : !loadError && `테마 ${filteredThemes.length}개`}
         </div>
@@ -285,12 +329,20 @@ export function GalleryView() {
         ) : loadError ? (
           <div className="gallery-state" role="alert">
             <AlertCircle className="text-danger" />{loadError}
-            <button className="gallery-btn" onClick={() => void reloadIndex()}><RefreshCw />다시 시도</button>
+            <button type="button" className="gallery-btn" onClick={() => void reloadIndex()}><RefreshCw />다시 시도</button>
           </div>
         ) : filteredThemes.length === 0 ? (
           <div className="gallery-state">
-            <p>{hasThemes ? '검색 조건에 맞는 테마가 없어요.' : '아직 등록된 테마가 없어요.'}</p>
-            <button className="gallery-btn primary" onClick={hasThemes ? resetFilters : () => setSubmitOpen(true)}>
+            <p>
+              {hasThemes
+                ? `${activeFilterSummary ? `${activeFilterSummary} ` : ''}검색 조건에 맞는 테마가 없어요.`
+                : '아직 등록된 테마가 없어요.'}
+            </p>
+            <button
+              type="button"
+              className="gallery-btn primary"
+              onClick={(e) => (hasThemes ? resetFilters() : openSubmitModal(e.currentTarget))}
+            >
               {hasThemes ? '전체 테마 보기' : '첫 테마 등록하기'}
             </button>
           </div>
@@ -305,6 +357,14 @@ export function GalleryView() {
               const checking = busyKey === `${theme.slug}:validator`;
               const sharing = busyKey === `${theme.slug}:share`;
               const issues = validation.errors + validation.warnings;
+              const paletteColors = [
+                palette.headerBg,
+                palette.mainBg,
+                palette.chatBg,
+                palette.sendBubbleBg,
+                palette.receiveBubbleBg,
+                palette.accent,
+              ];
               return (
                 <article key={theme.slug} className="theme-card" aria-label={name}>
                   <div className="theme-pair" style={{ backgroundColor: `color-mix(in srgb, ${palette.chatBg} 36%, var(--cream))` }}>
@@ -312,10 +372,16 @@ export function GalleryView() {
                       ['chatroom', '대화방', urls.chatPreview, MessageCircle],
                       ['passcode', '잠금 화면', urls.passcodePreview, LockKeyhole],
                     ] as const).map(([screen, label, image, Icon]) => (
-                      <button key={screen} disabled={busy} aria-label={`${name} ${label} 미리보기`}
+                      <button
+                        key={screen}
+                        type="button"
+                        disabled={busy}
+                        aria-busy={opening}
+                        aria-label={`${name} ${label} 미리보기`}
                         onClick={() => void handleOpenInStudio(theme, screen)}
                         className={`theme-shot ${screen}`}
-                        style={{ backgroundColor: screen === 'chatroom' ? palette.chatBg : palette.mainBg }}>
+                        style={{ backgroundColor: screen === 'chatroom' ? palette.chatBg : palette.mainBg }}
+                      >
                         <span className="theme-photo">
                           {image && <img src={image} alt="" onError={(event) => { event.currentTarget.hidden = true; }} />}
                         </span>
@@ -333,46 +399,79 @@ export function GalleryView() {
                         </span>
                         {issues > 0 && <span className="text-danger">확인 {issues}건</span>}
                         <span className="sr-only">테마 정보</span>
-                        <ChevronDown />
+                        <span className="theme-chevron" aria-hidden="true"><ChevronDown /></span>
                       </summary>
-                      <p className="flex items-center justify-between">
+                      <div className="theme-meta-row">
                         <span>{theme.styleMode === 'dark' ? '다크' : '라이트'} · v{theme.version}</span>
-                        <span className="theme-swatches" aria-label="테마 색상">
-                          {[palette.headerBg, palette.mainBg, palette.chatBg, palette.sendBubbleBg, palette.receiveBubbleBg, palette.accent].map((color, i) => (
+                        <span
+                          className="theme-swatches"
+                          role="img"
+                          aria-label={`테마 주요 색상 ${paletteColors.join(', ')}`}
+                        >
+                          {paletteColors.map((color, i) => (
                             <i key={i} style={{ backgroundColor: color }} title={color} />
                           ))}
                         </span>
-                      </p>
+                      </div>
                       <p>{theme.summary}</p>
                       <p className="text-text-secondary">{theme.author}<br />{theme.themeId}</p>
                       <p className="flex flex-wrap gap-x-2 text-text-secondary">
                         {theme.tags.map((tag) => <span key={tag}>#{tag}</span>)}
                       </p>
-                      <p>{theme.platforms.ios && `iOS .ktheme (${formatBytes(validation.kthemeBytes)})`}
-                        {theme.platforms.android && <a className="flex items-center gap-1 underline" href={theme.repoUrl} rel="noreferrer" target="_blank">Android 프로젝트<ExternalLink /></a>}
-                      </p>
+                      <div className="theme-platform-row">
+                        {theme.platforms.ios && <span>iOS .ktheme ({formatBytes(validation.kthemeBytes)})</span>}
+                        {theme.platforms.android && (
+                          <a className="inline-flex items-center gap-1 underline" href={theme.repoUrl} rel="noreferrer" target="_blank">
+                            Android 프로젝트<ExternalLink />
+                          </a>
+                        )}
+                      </div>
                       <p className="flex items-center gap-1">
                         {issues ? <AlertCircle className="text-danger" /> : <CheckCircle2 className="text-success" />}
                         통과 {validation.passedChecks} · 오류 {validation.errors} · 경고 {validation.warnings}
                       </p>
-                      <button className="gallery-btn w-full" disabled={busy} onClick={() => void handleOpenInValidator(theme)}>
+                      <button
+                        type="button"
+                        className="gallery-btn w-full"
+                        disabled={busy}
+                        aria-busy={checking}
+                        onClick={() => void handleOpenInValidator(theme)}
+                      >
                         {checking ? <Loader2 className="animate-spin" /> : <FileSearch />}{checking ? '파일을 여는 중' : '파일 검증기에서 열기'}
                       </button>
-                      <div className="flex flex-wrap gap-4">
+                      <div className="theme-info-links">
                         {urls.creditsUrl && <a href={urls.creditsUrl} target="_blank" rel="noreferrer">출처</a>}
                         <a href={theme.repoUrl} target="_blank" rel="noreferrer">GitHub <ExternalLink /></a>
                         {theme.source === 'local-device' && (
-                          <button className="ml-auto inline-flex items-center gap-1 text-danger" onClick={() => {
-                            if (window.confirm(`내 기기 갤러리에서 ‘${name}’ 테마를 뺄까요?`)) handleRemoveLocalTheme(theme);
-                          }}><Trash2 />빼기</button>
+                          <button
+                            type="button"
+                            className="ml-auto inline-flex items-center gap-1 text-danger"
+                            onClick={() => {
+                              if (window.confirm(`내 기기 갤러리에서 ‘${name}’ 테마를 뺄까요?`)) handleRemoveLocalTheme(theme);
+                            }}
+                          >
+                            <Trash2 />빼기
+                          </button>
                         )}
                       </div>
                     </details>
                     <div className="theme-actions">
-                      <button className="gallery-btn" disabled={busy} onClick={() => void handleOpenInStudio(theme)}>
+                      <button
+                        type="button"
+                        className="gallery-btn"
+                        disabled={busy}
+                        aria-busy={opening}
+                        onClick={() => void handleOpenInStudio(theme)}
+                      >
                         {opening ? <Loader2 className="animate-spin" /> : <Eye />}{opening ? '여는 중' : '미리보기'}
                       </button>
-                      <button className="gallery-btn primary" disabled={busy} onClick={() => void handleShareOrDownloadKtheme(theme)}>
+                      <button
+                        type="button"
+                        className="gallery-btn primary"
+                        disabled={busy}
+                        aria-busy={sharing}
+                        onClick={() => void handleShareOrDownloadKtheme(theme)}
+                      >
                         {sharing ? <Loader2 className="animate-spin" /> : canNativeShare ? <Share /> : <Download />}
                         {sharing ? '준비 중' : canNativeShare ? '테마 공유' : '.ktheme 받기'}
                       </button>
@@ -390,6 +489,7 @@ export function GalleryView() {
           <div className="gallery-tools">
             <button
               ref={linkToggle}
+              type="button"
               aria-expanded={linkOpen}
               aria-controls={linkOpen ? 'gallery-link' : undefined}
               onClick={() => setLinkOpen(!linkOpen)}
@@ -397,7 +497,9 @@ export function GalleryView() {
             >
               <Link2 />링크로 열기
             </button>
-            <button onClick={() => setSubmitOpen(true)} className="gallery-btn"><Plus />테마 등록</button>
+            <button type="button" onClick={(e) => openSubmitModal(e.currentTarget)} className="gallery-btn">
+              <Plus />테마 등록
+            </button>
           </div>
           {linkOpen && (
             <form

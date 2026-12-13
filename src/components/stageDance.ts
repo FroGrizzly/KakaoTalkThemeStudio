@@ -1,21 +1,52 @@
 // Each figure lasts eight beats. Lanes -2 ... +2 run left to right.
 // x and y are offsets from a doll's neutral spot in its 72 × 88 viewBox.
 type Figure = 'ripple' | 'wings' | 'swing' | 'bloom' | 'pairs' | 'gather' | 'zigzag' | 'drop' | 'run';
-type Song = { at: number; bpm: number; title: string; figures: [Figure, Figure, Figure, Figure] };
+export type SongMood = 'honey' | 'sage' | 'blush' | 'amber';
+export type Song = { at: number; bpm: number; title: string; mood: SongMood; figures: [Figure, Figure, Figure, Figure] };
 
 export const songs: Song[] = [
-  { at: 0, bpm: 85, title: 'Pinball', figures: ['ripple', 'zigzag', 'pairs', 'ripple'] },
-  { at: 22.588, bpm: 100, title: 'New World', figures: ['pairs', 'wings', 'gather', 'wings'] },
-  { at: 41.788, bpm: 105, title: 'YoYo', figures: ['swing', 'pairs', 'swing', 'drop'] },
-  { at: 60.074, bpm: 106, title: 'Bloom', figures: ['gather', 'bloom', 'pairs', 'bloom'] },
-  { at: 78.187, bpm: 110, title: 'UhUh', figures: ['zigzag', 'swing', 'pairs', 'zigzag'] },
-  { at: 95.642, bpm: 112, title: 'LOVE ATTACK', figures: ['gather', 'drop', 'ripple', 'bloom'] },
-  { at: 112.785, bpm: 118, title: 'Glow Up', figures: ['swing', 'ripple', 'bloom', 'pairs'] },
-  { at: 129.056, bpm: 125, title: 'Deja Vu', figures: ['pairs', 'zigzag', 'pairs', 'swing'] },
-  { at: 144.416, bpm: 135, title: 'Heart Drop', figures: ['drop', 'gather', 'drop', 'zigzag'] },
-  { at: 158.638, bpm: 85, title: 'Runaway', figures: ['run', 'ripple', 'run', 'wings'] },
-  { at: 181.226, bpm: 82, title: 'With', figures: ['wings', 'pairs', 'gather', 'bloom'] },
+  { at: 0, bpm: 85, title: 'Pinball', mood: 'honey', figures: ['ripple', 'zigzag', 'pairs', 'ripple'] },
+  { at: 22.588, bpm: 100, title: 'New World', mood: 'sage', figures: ['pairs', 'wings', 'gather', 'wings'] },
+  { at: 41.788, bpm: 105, title: 'YoYo', mood: 'amber', figures: ['swing', 'pairs', 'swing', 'drop'] },
+  { at: 60.074, bpm: 106, title: 'Bloom', mood: 'blush', figures: ['gather', 'bloom', 'pairs', 'bloom'] },
+  { at: 78.187, bpm: 110, title: 'UhUh', mood: 'honey', figures: ['zigzag', 'swing', 'pairs', 'zigzag'] },
+  { at: 95.642, bpm: 112, title: 'LOVE ATTACK', mood: 'blush', figures: ['gather', 'drop', 'ripple', 'bloom'] },
+  { at: 112.785, bpm: 118, title: 'Glow Up', mood: 'amber', figures: ['swing', 'ripple', 'bloom', 'pairs'] },
+  { at: 129.056, bpm: 125, title: 'Deja Vu', mood: 'sage', figures: ['pairs', 'zigzag', 'pairs', 'swing'] },
+  { at: 144.416, bpm: 135, title: 'Heart Drop', mood: 'blush', figures: ['drop', 'gather', 'drop', 'zigzag'] },
+  { at: 158.638, bpm: 85, title: 'Runaway', mood: 'sage', figures: ['run', 'ripple', 'run', 'wings'] },
+  { at: 181.226, bpm: 82, title: 'With', mood: 'honey', figures: ['wings', 'pairs', 'gather', 'bloom'] },
 ];
+
+export interface RhythmFrame {
+  /** Smooth beat envelope in [0, 1]: soft attack, gentle decay, 0 at phrase boundaries. */
+  pulse: number;
+  /** Calm 4-beat breathing wave in [0, 1], 0 at bar boundaries. */
+  breath: number;
+  /** Gentle 4-beat pendulum sway in [-1, 1], 0 at bar boundaries. */
+  sway: number;
+  /** Progress across the 32-beat song segment in [0, 1]. */
+  phrase: number;
+}
+
+export function rhythmAt(song: Song, time: number): RhythmFrame {
+  const beat = Math.min(32, Math.max(0, ((time - song.at) * song.bpm) / 60));
+  const frac = beat >= 32 ? 0 : beat % 1;
+  const attack = 0.14;
+  const pulse =
+    frac === 0
+      ? 0
+      : frac < attack
+        ? Math.sin((frac / attack) * (Math.PI / 2))
+        : Math.pow(Math.max(0, 1 - (frac - attack) / (1 - attack)), 2.2);
+  const barAngle = (beat % 4) * (Math.PI / 2);
+  return {
+    pulse,
+    breath: (1 - Math.cos(barAngle)) / 2,
+    sway: Math.sin(barAngle),
+    phrase: beat / 32,
+  };
+}
 
 export function currentSong(time: number) {
   return songs.reduce((active, song) => time >= song.at ? song : active);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { currentSong, danceAt, songs } from './stageDance';
+import { currentSong, danceAt, rhythmAt, songs } from './stageDance';
 
 describe('RESCENE mini stage', () => {
   it('matches the 32-beat edits and switches on the exact cue, including the loop', () => {
@@ -31,6 +31,36 @@ describe('RESCENE mini stage', () => {
           previous = center;
         }
       }
+    }
+  });
+
+  it('produces bounded, loop-continuous ambient rhythm envelopes across every song', () => {
+    for (const song of songs) {
+      const start = rhythmAt(song, song.at);
+      const end = rhythmAt(song, song.at + (32 * 60) / song.bpm);
+      expect(start.pulse).toBeCloseTo(0);
+      expect(end.pulse).toBeCloseTo(0);
+      expect(start.breath).toBeCloseTo(0);
+      expect(end.breath).toBeCloseTo(0);
+      expect(start.sway).toBeCloseTo(0);
+      expect(end.sway).toBeCloseTo(0);
+      expect(start.phrase).toBeCloseTo(0);
+      expect(end.phrase).toBeCloseTo(1);
+
+      let maxPulse = 0;
+      for (let beat = 0; beat <= 32; beat += 0.07) {
+        const frame = rhythmAt(song, song.at + (beat * 60) / song.bpm);
+        expect(frame.pulse).toBeGreaterThanOrEqual(0);
+        expect(frame.pulse).toBeLessThanOrEqual(1);
+        expect(frame.breath).toBeGreaterThanOrEqual(0);
+        expect(frame.breath).toBeLessThanOrEqual(1);
+        expect(frame.sway).toBeGreaterThanOrEqual(-1);
+        expect(frame.sway).toBeLessThanOrEqual(1);
+        expect(frame.phrase).toBeGreaterThanOrEqual(0);
+        expect(frame.phrase).toBeLessThanOrEqual(1);
+        if (frame.pulse > maxPulse) maxPulse = frame.pulse;
+      }
+      expect(maxPulse).toBeGreaterThan(0.9);
     }
   });
 });

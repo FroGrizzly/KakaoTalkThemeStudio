@@ -180,7 +180,11 @@ export function App() {
   ));
 
   return (
-    <div className="flex h-full flex-col bg-canvas text-text-primary">
+    <div className="app-shell relative isolate flex h-full flex-col bg-canvas text-text-primary" data-mode={mode}>
+      <div className="rhythm-ambient" aria-hidden="true">
+        <span className="rhythm-orb rhythm-orb-a" />
+        <span className="rhythm-orb rhythm-orb-b" />
+      </div>
       <header className="app-bar safe-top shrink-0" data-mode={mode}>
         <div className="flex items-center justify-between gap-2">
           <button type="button" className="brand" aria-label="FroGrizzly Studio 갤러리" onClick={() => setMode('gallery')}>
@@ -293,6 +297,10 @@ export function App() {
             )}
           </div>
         </div>
+        <span className="rhythm-ribbon" aria-hidden="true">
+          <span className="rhythm-ribbon-fill" />
+          <span className="rhythm-ribbon-sheen" />
+        </span>
       </header>
 
       {/* Status feedback banner */}

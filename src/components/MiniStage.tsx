@@ -1,7 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
-import { currentSong, danceAt } from './stageDance';
+import { currentSong, danceAt, type Song } from './stageDance';
 import './MiniStage.css';
+
+export type StageFrameListener = (time: number, song: Song) => void;
 
 const animals = ['pup', 'cat', 'bunny', 'bear', 'chick'] as const;
 
@@ -59,9 +61,10 @@ interface MiniStageProps {
   visible: boolean;
   onHide: () => void;
   onExited: () => void;
+  onRegisterFrame: (listener: StageFrameListener | null) => void;
 }
 
-export function MiniStage({ audio, visible, onHide, onExited }: MiniStageProps) {
+export function MiniStage({ audio, visible, onHide, onExited, onRegisterFrame }: MiniStageProps) {
   const group = useRef<HTMLSpanElement>(null);
   const [song, setSong] = useState(() => currentSong(audio.currentTime));
 
@@ -78,38 +81,25 @@ export function MiniStage({ audio, visible, onHide, onExited }: MiniStageProps) 
 
   useEffect(() => {
     const stage = group.current!;
-    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const dancers = Array.from(stage.querySelectorAll('svg'), bindDoll);
-    let frame = 0;
-    let last = -1;
-    function draw() {
-      const time = audio.currentTime;
-      if (time !== last) {
-        last = time;
-        const track = currentSong(time);
-        for (const dance of dancers) dance(time, track);
-      }
-      frame = requestAnimationFrame(draw);
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    if (motion.matches) {
+      for (const dance of dancers) dance(0, currentSong(0));
+    } else {
+      const nowSong = currentSong(audio.currentTime);
+      for (const dance of dancers) dance(audio.currentTime, nowSong);
     }
-    function syncMotion() {
-      cancelAnimationFrame(frame);
-      if (motion.matches) {
-        for (const dance of dancers) dance(0, currentSong(0));
-        last = -1;
-      } else {
-        draw();
-      }
-    }
+
+    onRegisterFrame((time, track) => {
+      for (const dance of dancers) dance(time, track);
+    });
     const syncSong = () => setSong(currentSong(audio.currentTime));
     audio.addEventListener('timeupdate', syncSong);
-    motion.addEventListener('change', syncMotion);
-    syncMotion();
     return () => {
-      cancelAnimationFrame(frame);
-      motion.removeEventListener('change', syncMotion);
+      onRegisterFrame(null);
       audio.removeEventListener('timeupdate', syncSong);
     };
-  }, [audio]);
+  }, [audio, onRegisterFrame]);
 
   return (
     <button
