@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-14T07:37:18.095Z",
+  "generatedAt": "2026-12-14T07:53:25.852Z",
   "registryUrl": "https://github.com/FroGrizzly/KakaoTalkThemeStudio/blob/main/registry/themes.json",
   "themes": [
     {
@@ -58,7 +58,7 @@
         "passedChecks": 118,
         "kthemeBytes": 6559792
       },
-      "updatedAt": "2026-12-14T07:37:15.333Z"
+      "updatedAt": "2026-12-14T07:53:22.726Z"
     },
     {
       "slug": "frogrizzly-kakaotalktheme-rescene-litmet",
@@ -111,7 +111,7 @@
         "passedChecks": 116,
         "kthemeBytes": 2929362
       },
-      "updatedAt": "2026-12-14T07:37:15.719Z"
+      "updatedAt": "2026-12-14T07:53:23.125Z"
     },
     {
       "slug": "frogrizzly-kakaotalktheme-rescene-liv",
@@ -162,7 +162,7 @@
         "passedChecks": 120,
         "kthemeBytes": 5727570
       },
-      "updatedAt": "2026-12-14T07:37:16.274Z"
+      "updatedAt": "2026-12-14T07:53:23.706Z"
     },
     {
       "slug": "frogrizzly-kakaotalktheme-rescene-may",
@@ -213,7 +213,7 @@
         "passedChecks": 120,
         "kthemeBytes": 5797425
       },
-      "updatedAt": "2026-12-14T07:37:16.780Z"
+      "updatedAt": "2026-12-14T07:53:24.253Z"
     },
     {
       "slug": "frogrizzly-kakaotalktheme-rescene-minami",
@@ -222,10 +222,10 @@
       "branch": "main",
       "visibility": "public",
       "name": "RESCENE MINAMI - 백화요란",
-      "summary": "한지 위 먹 붓글씨와 다홍 꽃, 서예·묵향을 담은 리센느 미나미 테마입니다. 대화방과 Android 시작 화면에는 「百花繚亂」 수묵화가, 잠금 화면에는 萬紫千紅 꽃 수묵담채가 나옵니다.",
+      "summary": "한지 위 먹 붓글씨와 다홍 꽃, 서예·묵향을 담은 리센느 미나미 테마입니다. 대화방과 Android 시작 화면에는 「百花繚亂」 수묵화가, 잠금 화면에는 옅은 연보라·살구색 꽃 담채가 나옵니다.",
       "author": "FroGrizzly (KakaoTalk Theme Studio)",
       "themeId": "com.kakao.talk.theme.resceneminami",
-      "version": "1.0.15",
+      "version": "1.0.17",
       "styleMode": "light",
       "tags": [
         "RESCENE",
@@ -265,9 +265,9 @@
         "warnings": 0,
         "infos": 4,
         "passedChecks": 120,
-        "kthemeBytes": 6035687
+        "kthemeBytes": 5386128
       },
-      "updatedAt": "2026-12-14T07:37:17.234Z"
+      "updatedAt": "2026-12-14T07:53:24.745Z"
     },
     {
       "slug": "frogrizzly-kakaotalktheme-rescene-woni",
@@ -320,7 +320,7 @@
         "passedChecks": 118,
         "kthemeBytes": 5464627
       },
-      "updatedAt": "2026-12-14T07:37:17.716Z"
+      "updatedAt": "2026-12-14T07:53:25.461Z"
     },
     {
       "slug": "frogrizzly-kakaotalktheme-rescene-zenatrot",
@@ -375,7 +375,7 @@
         "passedChecks": 118,
         "kthemeBytes": 2936806
       },
-      "updatedAt": "2026-12-14T07:37:18.095Z"
+      "updatedAt": "2026-12-14T07:53:25.852Z"
     }
   ]
 }
