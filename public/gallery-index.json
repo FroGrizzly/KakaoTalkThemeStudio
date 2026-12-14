@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-14T12:09:35.770Z",
+  "generatedAt": "2026-12-14T12:55:12.791Z",
   "registryUrl": "https://github.com/FroGrizzly/KakaoTalkThemeStudio/blob/main/registry/themes.json",
   "themes": [
     {
@@ -369,6 +369,67 @@
       "updatedAt": "2026-12-13T02:17:37Z"
     },
     {
+      "slug": "frogrizzly-kakaotalktheme-rescene-liv-metaphor",
+      "repo": "FroGrizzly/KakaoTalkTheme-RESCENE-Liv-Metaphor",
+      "repoUrl": "https://github.com/FroGrizzly/KakaoTalkTheme-RESCENE-Liv-Metaphor",
+      "branch": "main",
+      "visibility": "public",
+      "name": "RESCENE 리브 · 가시 없는 흑장미 (Velvet Rose Nocturne)",
+      "summary": "Velvet Rose에서 확장한 리센느 리브의 게슈탈트 메타포 다크 테마입니다. 쾌활한 에너지 뒤에 숨은 진지한 음색과 우아한 이중성을 칠흑 벨벳 수면 위 한 송이 진홍 장미와 끊어지지 않는 로즈골드 잔향 궤적(Contrast & Continuity)으로 담았습니다.",
+      "author": "FroGrizzly (KakaoTalk Theme Studio)",
+      "themeId": "com.kakao.talk.theme.rescenelivmetaphor",
+      "version": "1.0.0",
+      "styleMode": "dark",
+      "tags": [
+        "RESCENE",
+        "리센느",
+        "리브",
+        "LIV",
+        "메타포",
+        "게슈탈트",
+        "흑장미",
+        "Velvet Rose",
+        "다크"
+      ],
+      "palette": {
+        "headerBg": "#0D101B",
+        "mainBg": "#0B0D14",
+        "chatBg": "#0B1020",
+        "sendBubbleBg": "#BE123C",
+        "receiveBubbleBg": "#253352",
+        "accent": "#FF7597"
+      },
+      "platforms": {
+        "ios": true,
+        "android": true
+      },
+      "urls": {
+        "kthemeRaw": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Liv-Metaphor/06cbe8b35eb87478bf7df78f34dd954dbdad8993/ios/rescene-liv-metaphor.ktheme",
+        "androidSplashRaw": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Liv-Metaphor/06cbe8b35eb87478bf7df78f34dd954dbdad8993/android/app/src/main/theme/drawable-xxhdpi/theme_splash_image.png",
+        "creditsUrl": "https://github.com/FroGrizzly/KakaoTalkTheme-RESCENE-Liv-Metaphor/blob/main/CREDITS.md",
+        "iconPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Liv-Metaphor/06cbe8b35eb87478bf7df78f34dd954dbdad8993/previews/theme-icon.png",
+        "profilePreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Liv-Metaphor/06cbe8b35eb87478bf7df78f34dd954dbdad8993/previews/default-profile.png",
+        "chatPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Liv-Metaphor/06cbe8b35eb87478bf7df78f34dd954dbdad8993/previews/chat-bg.jpg",
+        "passcodePreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Liv-Metaphor/06cbe8b35eb87478bf7df78f34dd954dbdad8993/previews/passcode-bg.jpg",
+        "splashPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Liv-Metaphor/06cbe8b35eb87478bf7df78f34dd954dbdad8993/previews/splash-android.jpg"
+      },
+      "validation": {
+        "errors": 0,
+        "warnings": 0,
+        "infos": 3,
+        "passedChecks": 118,
+        "kthemeBytes": 5104296
+      },
+      "likes": {
+        "issueNumber": 12,
+        "issueUrl": "https://github.com/FroGrizzly/KakaoTalkThemeStudio/issues/12",
+        "reactions": 0,
+        "stars": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-14T12:52:22Z"
+    },
+    {
       "slug": "frogrizzly-kakaotalktheme-rescene-liv",
       "repo": "FroGrizzly/KakaoTalkTheme-RESCENE-Liv",
       "repoUrl": "https://github.com/FroGrizzly/KakaoTalkTheme-RESCENE-Liv",
@@ -427,6 +488,67 @@
       "updatedAt": "2026-12-13T02:17:41Z"
     },
     {
+      "slug": "frogrizzly-kakaotalktheme-rescene-may-metaphor",
+      "repo": "FroGrizzly/KakaoTalkTheme-RESCENE-May-Metaphor",
+      "repoUrl": "https://github.com/FroGrizzly/KakaoTalkTheme-RESCENE-May-Metaphor",
+      "branch": "main",
+      "visibility": "public",
+      "name": "RESCENE 메이 · 프리즘 햇살 공방 (Portica Prism)",
+      "summary": "Portica Cream에서 확장한 리센느 메이의 게슈탈트 메타포 테마입니다. 팀 내 유일한 사고형(INTP)의 섬세한 관찰력(유리 프리즘·빈티지 렌즈)과 따뜻한 5월 햇살(Portica 옐로우·카모마일)이 굴절 빛줄기로 조화를 이루는 유사성(Similarity) 구도를 담았습니다.",
+      "author": "FroGrizzly (KakaoTalk Theme Studio)",
+      "themeId": "com.kakao.talk.theme.rescenemaymetaphor",
+      "version": "1.0.0",
+      "styleMode": "light",
+      "tags": [
+        "RESCENE",
+        "리센느",
+        "메이",
+        "MAY",
+        "메타포",
+        "게슈탈트",
+        "프리즘",
+        "Portica Cream",
+        "라이트"
+      ],
+      "palette": {
+        "headerBg": "#FFFDF7",
+        "mainBg": "#FDF8EA",
+        "chatBg": "#C5B387",
+        "sendBubbleBg": "#ECD25B",
+        "receiveBubbleBg": "#FFFFFF",
+        "accent": "#724500"
+      },
+      "platforms": {
+        "ios": true,
+        "android": true
+      },
+      "urls": {
+        "kthemeRaw": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-May-Metaphor/ef0337ea8ba74a7064829258465c1535238d5164/ios/rescene-may-metaphor.ktheme",
+        "androidSplashRaw": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-May-Metaphor/ef0337ea8ba74a7064829258465c1535238d5164/android/app/src/main/theme/drawable-xxhdpi/theme_splash_image.png",
+        "creditsUrl": "https://github.com/FroGrizzly/KakaoTalkTheme-RESCENE-May-Metaphor/blob/main/CREDITS.md",
+        "iconPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-May-Metaphor/ef0337ea8ba74a7064829258465c1535238d5164/previews/theme-icon.png",
+        "profilePreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-May-Metaphor/ef0337ea8ba74a7064829258465c1535238d5164/previews/default-profile.png",
+        "chatPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-May-Metaphor/ef0337ea8ba74a7064829258465c1535238d5164/previews/chat-bg.jpg",
+        "passcodePreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-May-Metaphor/ef0337ea8ba74a7064829258465c1535238d5164/previews/passcode-bg.jpg",
+        "splashPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-May-Metaphor/ef0337ea8ba74a7064829258465c1535238d5164/previews/splash-android.jpg"
+      },
+      "validation": {
+        "errors": 0,
+        "warnings": 0,
+        "infos": 3,
+        "passedChecks": 118,
+        "kthemeBytes": 6871290
+      },
+      "likes": {
+        "issueNumber": 13,
+        "issueUrl": "https://github.com/FroGrizzly/KakaoTalkThemeStudio/issues/13",
+        "reactions": 0,
+        "stars": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-14T12:52:53Z"
+    },
+    {
       "slug": "frogrizzly-kakaotalktheme-rescene-may",
       "repo": "FroGrizzly/KakaoTalkTheme-RESCENE-May",
       "repoUrl": "https://github.com/FroGrizzly/KakaoTalkTheme-RESCENE-May",
@@ -483,6 +605,66 @@
         "total": 0
       },
       "updatedAt": "2026-12-13T02:17:44Z"
+    },
+    {
+      "slug": "frogrizzly-kakaotalktheme-rescene-minami-metaphor",
+      "repo": "FroGrizzly/KakaoTalkTheme-RESCENE-Minami-Metaphor",
+      "repoUrl": "https://github.com/FroGrizzly/KakaoTalkTheme-RESCENE-Minami-Metaphor",
+      "branch": "main",
+      "visibility": "public",
+      "name": "RESCENE 미나미 · 묵향 백화 (Ink & Blossoms)",
+      "summary": "백화요란에서 확장한 리센느 미나미의 게슈탈트 메타포 테마입니다. 단단한 완벽주의와 근성(먹 붓선)이 따뜻한 정과 애정(다홍·연보라·살구 백화)으로 번져 피어나는 한·일 가교의 감성을 연속성(Good Continuation)과 한지 여백으로 담았습니다.",
+      "author": "FroGrizzly (KakaoTalk Theme Studio)",
+      "themeId": "com.kakao.talk.theme.resceneminamimetaphor",
+      "version": "1.0.0",
+      "styleMode": "light",
+      "tags": [
+        "RESCENE",
+        "리센느",
+        "미나미",
+        "MINAMI",
+        "메타포",
+        "게슈탈트",
+        "묵향백화",
+        "백화요란",
+        "수묵화",
+        "라이트"
+      ],
+      "palette": {
+        "headerBg": "#F4EFE6",
+        "mainBg": "#F4EFE6",
+        "chatBg": "#D6CCBA",
+        "sendBubbleBg": "#B8342C",
+        "receiveBubbleBg": "#FFFBF5",
+        "accent": "#B8342C"
+      },
+      "platforms": {
+        "ios": true,
+        "android": true
+      },
+      "urls": {
+        "kthemeRaw": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Minami-Metaphor/f7f53bb66a264be76c877ae29ac46a03621a1bf4/ios/rescene-minami-metaphor.ktheme",
+        "androidSplashRaw": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Minami-Metaphor/f7f53bb66a264be76c877ae29ac46a03621a1bf4/android/app/src/main/theme/drawable-xxhdpi/theme_splash_image.png",
+        "creditsUrl": "https://github.com/FroGrizzly/KakaoTalkTheme-RESCENE-Minami-Metaphor/blob/main/CREDITS.md",
+        "iconPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Minami-Metaphor/f7f53bb66a264be76c877ae29ac46a03621a1bf4/previews/theme-icon.png",
+        "profilePreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Minami-Metaphor/f7f53bb66a264be76c877ae29ac46a03621a1bf4/previews/default-profile.png",
+        "chatPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Minami-Metaphor/f7f53bb66a264be76c877ae29ac46a03621a1bf4/previews/chat-bg.jpg",
+        "passcodePreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Minami-Metaphor/f7f53bb66a264be76c877ae29ac46a03621a1bf4/previews/passcode-bg.jpg",
+        "splashPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Minami-Metaphor/f7f53bb66a264be76c877ae29ac46a03621a1bf4/previews/splash-android.jpg"
+      },
+      "validation": {
+        "errors": 0,
+        "warnings": 0,
+        "infos": 3,
+        "passedChecks": 118,
+        "kthemeBytes": 5535906
+      },
+      "likes": {
+        "reactions": 0,
+        "stars": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-14T12:52:37Z"
     },
     {
       "slug": "frogrizzly-kakaotalktheme-rescene-minami",
@@ -546,6 +728,66 @@
       "updatedAt": "2026-12-14T08:41:33Z"
     },
     {
+      "slug": "frogrizzly-kakaotalktheme-rescene-woni-metaphor",
+      "repo": "FroGrizzly/KakaoTalkTheme-RESCENE-Woni-Metaphor",
+      "repoUrl": "https://github.com/FroGrizzly/KakaoTalkTheme-RESCENE-Woni-Metaphor",
+      "branch": "main",
+      "visibility": "public",
+      "name": "RESCENE 원이 · 진주 조개 (Geoje Pearl)",
+      "summary": "거제굴톤에서 확장한 리센느 원이의 게슈탈트 메타포 테마입니다. 겉은 단단한 갯바위 조개 껍데기지만 안쪽엔 영롱한 연보라 자개와 진주 한 알을 품은 리더 원이의 포용력과 따스함을 폐합(Closure) 구도로 담았습니다.",
+      "author": "FroGrizzly (KakaoTalk Theme Studio)",
+      "themeId": "com.kakao.talk.theme.rescenewonimetaphor",
+      "version": "1.0.0",
+      "styleMode": "light",
+      "tags": [
+        "RESCENE",
+        "리센느",
+        "원이",
+        "WONI",
+        "메타포",
+        "게슈탈트",
+        "진주조개",
+        "거제굴톤",
+        "자개",
+        "라이트"
+      ],
+      "palette": {
+        "headerBg": "#F6F5F2",
+        "mainBg": "#F6F5F2",
+        "chatBg": "#C9C1E6",
+        "sendBubbleBg": "#3F4A53",
+        "receiveBubbleBg": "#FBFAF7",
+        "accent": "#2B3035"
+      },
+      "platforms": {
+        "ios": true,
+        "android": true
+      },
+      "urls": {
+        "kthemeRaw": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Woni-Metaphor/536a8bc977ee9d6914ae2e0666ccab6f72900262/ios/rescene-woni-metaphor.ktheme",
+        "androidSplashRaw": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Woni-Metaphor/536a8bc977ee9d6914ae2e0666ccab6f72900262/android/app/src/main/theme/drawable-xxhdpi/theme_splash_image.png",
+        "creditsUrl": "https://github.com/FroGrizzly/KakaoTalkTheme-RESCENE-Woni-Metaphor/blob/main/CREDITS.md",
+        "iconPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Woni-Metaphor/536a8bc977ee9d6914ae2e0666ccab6f72900262/previews/theme-icon.png",
+        "profilePreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Woni-Metaphor/536a8bc977ee9d6914ae2e0666ccab6f72900262/previews/default-profile.png",
+        "chatPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Woni-Metaphor/536a8bc977ee9d6914ae2e0666ccab6f72900262/previews/chat-bg.jpg",
+        "passcodePreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Woni-Metaphor/536a8bc977ee9d6914ae2e0666ccab6f72900262/previews/passcode-bg.jpg",
+        "splashPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Woni-Metaphor/536a8bc977ee9d6914ae2e0666ccab6f72900262/previews/splash-android.jpg"
+      },
+      "validation": {
+        "errors": 0,
+        "warnings": 0,
+        "infos": 3,
+        "passedChecks": 118,
+        "kthemeBytes": 6393714
+      },
+      "likes": {
+        "reactions": 0,
+        "stars": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-14T12:52:08Z"
+    },
+    {
       "slug": "frogrizzly-kakaotalktheme-rescene-woni",
       "repo": "FroGrizzly/KakaoTalkTheme-RESCENE-Woni",
       "repoUrl": "https://github.com/FroGrizzly/KakaoTalkTheme-RESCENE-Woni",
@@ -604,6 +846,65 @@
         "total": 0
       },
       "updatedAt": "2026-12-13T05:01:53Z"
+    },
+    {
+      "slug": "frogrizzly-kakaotalktheme-rescene-zena-metaphor",
+      "repo": "FroGrizzly/KakaoTalkTheme-RESCENE-Zena-Metaphor",
+      "repoUrl": "https://github.com/FroGrizzly/KakaoTalkTheme-RESCENE-Zena-Metaphor",
+      "branch": "main",
+      "visibility": "public",
+      "name": "RESCENE 제나 · 붉은 막 뒤의 별빛 (Velvet Spotlight)",
+      "summary": "제나의 트로트 메들리에서 확장한 리센느 제나의 게슈탈트 메타포 테마입니다. 수줍은 INFP 막내가 무대 조명이 켜지는 순간 빛나는 반전 카리스마를 갈라진 버건디 벨벳 커튼 틈의 황금 스포트라이트·빈티지 마이크·별빛(Figure-Ground Reversal)으로 담았습니다.",
+      "author": "FroGrizzly (KakaoTalk Theme Studio)",
+      "themeId": "com.kakao.talk.theme.rescenezenametaphor",
+      "version": "1.0.0",
+      "styleMode": "light",
+      "tags": [
+        "RESCENE",
+        "리센느",
+        "제나",
+        "ZENA",
+        "메타포",
+        "게슈탈트",
+        "스포트라이트",
+        "벨벳커튼",
+        "라이트"
+      ],
+      "palette": {
+        "headerBg": "#FFF8E9",
+        "mainBg": "#FFF8E9",
+        "chatBg": "#D6B48F",
+        "sendBubbleBg": "#8E1935",
+        "receiveBubbleBg": "#FFFDF7",
+        "accent": "#3B161E"
+      },
+      "platforms": {
+        "ios": true,
+        "android": true
+      },
+      "urls": {
+        "kthemeRaw": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Zena-Metaphor/f2aae4cf5f393b92624bbbbe5ff57a0f855b6d71/ios/rescene-zena-metaphor.ktheme",
+        "androidSplashRaw": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Zena-Metaphor/f2aae4cf5f393b92624bbbbe5ff57a0f855b6d71/android/app/src/main/theme/drawable-xxhdpi/theme_splash_image.png",
+        "creditsUrl": "https://github.com/FroGrizzly/KakaoTalkTheme-RESCENE-Zena-Metaphor/blob/main/CREDITS.md",
+        "iconPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Zena-Metaphor/f2aae4cf5f393b92624bbbbe5ff57a0f855b6d71/previews/theme-icon.png",
+        "profilePreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Zena-Metaphor/f2aae4cf5f393b92624bbbbe5ff57a0f855b6d71/previews/default-profile.png",
+        "chatPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Zena-Metaphor/f2aae4cf5f393b92624bbbbe5ff57a0f855b6d71/previews/chat-bg.jpg",
+        "passcodePreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Zena-Metaphor/f2aae4cf5f393b92624bbbbe5ff57a0f855b6d71/previews/passcode-bg.jpg",
+        "splashPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Zena-Metaphor/f2aae4cf5f393b92624bbbbe5ff57a0f855b6d71/previews/splash-android.jpg"
+      },
+      "validation": {
+        "errors": 0,
+        "warnings": 0,
+        "infos": 3,
+        "passedChecks": 118,
+        "kthemeBytes": 5330798
+      },
+      "likes": {
+        "reactions": 0,
+        "stars": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-14T12:53:08Z"
     },
     {
       "slug": "frogrizzly-kakaotalktheme-rescene-zenatrot",
