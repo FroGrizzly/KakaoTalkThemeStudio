@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-14T15:43:38.871Z",
+  "generatedAt": "2026-12-14T15:49:15.147Z",
   "registryUrl": "https://github.com/FroGrizzly/KakaoTalkThemeStudio/blob/main/registry/themes.json",
   "themes": [
     {
@@ -369,67 +369,6 @@
       "updatedAt": "2026-12-13T02:17:37Z"
     },
     {
-      "slug": "frogrizzly-kakaotalktheme-rescene-liv-metaphor",
-      "repo": "FroGrizzly/KakaoTalkTheme-RESCENE-Liv-Metaphor",
-      "repoUrl": "https://github.com/FroGrizzly/KakaoTalkTheme-RESCENE-Liv-Metaphor",
-      "branch": "main",
-      "visibility": "public",
-      "name": "RESCENE 리브 · 회색 니트 겨울날과 눈오리 군단 (Heather Grey Winter & Snow-Ducks)",
-      "summary": "회색 옷을 즐겨 입고 눈 오는 날 회사 계단에 눈오리 군단을 만드는 리브의 소탈한 일상과 액션가면·엽떡 레드 반전 매력을 담은 v3.0.0 다크 메타포 테마입니다. 눈뭉치에서 액션가면 눈오리로 완성되는 4단계 암호와 회색 니트·눈오리 21개 전체 슬롯을 담았습니다.",
-      "author": "FroGrizzly (KakaoTalk Theme Studio)",
-      "themeId": "com.kakao.talk.theme.rescenelivmetaphor",
-      "version": "3.0.0",
-      "styleMode": "dark",
-      "tags": [
-        "RESCENE",
-        "리센느",
-        "리브",
-        "LIV",
-        "눈오리",
-        "회색니트",
-        "액션가면",
-        "엽떡인간",
-        "다크"
-      ],
-      "palette": {
-        "headerBg": "#23262B",
-        "mainBg": "#1E2024",
-        "chatBg": "#2C3037",
-        "sendBubbleBg": "#C93232",
-        "receiveBubbleBg": "#484E59",
-        "accent": "#FF8A8A"
-      },
-      "platforms": {
-        "ios": true,
-        "android": true
-      },
-      "urls": {
-        "kthemeRaw": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Liv-Metaphor/8e56f1a8489b868a030d4e15768d8a6c7e92f180/ios/rescene-liv-metaphor.ktheme",
-        "androidSplashRaw": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Liv-Metaphor/8e56f1a8489b868a030d4e15768d8a6c7e92f180/android/app/src/main/theme/drawable-xxhdpi/theme_splash_image.png",
-        "creditsUrl": "https://github.com/FroGrizzly/KakaoTalkTheme-RESCENE-Liv-Metaphor/blob/main/CREDITS.md",
-        "iconPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Liv-Metaphor/8e56f1a8489b868a030d4e15768d8a6c7e92f180/previews/theme-icon.png",
-        "profilePreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Liv-Metaphor/8e56f1a8489b868a030d4e15768d8a6c7e92f180/previews/default-profile.png",
-        "chatPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Liv-Metaphor/8e56f1a8489b868a030d4e15768d8a6c7e92f180/previews/chat-bg.jpg",
-        "passcodePreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Liv-Metaphor/8e56f1a8489b868a030d4e15768d8a6c7e92f180/previews/passcode-bg.jpg",
-        "splashPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Liv-Metaphor/8e56f1a8489b868a030d4e15768d8a6c7e92f180/previews/splash-android.jpg"
-      },
-      "validation": {
-        "errors": 0,
-        "warnings": 0,
-        "infos": 4,
-        "passedChecks": 120,
-        "kthemeBytes": 4806161
-      },
-      "likes": {
-        "issueNumber": 12,
-        "issueUrl": "https://github.com/FroGrizzly/KakaoTalkThemeStudio/issues/12",
-        "reactions": 0,
-        "stars": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-14T15:41:48Z"
-    },
-    {
       "slug": "frogrizzly-kakaotalktheme-rescene-liv",
       "repo": "FroGrizzly/KakaoTalkTheme-RESCENE-Liv",
       "repoUrl": "https://github.com/FroGrizzly/KakaoTalkTheme-RESCENE-Liv",
@@ -486,67 +425,6 @@
         "total": 0
       },
       "updatedAt": "2026-12-13T02:17:41Z"
-    },
-    {
-      "slug": "frogrizzly-kakaotalktheme-rescene-may-metaphor",
-      "repo": "FroGrizzly/KakaoTalkTheme-RESCENE-May-Metaphor",
-      "repoUrl": "https://github.com/FroGrizzly/KakaoTalkTheme-RESCENE-May-Metaphor",
-      "branch": "main",
-      "visibility": "public",
-      "name": "RESCENE 메이 · 다도 찻잔과 햇살 다꾸 다이어리 (Sunlit Portica Tea & Sticker Diary)",
-      "summary": "2019 청소년 차문화대전 금상 출신이자 스티커 다꾸·시나몬 롤·햇살 아기 토끼로 사랑받는 메이의 공식색 Portica(#ECD25B) 기반 v3.0.0 테마입니다. 찻잎→청자 다도 찻잔→시나몬 롤→아기 토끼 스티커 4단계 암호와 깅엄 마스킹테이프·다꾸 21개 슬롯을 담았습니다.",
-      "author": "FroGrizzly (KakaoTalk Theme Studio)",
-      "themeId": "com.kakao.talk.theme.rescenemaymetaphor",
-      "version": "3.0.0",
-      "styleMode": "light",
-      "tags": [
-        "RESCENE",
-        "리센느",
-        "메이",
-        "MAY",
-        "Portica",
-        "다도",
-        "다꾸",
-        "시나몬롤",
-        "라이트"
-      ],
-      "palette": {
-        "headerBg": "#FFFDF4",
-        "mainBg": "#FFFDF4",
-        "chatBg": "#A3AB83",
-        "sendBubbleBg": "#ECD25B",
-        "receiveBubbleBg": "#FFFFFF",
-        "accent": "#6E4B00"
-      },
-      "platforms": {
-        "ios": true,
-        "android": true
-      },
-      "urls": {
-        "kthemeRaw": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-May-Metaphor/0170b89c04bddf40673eae739f5b422f283de35b/ios/rescene-may-metaphor.ktheme",
-        "androidSplashRaw": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-May-Metaphor/0170b89c04bddf40673eae739f5b422f283de35b/android/app/src/main/theme/drawable-xxhdpi/theme_splash_image.png",
-        "creditsUrl": "https://github.com/FroGrizzly/KakaoTalkTheme-RESCENE-May-Metaphor/blob/main/CREDITS.md",
-        "iconPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-May-Metaphor/0170b89c04bddf40673eae739f5b422f283de35b/previews/theme-icon.png",
-        "profilePreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-May-Metaphor/0170b89c04bddf40673eae739f5b422f283de35b/previews/default-profile.png",
-        "chatPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-May-Metaphor/0170b89c04bddf40673eae739f5b422f283de35b/previews/chat-bg.jpg",
-        "passcodePreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-May-Metaphor/0170b89c04bddf40673eae739f5b422f283de35b/previews/passcode-bg.jpg",
-        "splashPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-May-Metaphor/0170b89c04bddf40673eae739f5b422f283de35b/previews/splash-android.jpg"
-      },
-      "validation": {
-        "errors": 0,
-        "warnings": 0,
-        "infos": 4,
-        "passedChecks": 120,
-        "kthemeBytes": 5820645
-      },
-      "likes": {
-        "issueNumber": 13,
-        "issueUrl": "https://github.com/FroGrizzly/KakaoTalkThemeStudio/issues/13",
-        "reactions": 0,
-        "stars": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-14T15:42:01Z"
     },
     {
       "slug": "frogrizzly-kakaotalktheme-rescene-may",
@@ -668,67 +546,6 @@
       "updatedAt": "2026-12-14T08:41:33Z"
     },
     {
-      "slug": "frogrizzly-kakaotalktheme-rescene-woni-metaphor",
-      "repo": "FroGrizzly/KakaoTalkTheme-RESCENE-Woni-Metaphor",
-      "repoUrl": "https://github.com/FroGrizzly/KakaoTalkTheme-RESCENE-Woni-Metaphor",
-      "branch": "main",
-      "visibility": "public",
-      "name": "RESCENE 원이 · 거제시 에메랄드 방파제와 파이리 불씨 (Geoje Watercourse & Ember)",
-      "summary": "거제시 토박이 리더 원이의 공식색 Watercourse(#045A42)와 하이틴 타탄체크·헤드폰·방파제 낚시·파이리 불꽃 랜턴을 동화 구아슈 결로 엮은 v3.0.0 개인사 메타포 테마입니다. 작은 불씨에서 파이리 불꽃·방파제 등불·등대 불빛으로 이어지는 4단계 암호와 21개 전체 슬롯을 담았습니다.",
-      "author": "FroGrizzly (KakaoTalk Theme Studio)",
-      "themeId": "com.kakao.talk.theme.rescenewonimetaphor",
-      "version": "3.0.0",
-      "styleMode": "light",
-      "tags": [
-        "RESCENE",
-        "리센느",
-        "원이",
-        "WONI",
-        "거제시",
-        "파이리",
-        "Watercourse",
-        "타탄체크",
-        "라이트"
-      ],
-      "palette": {
-        "headerBg": "#F2F7F5",
-        "mainBg": "#F2F7F5",
-        "chatBg": "#9BC0B2",
-        "sendBubbleBg": "#045A42",
-        "receiveBubbleBg": "#FFFFFF",
-        "accent": "#045A42"
-      },
-      "platforms": {
-        "ios": true,
-        "android": true
-      },
-      "urls": {
-        "kthemeRaw": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Woni-Metaphor/7f7f3935198ab6ff8991d3a1bc8eb0e2547e5a6a/ios/rescene-woni-metaphor.ktheme",
-        "androidSplashRaw": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Woni-Metaphor/7f7f3935198ab6ff8991d3a1bc8eb0e2547e5a6a/android/app/src/main/theme/drawable-xxhdpi/theme_splash_image.png",
-        "creditsUrl": "https://github.com/FroGrizzly/KakaoTalkTheme-RESCENE-Woni-Metaphor/blob/main/CREDITS.md",
-        "iconPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Woni-Metaphor/7f7f3935198ab6ff8991d3a1bc8eb0e2547e5a6a/previews/theme-icon.png",
-        "profilePreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Woni-Metaphor/7f7f3935198ab6ff8991d3a1bc8eb0e2547e5a6a/previews/default-profile.png",
-        "chatPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Woni-Metaphor/7f7f3935198ab6ff8991d3a1bc8eb0e2547e5a6a/previews/chat-bg.jpg",
-        "passcodePreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Woni-Metaphor/7f7f3935198ab6ff8991d3a1bc8eb0e2547e5a6a/previews/passcode-bg.jpg",
-        "splashPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Woni-Metaphor/7f7f3935198ab6ff8991d3a1bc8eb0e2547e5a6a/previews/splash-android.jpg"
-      },
-      "validation": {
-        "errors": 0,
-        "warnings": 0,
-        "infos": 4,
-        "passedChecks": 120,
-        "kthemeBytes": 4396069
-      },
-      "likes": {
-        "issueNumber": 15,
-        "issueUrl": "https://github.com/FroGrizzly/KakaoTalkThemeStudio/issues/15",
-        "reactions": 0,
-        "stars": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-14T15:41:37Z"
-    },
-    {
       "slug": "frogrizzly-kakaotalktheme-rescene-woni",
       "repo": "FroGrizzly/KakaoTalkTheme-RESCENE-Woni",
       "repoUrl": "https://github.com/FroGrizzly/KakaoTalkTheme-RESCENE-Woni",
@@ -787,67 +604,6 @@
         "total": 0
       },
       "updatedAt": "2026-12-13T05:01:53Z"
-    },
-    {
-      "slug": "frogrizzly-kakaotalktheme-rescene-zena-metaphor",
-      "repo": "FroGrizzly/KakaoTalkTheme-RESCENE-Zena-Metaphor",
-      "repoUrl": "https://github.com/FroGrizzly/KakaoTalkTheme-RESCENE-Zena-Metaphor",
-      "branch": "main",
-      "visibility": "public",
-      "name": "RESCENE 제나 · 호피 리본과 보랏빛 경주 시집 (Biloba Dusk & Leopard Poetry)",
-      "summary": "호피 옷 구매 금지령을 받은 경주 출신 막내 제나의 공식색 Biloba Flower(#BA92DB)와 시 쓰기·호피 리본·반려 거북이 ‘김거식’·귤·핑크 로즈를 담은 v3.0.0 테마입니다. 호피 리본→만년필→김거식→경주 달빛 첨성대 4단계 암호와 21개 전체 슬롯을 담았습니다.",
-      "author": "FroGrizzly (KakaoTalk Theme Studio)",
-      "themeId": "com.kakao.talk.theme.rescenezenametaphor",
-      "version": "3.0.0",
-      "styleMode": "light",
-      "tags": [
-        "RESCENE",
-        "리센느",
-        "제나",
-        "ZENA",
-        "Biloba Flower",
-        "호피",
-        "김거식",
-        "경주",
-        "라이트"
-      ],
-      "palette": {
-        "headerBg": "#FAF6FD",
-        "mainBg": "#FAF6FD",
-        "chatBg": "#BA92DB",
-        "sendBubbleBg": "#4F2B6B",
-        "receiveBubbleBg": "#FFFFFF",
-        "accent": "#4F2B6B"
-      },
-      "platforms": {
-        "ios": true,
-        "android": true
-      },
-      "urls": {
-        "kthemeRaw": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Zena-Metaphor/2cb65ca827b6564683476b687a905e3346e5b4ea/ios/rescene-zena-metaphor.ktheme",
-        "androidSplashRaw": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Zena-Metaphor/2cb65ca827b6564683476b687a905e3346e5b4ea/android/app/src/main/theme/drawable-xxhdpi/theme_splash_image.png",
-        "creditsUrl": "https://github.com/FroGrizzly/KakaoTalkTheme-RESCENE-Zena-Metaphor/blob/main/CREDITS.md",
-        "iconPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Zena-Metaphor/2cb65ca827b6564683476b687a905e3346e5b4ea/previews/theme-icon.png",
-        "profilePreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Zena-Metaphor/2cb65ca827b6564683476b687a905e3346e5b4ea/previews/default-profile.png",
-        "chatPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Zena-Metaphor/2cb65ca827b6564683476b687a905e3346e5b4ea/previews/chat-bg.jpg",
-        "passcodePreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Zena-Metaphor/2cb65ca827b6564683476b687a905e3346e5b4ea/previews/passcode-bg.jpg",
-        "splashPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Zena-Metaphor/2cb65ca827b6564683476b687a905e3346e5b4ea/previews/splash-android.jpg"
-      },
-      "validation": {
-        "errors": 0,
-        "warnings": 0,
-        "infos": 4,
-        "passedChecks": 120,
-        "kthemeBytes": 6189183
-      },
-      "likes": {
-        "issueNumber": 16,
-        "issueUrl": "https://github.com/FroGrizzly/KakaoTalkThemeStudio/issues/16",
-        "reactions": 0,
-        "stars": 0,
-        "total": 0
-      },
-      "updatedAt": "2026-12-14T15:42:12Z"
     },
     {
       "slug": "frogrizzly-kakaotalktheme-rescene-zenatrot",
