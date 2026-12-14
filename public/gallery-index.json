@@ -1,8 +1,170 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-14T09:35:03.972Z",
+  "generatedAt": "2026-12-14T09:53:45.800Z",
   "registryUrl": "https://github.com/FroGrizzly/KakaoTalkThemeStudio/blob/main/registry/themes.json",
   "themes": [
+    {
+      "slug": "frogrizzly-kakaotalktheme-firstnight-deunghwa",
+      "repo": "FroGrizzly/KakaoTalkTheme-FirstNight-Deunghwa",
+      "repoUrl": "https://github.com/FroGrizzly/KakaoTalkTheme-FirstNight-Deunghwa",
+      "branch": "main",
+      "visibility": "public",
+      "name": "남주의 첫날밤 · 01 등화 (燈火)",
+      "summary": "《남주의 첫날밤을 가져버렸다》 드라마 버전 시리즈 01 등화(燈火)입니다. 따뜻한 한지 등불 역광과 매화 가지, 한옥 창살 모서리, 붉은 인연의 실(홍실)로 이어진 두 사람의 실루엣을 에스프레소·살구빛 말풍선과 결합했습니다.",
+      "author": "FroGrizzly (KakaoTalk Theme Studio)",
+      "themeId": "com.kakao.talk.theme.firstnightdeunghwa",
+      "version": "1.0.0",
+      "styleMode": "dark",
+      "tags": [
+        "남주의첫날밤",
+        "드라마",
+        "등화",
+        "한지",
+        "매화",
+        "홍실",
+        "실루엣",
+        "전통",
+        "다크"
+      ],
+      "palette": {
+        "headerBg": "#2C1A0E",
+        "mainBg": "#21130B",
+        "chatBg": "#DFB574",
+        "sendBubbleBg": "#FFD49E",
+        "receiveBubbleBg": "#FFF9EE",
+        "accent": "#FFD28A"
+      },
+      "platforms": {
+        "ios": true,
+        "android": true
+      },
+      "urls": {
+        "kthemeRaw": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-FirstNight-Deunghwa/116b8e2eb314c7cd3ee27a82d6bbfa5ef58f046b/ios/firstnight-deunghwa.ktheme",
+        "androidSplashRaw": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-FirstNight-Deunghwa/116b8e2eb314c7cd3ee27a82d6bbfa5ef58f046b/android/app/src/main/theme/drawable-xxhdpi/theme_splash_image.png",
+        "creditsUrl": "https://github.com/FroGrizzly/KakaoTalkTheme-FirstNight-Deunghwa/blob/main/CREDITS.md",
+        "iconPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-FirstNight-Deunghwa/116b8e2eb314c7cd3ee27a82d6bbfa5ef58f046b/previews/theme-icon.png",
+        "profilePreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-FirstNight-Deunghwa/116b8e2eb314c7cd3ee27a82d6bbfa5ef58f046b/previews/default-profile.png",
+        "chatPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-FirstNight-Deunghwa/116b8e2eb314c7cd3ee27a82d6bbfa5ef58f046b/previews/chat-bg.jpg",
+        "passcodePreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-FirstNight-Deunghwa/116b8e2eb314c7cd3ee27a82d6bbfa5ef58f046b/previews/passcode-bg.jpg",
+        "splashPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-FirstNight-Deunghwa/116b8e2eb314c7cd3ee27a82d6bbfa5ef58f046b/previews/splash-android.jpg"
+      },
+      "validation": {
+        "errors": 0,
+        "warnings": 0,
+        "infos": 3,
+        "passedChecks": 118,
+        "kthemeBytes": 7480957
+      },
+      "updatedAt": "2026-12-14T09:52:21Z"
+    },
+    {
+      "slug": "frogrizzly-kakaotalktheme-firstnight-hongyeon",
+      "repo": "FroGrizzly/KakaoTalkTheme-FirstNight-Hongyeon",
+      "repoUrl": "https://github.com/FroGrizzly/KakaoTalkTheme-FirstNight-Hongyeon",
+      "branch": "main",
+      "visibility": "public",
+      "name": "남주의 첫날밤 · 03 홍연 (紅緣)",
+      "summary": "《남주의 첫날밤을 가져버렸다》 드라마 버전 시리즈 03 홍연(紅緣)입니다. 붉은 비단 휘장과 홍매화, 타오르는 듯한 주홍빛 한지 역광 속 홍실로 이어진 두 사람의 실루엣을 주홍·아이보리 말풍선과 결합했습니다.",
+      "author": "FroGrizzly (KakaoTalk Theme Studio)",
+      "themeId": "com.kakao.talk.theme.firstnighthongyeon",
+      "version": "1.0.0",
+      "styleMode": "dark",
+      "tags": [
+        "남주의첫날밤",
+        "드라마",
+        "홍연",
+        "홍매화",
+        "비단",
+        "홍실",
+        "실루엣",
+        "전통",
+        "다크"
+      ],
+      "palette": {
+        "headerBg": "#2E090C",
+        "mainBg": "#220709",
+        "chatBg": "#28090B",
+        "sendBubbleBg": "#8E171B",
+        "receiveBubbleBg": "#F6E8D7",
+        "accent": "#F3CB8D"
+      },
+      "platforms": {
+        "ios": true,
+        "android": true
+      },
+      "urls": {
+        "kthemeRaw": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-FirstNight-Hongyeon/bf21f1bd9004deafc9a2b51917c9b8e6092d7f55/ios/firstnight-hongyeon.ktheme",
+        "androidSplashRaw": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-FirstNight-Hongyeon/bf21f1bd9004deafc9a2b51917c9b8e6092d7f55/android/app/src/main/theme/drawable-xxhdpi/theme_splash_image.png",
+        "creditsUrl": "https://github.com/FroGrizzly/KakaoTalkTheme-FirstNight-Hongyeon/blob/main/CREDITS.md",
+        "iconPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-FirstNight-Hongyeon/bf21f1bd9004deafc9a2b51917c9b8e6092d7f55/previews/theme-icon.png",
+        "profilePreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-FirstNight-Hongyeon/bf21f1bd9004deafc9a2b51917c9b8e6092d7f55/previews/default-profile.png",
+        "chatPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-FirstNight-Hongyeon/bf21f1bd9004deafc9a2b51917c9b8e6092d7f55/previews/chat-bg.jpg",
+        "passcodePreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-FirstNight-Hongyeon/bf21f1bd9004deafc9a2b51917c9b8e6092d7f55/previews/passcode-bg.jpg",
+        "splashPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-FirstNight-Hongyeon/bf21f1bd9004deafc9a2b51917c9b8e6092d7f55/previews/splash-android.jpg"
+      },
+      "validation": {
+        "errors": 0,
+        "warnings": 0,
+        "infos": 3,
+        "passedChecks": 118,
+        "kthemeBytes": 6831586
+      },
+      "updatedAt": "2026-12-14T09:52:53Z"
+    },
+    {
+      "slug": "frogrizzly-kakaotalktheme-firstnight-wolyeong",
+      "repo": "FroGrizzly/KakaoTalkTheme-FirstNight-Wolyeong",
+      "repoUrl": "https://github.com/FroGrizzly/KakaoTalkTheme-FirstNight-Wolyeong",
+      "branch": "main",
+      "visibility": "public",
+      "name": "남주의 첫날밤 · 02 월영 (月影)",
+      "summary": "《남주의 첫날밤을 가져버렸다》 드라마 버전 시리즈 02 월영(月影)입니다. 깊은 쪽빛 밤하늘과 거대한 은빛 만월, 흰 매화, 붉은 인연의 실(홍실)로 이어진 두 사람의 실루엣을 쪽빛·달빛 크림 말풍선과 결합했습니다.",
+      "author": "FroGrizzly (KakaoTalk Theme Studio)",
+      "themeId": "com.kakao.talk.theme.firstnightwolyeong",
+      "version": "1.0.0",
+      "styleMode": "dark",
+      "tags": [
+        "남주의첫날밤",
+        "드라마",
+        "월영",
+        "만월",
+        "달빛",
+        "매화",
+        "홍실",
+        "실루엣",
+        "다크"
+      ],
+      "palette": {
+        "headerBg": "#0C1628",
+        "mainBg": "#0E1B31",
+        "chatBg": "#10203A",
+        "sendBubbleBg": "#F7EBC9",
+        "receiveBubbleBg": "#3A4F78",
+        "accent": "#F7EBC9"
+      },
+      "platforms": {
+        "ios": true,
+        "android": true
+      },
+      "urls": {
+        "kthemeRaw": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-FirstNight-Wolyeong/fe676fcc388b9b85e3d332d3956b6a387f914ab0/ios/firstnight-wolyeong.ktheme",
+        "androidSplashRaw": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-FirstNight-Wolyeong/fe676fcc388b9b85e3d332d3956b6a387f914ab0/android/app/src/main/theme/drawable-xxhdpi/theme_splash_image.png",
+        "creditsUrl": "https://github.com/FroGrizzly/KakaoTalkTheme-FirstNight-Wolyeong/blob/main/CREDITS.md",
+        "iconPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-FirstNight-Wolyeong/fe676fcc388b9b85e3d332d3956b6a387f914ab0/previews/theme-icon.png",
+        "profilePreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-FirstNight-Wolyeong/fe676fcc388b9b85e3d332d3956b6a387f914ab0/previews/default-profile.png",
+        "chatPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-FirstNight-Wolyeong/fe676fcc388b9b85e3d332d3956b6a387f914ab0/previews/chat-bg.jpg",
+        "passcodePreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-FirstNight-Wolyeong/fe676fcc388b9b85e3d332d3956b6a387f914ab0/previews/passcode-bg.jpg",
+        "splashPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-FirstNight-Wolyeong/fe676fcc388b9b85e3d332d3956b6a387f914ab0/previews/splash-android.jpg"
+      },
+      "validation": {
+        "errors": 0,
+        "warnings": 0,
+        "infos": 3,
+        "passedChecks": 118,
+        "kthemeBytes": 7184509
+      },
+      "updatedAt": "2026-12-14T09:52:37Z"
+    },
     {
       "slug": "frogrizzly-kakaotalktheme-rescene-bambambam",
       "repo": "FroGrizzly/KakaoTalkTheme-RESCENE-BamBamBam",
@@ -44,14 +206,14 @@
         "android": true
       },
       "urls": {
-        "kthemeRaw": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-BamBamBam/main/ios/rescene-bambambam.ktheme",
-        "androidSplashRaw": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-BamBamBam/main/android/app/src/main/theme/drawable-xxhdpi/theme_splash_image.png",
+        "kthemeRaw": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-BamBamBam/d03e83130a0340638a5e41b6ca8bb0e6be338863/ios/rescene-bambambam.ktheme",
+        "androidSplashRaw": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-BamBamBam/d03e83130a0340638a5e41b6ca8bb0e6be338863/android/app/src/main/theme/drawable-xxhdpi/theme_splash_image.png",
         "creditsUrl": "https://github.com/FroGrizzly/KakaoTalkTheme-RESCENE-BamBamBam/blob/main/CREDITS.md",
-        "iconPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-BamBamBam/main/previews/theme-icon.png",
-        "profilePreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-BamBamBam/main/previews/default-profile.png",
-        "chatPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-BamBamBam/main/previews/chat-bg.jpg",
-        "passcodePreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-BamBamBam/main/previews/passcode-bg.jpg",
-        "splashPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-BamBamBam/main/previews/splash-android.jpg"
+        "iconPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-BamBamBam/d03e83130a0340638a5e41b6ca8bb0e6be338863/previews/theme-icon.png",
+        "profilePreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-BamBamBam/d03e83130a0340638a5e41b6ca8bb0e6be338863/previews/default-profile.png",
+        "chatPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-BamBamBam/d03e83130a0340638a5e41b6ca8bb0e6be338863/previews/chat-bg.jpg",
+        "passcodePreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-BamBamBam/d03e83130a0340638a5e41b6ca8bb0e6be338863/previews/passcode-bg.jpg",
+        "splashPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-BamBamBam/d03e83130a0340638a5e41b6ca8bb0e6be338863/previews/splash-android.jpg"
       },
       "validation": {
         "errors": 0,
@@ -60,7 +222,7 @@
         "passedChecks": 118,
         "kthemeBytes": 7243448
       },
-      "updatedAt": "2026-12-14T09:34:51.492Z"
+      "updatedAt": "2026-12-14T09:34:46Z"
     },
     {
       "slug": "frogrizzly-kakaotalktheme-rescene-litmet",
@@ -97,14 +259,14 @@
         "android": true
       },
       "urls": {
-        "kthemeRaw": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-LitMet/main/ios/rescene-litmet.ktheme",
-        "androidSplashRaw": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-LitMet/main/android/app/src/main/theme/drawable-xxhdpi/theme_splash_image.png",
+        "kthemeRaw": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-LitMet/bb91ca608fc78eb8447aef694e26c63c1562e35a/ios/rescene-litmet.ktheme",
+        "androidSplashRaw": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-LitMet/bb91ca608fc78eb8447aef694e26c63c1562e35a/android/app/src/main/theme/drawable-xxhdpi/theme_splash_image.png",
         "creditsUrl": "https://github.com/FroGrizzly/KakaoTalkTheme-RESCENE-LitMet/blob/main/CREDITS.md",
-        "iconPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-LitMet/main/previews/theme-icon.png",
-        "profilePreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-LitMet/main/previews/default-profile.png",
-        "chatPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-LitMet/main/previews/chat-bg.jpg",
-        "passcodePreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-LitMet/main/previews/passcode-bg.jpg",
-        "splashPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-LitMet/main/previews/splash-android.jpg"
+        "iconPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-LitMet/bb91ca608fc78eb8447aef694e26c63c1562e35a/previews/theme-icon.png",
+        "profilePreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-LitMet/bb91ca608fc78eb8447aef694e26c63c1562e35a/previews/default-profile.png",
+        "chatPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-LitMet/bb91ca608fc78eb8447aef694e26c63c1562e35a/previews/chat-bg.jpg",
+        "passcodePreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-LitMet/bb91ca608fc78eb8447aef694e26c63c1562e35a/previews/passcode-bg.jpg",
+        "splashPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-LitMet/bb91ca608fc78eb8447aef694e26c63c1562e35a/previews/splash-android.jpg"
       },
       "validation": {
         "errors": 0,
@@ -113,7 +275,7 @@
         "passedChecks": 116,
         "kthemeBytes": 2929362
       },
-      "updatedAt": "2026-12-14T09:34:53.242Z"
+      "updatedAt": "2026-12-13T02:17:37Z"
     },
     {
       "slug": "frogrizzly-kakaotalktheme-rescene-liv",
@@ -148,14 +310,14 @@
         "android": true
       },
       "urls": {
-        "kthemeRaw": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Liv/main/ios/rescene-liv.ktheme",
-        "androidSplashRaw": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Liv/main/android/app/src/main/theme/drawable-xxhdpi/theme_splash_image.png",
+        "kthemeRaw": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Liv/c2c879cf42075044252d7608adebdc437bcfed5d/ios/rescene-liv.ktheme",
+        "androidSplashRaw": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Liv/c2c879cf42075044252d7608adebdc437bcfed5d/android/app/src/main/theme/drawable-xxhdpi/theme_splash_image.png",
         "creditsUrl": "https://github.com/FroGrizzly/KakaoTalkTheme-RESCENE-Liv/blob/main/CREDITS.md",
-        "iconPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Liv/main/previews/theme-icon.png",
-        "profilePreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Liv/main/previews/default-profile.png",
-        "chatPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Liv/main/previews/chat-bg.jpg",
-        "passcodePreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Liv/main/previews/passcode-bg.jpg",
-        "splashPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Liv/main/previews/splash-android.jpg"
+        "iconPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Liv/c2c879cf42075044252d7608adebdc437bcfed5d/previews/theme-icon.png",
+        "profilePreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Liv/c2c879cf42075044252d7608adebdc437bcfed5d/previews/default-profile.png",
+        "chatPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Liv/c2c879cf42075044252d7608adebdc437bcfed5d/previews/chat-bg.jpg",
+        "passcodePreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Liv/c2c879cf42075044252d7608adebdc437bcfed5d/previews/passcode-bg.jpg",
+        "splashPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Liv/c2c879cf42075044252d7608adebdc437bcfed5d/previews/splash-android.jpg"
       },
       "validation": {
         "errors": 0,
@@ -164,7 +326,7 @@
         "passedChecks": 120,
         "kthemeBytes": 5727570
       },
-      "updatedAt": "2026-12-14T09:34:55.340Z"
+      "updatedAt": "2026-12-13T02:17:41Z"
     },
     {
       "slug": "frogrizzly-kakaotalktheme-rescene-may",
@@ -199,14 +361,14 @@
         "android": true
       },
       "urls": {
-        "kthemeRaw": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-May/main/ios/rescene-may.ktheme",
-        "androidSplashRaw": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-May/main/android/app/src/main/theme/drawable-xxhdpi/theme_splash_image.png",
+        "kthemeRaw": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-May/988650d7dc0b574680cfd1180c90e0296b868b1a/ios/rescene-may.ktheme",
+        "androidSplashRaw": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-May/988650d7dc0b574680cfd1180c90e0296b868b1a/android/app/src/main/theme/drawable-xxhdpi/theme_splash_image.png",
         "creditsUrl": "https://github.com/FroGrizzly/KakaoTalkTheme-RESCENE-May/blob/main/CREDITS.md",
-        "iconPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-May/main/previews/theme-icon.png",
-        "profilePreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-May/main/previews/default-profile.png",
-        "chatPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-May/main/previews/chat-bg.jpg",
-        "passcodePreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-May/main/previews/passcode-bg.jpg",
-        "splashPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-May/main/previews/splash-android.jpg"
+        "iconPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-May/988650d7dc0b574680cfd1180c90e0296b868b1a/previews/theme-icon.png",
+        "profilePreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-May/988650d7dc0b574680cfd1180c90e0296b868b1a/previews/default-profile.png",
+        "chatPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-May/988650d7dc0b574680cfd1180c90e0296b868b1a/previews/chat-bg.jpg",
+        "passcodePreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-May/988650d7dc0b574680cfd1180c90e0296b868b1a/previews/passcode-bg.jpg",
+        "splashPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-May/988650d7dc0b574680cfd1180c90e0296b868b1a/previews/splash-android.jpg"
       },
       "validation": {
         "errors": 0,
@@ -215,7 +377,7 @@
         "passedChecks": 120,
         "kthemeBytes": 5797425
       },
-      "updatedAt": "2026-12-14T09:34:57.456Z"
+      "updatedAt": "2026-12-13T02:17:44Z"
     },
     {
       "slug": "frogrizzly-kakaotalktheme-rescene-minami",
@@ -254,13 +416,13 @@
         "android": true
       },
       "urls": {
-        "kthemeRaw": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Minami/main/ios/rescene-minami.ktheme",
-        "androidSplashRaw": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Minami/main/android/app/src/main/theme/drawable-xxhdpi/theme_splash_image.png",
+        "kthemeRaw": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Minami/93abfa35f301a927f4e2acab9f6be5fe97963d43/ios/rescene-minami.ktheme",
+        "androidSplashRaw": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Minami/93abfa35f301a927f4e2acab9f6be5fe97963d43/android/app/src/main/theme/drawable-xxhdpi/theme_splash_image.png",
         "creditsUrl": "https://github.com/FroGrizzly/KakaoTalkTheme-RESCENE-Minami/blob/main/CREDITS.md",
-        "iconPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Minami/main/previews/theme-icon.png",
-        "chatPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Minami/main/previews/chat-bg.jpg",
-        "passcodePreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Minami/main/previews/passcode-bg.jpg",
-        "splashPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Minami/main/previews/splash-android.jpg"
+        "iconPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Minami/93abfa35f301a927f4e2acab9f6be5fe97963d43/previews/theme-icon.png",
+        "chatPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Minami/93abfa35f301a927f4e2acab9f6be5fe97963d43/previews/chat-bg.jpg",
+        "passcodePreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Minami/93abfa35f301a927f4e2acab9f6be5fe97963d43/previews/passcode-bg.jpg",
+        "splashPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Minami/93abfa35f301a927f4e2acab9f6be5fe97963d43/previews/splash-android.jpg"
       },
       "validation": {
         "errors": 0,
@@ -269,7 +431,7 @@
         "passedChecks": 120,
         "kthemeBytes": 6005417
       },
-      "updatedAt": "2026-12-14T09:34:59.728Z"
+      "updatedAt": "2026-12-14T08:41:33Z"
     },
     {
       "slug": "frogrizzly-kakaotalktheme-rescene-woni",
@@ -307,13 +469,13 @@
         "android": true
       },
       "urls": {
-        "kthemeRaw": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Woni/main/ios/rescene-woni.ktheme",
-        "androidSplashRaw": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Woni/main/android/app/src/main/theme/drawable-xxhdpi/theme_splash_image.png",
+        "kthemeRaw": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Woni/d0e7606d55a57f7b99e9dcd8fff3118c4b9f975d/ios/rescene-woni.ktheme",
+        "androidSplashRaw": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Woni/d0e7606d55a57f7b99e9dcd8fff3118c4b9f975d/android/app/src/main/theme/drawable-xxhdpi/theme_splash_image.png",
         "creditsUrl": "https://github.com/FroGrizzly/KakaoTalkTheme-RESCENE-Woni/blob/main/CREDITS.md",
-        "iconPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Woni/main/previews/theme-icon.png",
-        "chatPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Woni/main/previews/chat-bg.jpg",
-        "passcodePreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Woni/main/previews/passcode-bg.jpg",
-        "splashPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Woni/main/previews/splash-android.jpg"
+        "iconPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Woni/d0e7606d55a57f7b99e9dcd8fff3118c4b9f975d/previews/theme-icon.png",
+        "chatPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Woni/d0e7606d55a57f7b99e9dcd8fff3118c4b9f975d/previews/chat-bg.jpg",
+        "passcodePreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Woni/d0e7606d55a57f7b99e9dcd8fff3118c4b9f975d/previews/passcode-bg.jpg",
+        "splashPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Woni/d0e7606d55a57f7b99e9dcd8fff3118c4b9f975d/previews/splash-android.jpg"
       },
       "validation": {
         "errors": 0,
@@ -322,7 +484,7 @@
         "passedChecks": 118,
         "kthemeBytes": 5464627
       },
-      "updatedAt": "2026-12-14T09:35:01.849Z"
+      "updatedAt": "2026-12-13T05:01:53Z"
     },
     {
       "slug": "frogrizzly-kakaotalktheme-rescene-zenatrot",
@@ -361,14 +523,14 @@
         "android": true
       },
       "urls": {
-        "kthemeRaw": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-ZenaTrot/main/ios/rescene-zenatrot.ktheme",
-        "androidSplashRaw": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-ZenaTrot/main/android/app/src/main/theme/drawable-xxhdpi/theme_splash_image.png",
+        "kthemeRaw": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-ZenaTrot/b8753cc590f980259482b197881b5dbb13aac9b4/ios/rescene-zenatrot.ktheme",
+        "androidSplashRaw": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-ZenaTrot/b8753cc590f980259482b197881b5dbb13aac9b4/android/app/src/main/theme/drawable-xxhdpi/theme_splash_image.png",
         "creditsUrl": "https://github.com/FroGrizzly/KakaoTalkTheme-RESCENE-ZenaTrot/blob/main/CREDITS.md",
-        "iconPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-ZenaTrot/main/previews/theme-icon.png",
-        "profilePreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-ZenaTrot/main/previews/default-profile.png",
-        "chatPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-ZenaTrot/main/previews/chat-bg.jpg",
-        "passcodePreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-ZenaTrot/main/previews/passcode-bg.jpg",
-        "splashPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-ZenaTrot/main/previews/splash-android.jpg"
+        "iconPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-ZenaTrot/b8753cc590f980259482b197881b5dbb13aac9b4/previews/theme-icon.png",
+        "profilePreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-ZenaTrot/b8753cc590f980259482b197881b5dbb13aac9b4/previews/default-profile.png",
+        "chatPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-ZenaTrot/b8753cc590f980259482b197881b5dbb13aac9b4/previews/chat-bg.jpg",
+        "passcodePreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-ZenaTrot/b8753cc590f980259482b197881b5dbb13aac9b4/previews/passcode-bg.jpg",
+        "splashPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-ZenaTrot/b8753cc590f980259482b197881b5dbb13aac9b4/previews/splash-android.jpg"
       },
       "validation": {
         "errors": 0,
@@ -377,7 +539,7 @@
         "passedChecks": 118,
         "kthemeBytes": 2936806
       },
-      "updatedAt": "2026-12-14T09:35:03.972Z"
+      "updatedAt": "2026-12-13T02:32:30Z"
     }
   ]
 }
