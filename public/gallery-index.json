@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-14T07:53:25.852Z",
+  "generatedAt": "2026-12-14T08:43:14.487Z",
   "registryUrl": "https://github.com/FroGrizzly/KakaoTalkThemeStudio/blob/main/registry/themes.json",
   "themes": [
     {
@@ -10,10 +10,10 @@
       "branch": "main",
       "visibility": "public",
       "name": "RESCENE 밤밤밤 (BamBamBam)",
-      "summary": "리센느(RESCENE) 〈밤밤밤 (BamBamBam)〉 그림자 인형극 편(한지 역광·먹선·주홍 낙관·5인 실루엣)과 다섯 멤버의 실사 밤무대 사진을 결합한 다크 카카오톡 테마입니다.",
+      "summary": "리센느(RESCENE) 〈밤밤밤 (BamBamBam)〉 그림자 인형극 편(한지 역광·먹선·5인 실루엣)과 드라마 오프닝의 청사초롱·한옥 창살·황금 촛불, 다섯 멤버의 실사 밤무대 사진을 결합한 다크 카카오톡 테마입니다.",
       "author": "FroGrizzly (KakaoTalk Theme Studio)",
       "themeId": "com.kakao.talk.theme.rescenebambambam",
-      "version": "1.2.0",
+      "version": "1.3.0",
       "styleMode": "dark",
       "tags": [
         "RESCENE",
@@ -21,6 +21,7 @@
         "밤밤밤",
         "BamBamBam",
         "그림자극",
+        "청사초롱",
         "먹선",
         "원이",
         "리브",
@@ -56,9 +57,9 @@
         "warnings": 0,
         "infos": 3,
         "passedChecks": 118,
-        "kthemeBytes": 6559792
+        "kthemeBytes": 6588801
       },
-      "updatedAt": "2026-12-14T07:53:22.726Z"
+      "updatedAt": "2026-12-14T08:43:11.439Z"
     },
     {
       "slug": "frogrizzly-kakaotalktheme-rescene-litmet",
@@ -111,7 +112,7 @@
         "passedChecks": 116,
         "kthemeBytes": 2929362
       },
-      "updatedAt": "2026-12-14T07:53:23.125Z"
+      "updatedAt": "2026-12-14T08:43:11.822Z"
     },
     {
       "slug": "frogrizzly-kakaotalktheme-rescene-liv",
@@ -162,7 +163,7 @@
         "passedChecks": 120,
         "kthemeBytes": 5727570
       },
-      "updatedAt": "2026-12-14T07:53:23.706Z"
+      "updatedAt": "2026-12-14T08:43:12.616Z"
     },
     {
       "slug": "frogrizzly-kakaotalktheme-rescene-may",
@@ -213,7 +214,7 @@
         "passedChecks": 120,
         "kthemeBytes": 5797425
       },
-      "updatedAt": "2026-12-14T07:53:24.253Z"
+      "updatedAt": "2026-12-14T08:43:13.124Z"
     },
     {
       "slug": "frogrizzly-kakaotalktheme-rescene-minami",
@@ -225,7 +226,7 @@
       "summary": "한지 위 먹 붓글씨와 다홍 꽃, 서예·묵향을 담은 리센느 미나미 테마입니다. 대화방과 Android 시작 화면에는 「百花繚亂」 수묵화가, 잠금 화면에는 옅은 연보라·살구색 꽃 담채가 나옵니다.",
       "author": "FroGrizzly (KakaoTalk Theme Studio)",
       "themeId": "com.kakao.talk.theme.resceneminami",
-      "version": "1.0.17",
+      "version": "1.0.22",
       "styleMode": "light",
       "tags": [
         "RESCENE",
@@ -265,9 +266,9 @@
         "warnings": 0,
         "infos": 4,
         "passedChecks": 120,
-        "kthemeBytes": 5386128
+        "kthemeBytes": 6005417
       },
-      "updatedAt": "2026-12-14T07:53:24.745Z"
+      "updatedAt": "2026-12-14T08:43:13.630Z"
     },
     {
       "slug": "frogrizzly-kakaotalktheme-rescene-woni",
@@ -320,7 +321,7 @@
         "passedChecks": 118,
         "kthemeBytes": 5464627
       },
-      "updatedAt": "2026-12-14T07:53:25.461Z"
+      "updatedAt": "2026-12-14T08:43:14.117Z"
     },
     {
       "slug": "frogrizzly-kakaotalktheme-rescene-zenatrot",
@@ -375,7 +376,7 @@
         "passedChecks": 118,
         "kthemeBytes": 2936806
       },
-      "updatedAt": "2026-12-14T07:53:25.852Z"
+      "updatedAt": "2026-12-14T08:43:14.487Z"
     }
   ]
 }
