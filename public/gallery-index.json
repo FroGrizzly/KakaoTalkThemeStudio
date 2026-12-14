@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-14T06:11:33.598Z",
+  "generatedAt": "2026-12-14T06:38:31.252Z",
   "registryUrl": "https://github.com/FroGrizzly/KakaoTalkThemeStudio/blob/main/registry/themes.json",
   "themes": [
     {
@@ -10,16 +10,18 @@
       "branch": "main",
       "visibility": "public",
       "name": "RESCENE 밤밤밤 (BamBamBam)",
-      "summary": "리센느(RESCENE)의 〈밤밤밤 (BamBamBam)〉 밤하늘·금빛 등불(#FFD49A)·주홍 낙관 포인트를 담은 다크 카카오톡 테마입니다. 다섯 멤버의 밤무대 사진과 초승달·등불 UI를 결합했습니다.",
+      "summary": "리센느(RESCENE) 〈밤밤밤 (BamBamBam)〉 그림자 인형극 편(한지 역광·먹선·주홍 낙관·5인 실루엣)과 다섯 멤버의 실사 밤무대 사진을 결합한 다크 카카오톡 테마입니다.",
       "author": "FroGrizzly (KakaoTalk Theme Studio)",
       "themeId": "com.kakao.talk.theme.rescenebambambam",
-      "version": "1.0.0",
+      "version": "1.2.0",
       "styleMode": "dark",
       "tags": [
         "RESCENE",
         "리센느",
         "밤밤밤",
         "BamBamBam",
+        "그림자극",
+        "먹선",
         "원이",
         "리브",
         "미나미",
@@ -28,11 +30,11 @@
         "다크"
       ],
       "palette": {
-        "headerBg": "#0E1324",
-        "mainBg": "#0B0F1C",
-        "chatBg": "#0C1120",
-        "sendBubbleBg": "#9E241C",
-        "receiveBubbleBg": "#1E2944",
+        "headerBg": "#1B120E",
+        "mainBg": "#150E0B",
+        "chatBg": "#17100D",
+        "sendBubbleBg": "#9B2218",
+        "receiveBubbleBg": "#36261E",
         "accent": "#FFD49A"
       },
       "platforms": {
@@ -40,23 +42,23 @@
         "android": true
       },
       "urls": {
-        "kthemeRaw": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-BamBamBam/82f0c4519904145667b860101b11a942aa8a597d/ios/rescene-bambambam.ktheme",
-        "androidSplashRaw": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-BamBamBam/82f0c4519904145667b860101b11a942aa8a597d/android/app/src/main/theme/drawable-xxhdpi/theme_splash_image.png",
+        "kthemeRaw": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-BamBamBam/38052b10677cd4bf416caf46c70ccf55d7e6bf58/ios/rescene-bambambam.ktheme",
+        "androidSplashRaw": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-BamBamBam/38052b10677cd4bf416caf46c70ccf55d7e6bf58/android/app/src/main/theme/drawable-xxhdpi/theme_splash_image.png",
         "creditsUrl": "https://github.com/FroGrizzly/KakaoTalkTheme-RESCENE-BamBamBam/blob/main/CREDITS.md",
-        "iconPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-BamBamBam/82f0c4519904145667b860101b11a942aa8a597d/previews/theme-icon.png",
-        "profilePreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-BamBamBam/82f0c4519904145667b860101b11a942aa8a597d/previews/default-profile.png",
-        "chatPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-BamBamBam/82f0c4519904145667b860101b11a942aa8a597d/previews/chat-bg.jpg",
-        "passcodePreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-BamBamBam/82f0c4519904145667b860101b11a942aa8a597d/previews/passcode-bg.jpg",
-        "splashPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-BamBamBam/82f0c4519904145667b860101b11a942aa8a597d/previews/splash-android.jpg"
+        "iconPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-BamBamBam/38052b10677cd4bf416caf46c70ccf55d7e6bf58/previews/theme-icon.png",
+        "profilePreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-BamBamBam/38052b10677cd4bf416caf46c70ccf55d7e6bf58/previews/default-profile.png",
+        "chatPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-BamBamBam/38052b10677cd4bf416caf46c70ccf55d7e6bf58/previews/chat-bg.jpg",
+        "passcodePreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-BamBamBam/38052b10677cd4bf416caf46c70ccf55d7e6bf58/previews/passcode-bg.jpg",
+        "splashPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-BamBamBam/38052b10677cd4bf416caf46c70ccf55d7e6bf58/previews/splash-android.jpg"
       },
       "validation": {
         "errors": 0,
         "warnings": 0,
         "infos": 3,
         "passedChecks": 118,
-        "kthemeBytes": 4452461
+        "kthemeBytes": 6559792
       },
-      "updatedAt": "2026-12-14T06:10:50Z"
+      "updatedAt": "2026-12-14T06:38:09Z"
     },
     {
       "slug": "frogrizzly-kakaotalktheme-rescene-litmet",
