@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-14T09:53:45.800Z",
+  "generatedAt": "2026-12-14T10:10:21.764Z",
   "registryUrl": "https://github.com/FroGrizzly/KakaoTalkThemeStudio/blob/main/registry/themes.json",
   "themes": [
     {
@@ -223,6 +223,55 @@
         "kthemeBytes": 7243448
       },
       "updatedAt": "2026-12-14T09:34:46Z"
+    },
+    {
+      "slug": "frogrizzly-kakaotalktheme-rescene-grizzly-wolyeong",
+      "repo": "FroGrizzly/KakaoTalkTheme-RESCENE-Grizzly-Wolyeong",
+      "repoUrl": "https://github.com/FroGrizzly/KakaoTalkTheme-RESCENE-Grizzly-Wolyeong",
+      "branch": "main",
+      "visibility": "public",
+      "name": "Grizzly 월영",
+      "summary": "《남주의 첫날밤을 가져버렸다》에서 영감을 받은 월영 그림자극. 달빛 아래 차선책과 이번을 붉은 실로 잇는 다크 테마입니다.",
+      "author": "FroGrizzly (KakaoTalk Theme Studio)",
+      "themeId": "com.kakao.talk.theme.moonlitbam",
+      "version": "1.0.0",
+      "styleMode": "dark",
+      "tags": [
+        "밤밤밤",
+        "남주의 첫날밤을 가져버렸다",
+        "월영",
+        "그림자극",
+        "다크"
+      ],
+      "palette": {
+        "headerBg": "#0D172C",
+        "mainBg": "#101D35",
+        "chatBg": "#11203C",
+        "sendBubbleBg": "#FFEAC8",
+        "receiveBubbleBg": "#465D88",
+        "accent": "#FFE9C2"
+      },
+      "platforms": {
+        "ios": true,
+        "android": true
+      },
+      "urls": {
+        "kthemeRaw": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Grizzly-Wolyeong/1277c019d68a8a1b464a31f9cfac6a0d43345a4d/ios/grizzly-wolyeong.ktheme",
+        "androidSplashRaw": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Grizzly-Wolyeong/1277c019d68a8a1b464a31f9cfac6a0d43345a4d/android/app/src/main/theme/drawable-xxhdpi/theme_splash_image.png",
+        "creditsUrl": "https://github.com/FroGrizzly/KakaoTalkTheme-RESCENE-Grizzly-Wolyeong/blob/main/CREDITS.md",
+        "iconPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Grizzly-Wolyeong/1277c019d68a8a1b464a31f9cfac6a0d43345a4d/previews/theme-icon.png",
+        "chatPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Grizzly-Wolyeong/1277c019d68a8a1b464a31f9cfac6a0d43345a4d/previews/chat.jpg",
+        "passcodePreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Grizzly-Wolyeong/1277c019d68a8a1b464a31f9cfac6a0d43345a4d/previews/passcode.jpg",
+        "splashPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Grizzly-Wolyeong/1277c019d68a8a1b464a31f9cfac6a0d43345a4d/previews/splash.jpg"
+      },
+      "validation": {
+        "errors": 0,
+        "warnings": 0,
+        "infos": 4,
+        "passedChecks": 120,
+        "kthemeBytes": 5508967
+      },
+      "updatedAt": "2026-12-14T10:09:25Z"
     },
     {
       "slug": "frogrizzly-kakaotalktheme-rescene-litmet",
