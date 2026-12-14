@@ -954,6 +954,8 @@ function PhoneMockup({
                   msg: `${meta.name}.ktheme`,
                   time: '어제',
                   unread: 0,
+                  // My own chat room shows my profile (same avatar as 리마인 on the Friends tab)
+                  self: true,
                 },
               ].map((chat, i) => (
                 <div
@@ -971,6 +973,8 @@ function PhoneMockup({
                         <img key={m} src={MEMBER_PHOTOS[m]} alt={`${m} 프로필`} className="h-full w-full object-cover" />
                       ))}
                     </div>
+                  ) : 'self' in chat && chat.self ? (
+                    renderAvatar('리마인', 'h-10 w-10', 'rounded-2xl', '내 프로필')
                   ) : 'roomImage' in chat && chat.roomImage ? (
                     <img
                       src={chat.roomImage}
