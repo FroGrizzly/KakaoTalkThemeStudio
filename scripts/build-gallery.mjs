@@ -93,6 +93,28 @@ try {
   }
   console.log(`✓ registry/themes.json 문법·정렬·중복 검사 통과 (${listCheck.entries.length}개 리포)`);
 
+  const STUDIO_REPO = process.env.LIKES_REPO || 'FroGrizzly/KakaoTalkThemeStudio';
+  const rawLikeIssues = await fetchJsonOrNull(
+    `https://api.github.com/repos/${STUDIO_REPO}/issues?labels=theme-likes&state=open&per_page=100`,
+    true,
+  );
+  const likeIssuesBySlug = new Map();
+  if (Array.isArray(rawLikeIssues)) {
+    for (const issue of rawLikeIssues) {
+      if (issue?.pull_request) continue;
+      const bodyMatch = /<!--\s*theme-like-slug:\s*([a-z0-9-]+)\s*-->/i.exec(issue?.body || '');
+      const titleMatch = /\(([a-z0-9-]+)\)\s*$/i.exec(issue?.title || '');
+      const issueSlug = (bodyMatch?.[1] || titleMatch?.[1] || '').toLowerCase();
+      if (!issueSlug || likeIssuesBySlug.has(issueSlug)) continue;
+      const reactions = Number(issue?.reactions?.heart ?? 0) + Number(issue?.reactions?.['+1'] ?? 0);
+      likeIssuesBySlug.set(issueSlug, {
+        issueNumber: issue.number,
+        issueUrl: issue.html_url,
+        reactions,
+      });
+    }
+  }
+
   const themes = [];
   let fatalErrors = 0;
 
@@ -203,6 +225,17 @@ try {
       .replace(/[^a-z0-9-]+/g, '-')
       .replace(/^-+|-+$/g, '');
 
+    const likeIssue = likeIssuesBySlug.get(slug);
+    const stars = Number(repoMeta?.stargazers_count ?? 0);
+    const reactions = Number(likeIssue?.reactions ?? 0);
+    const likes = {
+      ...(likeIssue?.issueNumber ? { issueNumber: likeIssue.issueNumber } : {}),
+      ...(likeIssue?.issueUrl ? { issueUrl: likeIssue.issueUrl } : {}),
+      reactions,
+      stars,
+      total: reactions + stars,
+    };
+
     themes.push({
       slug,
       repo: fullName,
@@ -245,6 +278,7 @@ try {
         passedChecks: report.summary.passedChecks + liveReport.summary.passedChecks,
         kthemeBytes: kthemeBytes.byteLength,
       },
+      likes,
       updatedAt: repoMeta?.pushed_at || repoMeta?.updated_at || new Date().toISOString(),
     });
   }

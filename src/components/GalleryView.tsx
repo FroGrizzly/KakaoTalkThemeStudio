@@ -1,9 +1,11 @@
 import {
   AlertCircle,
+  ArrowUpDown,
   CheckCircle2,
   Download,
   ExternalLink,
   FileSearch,
+  Heart,
   Link2,
   Loader2,
   Eye,
@@ -11,6 +13,7 @@ import {
   LockKeyhole,
   MessageCircle,
   Moon,
+  Star,
   Sun,
   X,
   Plus,
@@ -26,6 +29,21 @@ import {
   type GalleryIndex,
   type GalleryThemeEntry,
 } from '../core/galleryTypes';
+import {
+  clearGitHubLikesToken,
+  fetchGitHubAuthUser,
+  fetchLiveGitHubLikes,
+  fetchUserHeartReactionsBySlug,
+  loadGitHubLikesToken,
+  loadLocalLikedSlugs,
+  resolveThemeLikes,
+  saveGitHubLikesToken,
+  saveLocalLikedSlugs,
+  toggleGitHubIssueHeart,
+  type GitHubLikesAuthUser,
+  type LiveGitHubLikesSnapshot,
+  type ThemeLikeViewModel,
+} from '../core/githubLikes';
 import { shareOrDownloadKtheme, supportsNativeFileShare } from '../core/iosShare';
 import {
   loadLocalGalleryEntries,
@@ -70,8 +88,21 @@ export function GalleryView() {
   const [loadError, setLoadError] = useState<string | null>(null);
 
   const [query, setQuery] = useState('');
-  const [styleFilter, setStyleFilter] = useState<'all' | 'dark' | 'light'>('all');
+  const [styleFilter, setStyleFilter] = useState<'all' | 'dark' | 'light' | 'liked'>('all');
+  const [sortBy, setSortBy] = useState<'default' | 'popular'>('default');
   const [busyKey, setBusyKey] = useState<string | null>(null);
+
+  const [liveLikes, setLiveLikes] = useState<LiveGitHubLikesSnapshot | null>(null);
+  const [refreshingLikes, setRefreshingLikes] = useState(false);
+  const [localLikedSlugs, setLocalLikedSlugs] = useState<Set<string>>(() => loadLocalLikedSlugs());
+  const [githubToken, setGithubToken] = useState<string>(() => loadGitHubLikesToken());
+  const [tokenDraft, setTokenDraft] = useState('');
+  const [githubUser, setGithubUser] = useState<GitHubLikesAuthUser | null>(null);
+  const [remoteReactionIds, setRemoteReactionIds] = useState<Record<string, number>>({});
+  const [connectingGithub, setConnectingGithub] = useState(false);
+  const [syncOpen, setSyncOpen] = useState(false);
+  const [likePromptSlug, setLikePromptSlug] = useState<string | null>(null);
+  const syncToggleRef = useRef<HTMLButtonElement>(null);
 
   const [linkOpen, setLinkOpen] = useState(false);
   const linkToggle = useRef<HTMLButtonElement>(null);
@@ -121,15 +152,129 @@ export function GalleryView() {
     [index],
   );
 
-  const filteredThemes = useMemo(() => {
+  const publicOwners = useMemo(() => {
+    const owners = new Set<string>(['FroGrizzly']);
+    for (const t of publicThemes) {
+      const owner = t.repo.split('/')[0];
+      if (owner) owners.add(owner);
+    }
+    return [...owners];
+  }, [publicThemes]);
+
+  const refreshLiveLikes = useCallback(
+    async (force = false, tokenOverride?: string) => {
+      const activeToken = tokenOverride !== undefined ? tokenOverride : githubToken;
+      setRefreshingLikes(true);
+      try {
+        const snap = await fetchLiveGitHubLikes({
+          token: activeToken || undefined,
+          force,
+          owners: publicOwners,
+        });
+        setLiveLikes(snap);
+        return snap;
+      } finally {
+        setRefreshingLikes(false);
+      }
+    },
+    [githubToken, publicOwners],
+  );
+
+  useEffect(() => {
+    if (publicThemes.length === 0) return;
+    void refreshLiveLikes(false);
+  }, [publicThemes.length, refreshLiveLikes]);
+
+  // Auto-refresh live GitHub counts when returning from GitHub after tapping ❤️
+  useEffect(() => {
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible' && publicThemes.length > 0) {
+        void refreshLiveLikes(true);
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => document.removeEventListener('visibilitychange', handleVisibility);
+  }, [publicThemes.length, refreshLiveLikes]);
+
+  // Resolve authenticated GitHub user & their existing ❤️ reactions across theme-likes issues
+  useEffect(() => {
+    let cancelled = false;
+    if (!githubToken) {
+      setGithubUser(null);
+      setRemoteReactionIds({});
+      return;
+    }
+    const issueNumbersBySlug: Record<string, number> = {};
+    for (const t of publicThemes) {
+      const num = liveLikes?.issuesBySlug[t.slug]?.issueNumber ?? t.likes?.issueNumber;
+      if (typeof num === 'number') issueNumbersBySlug[t.slug] = num;
+    }
+
+    setConnectingGithub(true);
+    fetchGitHubAuthUser(githubToken)
+      .then(async (user) => {
+        if (cancelled) return;
+        setGithubUser(user);
+        if (Object.keys(issueNumbersBySlug).length > 0) {
+          const ids = await fetchUserHeartReactionsBySlug({
+            token: githubToken,
+            login: user.login,
+            issueNumbersBySlug,
+          });
+          if (!cancelled) setRemoteReactionIds(ids);
+        }
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setGithubUser(null);
+        setRemoteReactionIds({});
+      })
+      .finally(() => {
+        if (!cancelled) setConnectingGithub(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [githubToken, publicThemes, liveLikes]);
+
+  const allMergedThemes = useMemo(() => {
     const publicReposLower = new Set(publicThemes.map((t) => t.repo.toLowerCase()));
     const merged: Array<GalleryThemeEntry & { source?: 'local-device' }> = [
       ...localThemes.filter((lt) => !publicReposLower.has(lt.repo.toLowerCase())),
       ...publicThemes,
     ];
+    return merged;
+  }, [localThemes, publicThemes]);
+
+  const likesBySlug = useMemo(() => {
+    const map: Record<string, ThemeLikeViewModel> = {};
+    const connected = Boolean(githubToken && githubUser);
+    for (const theme of allMergedThemes) {
+      map[theme.slug] = resolveThemeLikes({
+        theme,
+        liveSnapshot: liveLikes,
+        localLiked: localLikedSlugs.has(theme.slug),
+        githubConnected: connected,
+        remoteReactionId: remoteReactionIds[theme.slug] ?? null,
+      });
+    }
+    return map;
+  }, [allMergedThemes, liveLikes, localLikedSlugs, githubToken, githubUser, remoteReactionIds]);
+
+  const likedThemeCount = useMemo(
+    () => allMergedThemes.reduce((acc, t) => acc + (likesBySlug[t.slug]?.liked ? 1 : 0), 0),
+    [allMergedThemes, likesBySlug],
+  );
+
+  const filteredThemes = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return merged.filter((t) => {
-      if (styleFilter !== 'all' && t.styleMode !== styleFilter) return false;
+    const list = allMergedThemes.filter((t) => {
+      if (styleFilter === 'liked') {
+        if (!likesBySlug[t.slug]?.liked) return false;
+      } else if (styleFilter !== 'all' && t.styleMode !== styleFilter) {
+        return false;
+      }
       if (!q) return true;
       return (
         t.name.toLowerCase().includes(q) ||
@@ -139,7 +284,118 @@ export function GalleryView() {
         t.tags.some((tag) => tag.toLowerCase().includes(q))
       );
     });
-  }, [localThemes, publicThemes, query, styleFilter]);
+    if (sortBy === 'popular') {
+      return [...list].sort((a, b) => {
+        const diff = (likesBySlug[b.slug]?.displayCount ?? 0) - (likesBySlug[a.slug]?.displayCount ?? 0);
+        return diff !== 0 ? diff : a.name.localeCompare(b.name, 'ko');
+      });
+    }
+    return list;
+  }, [allMergedThemes, likesBySlug, query, styleFilter, sortBy]);
+
+  const handleToggleLike = async (theme: GalleryThemeEntry) => {
+    const info = likesBySlug[theme.slug];
+    if (!info) return;
+
+    // Mode 1: Direct GitHub Issue Reaction API when GitHub token is connected
+    if (githubToken && githubUser && typeof info.issueNumber === 'number') {
+      setBusyKey(`${theme.slug}:like`);
+      try {
+        const res = await toggleGitHubIssueHeart({
+          issueNumber: info.issueNumber,
+          token: githubToken,
+          existingReactionId: info.remoteReactionId,
+        });
+        setRemoteReactionIds((prev) => {
+          const next = { ...prev };
+          if (res.liked && res.reactionId !== null) next[theme.slug] = res.reactionId;
+          else delete next[theme.slug];
+          return next;
+        });
+        setLiveLikes((prev) => {
+          if (!prev) return prev;
+          const prevIssue = prev.issuesBySlug[theme.slug];
+          const delta = res.liked ? 1 : -1;
+          return {
+            ...prev,
+            issuesBySlug: {
+              ...prev.issuesBySlug,
+              [theme.slug]: {
+                slug: theme.slug,
+                issueNumber: info.issueNumber!,
+                issueUrl: info.issueUrl,
+                reactions: Math.max(0, (prevIssue?.reactions ?? info.reactions) + delta),
+              },
+            },
+          };
+        });
+        setStatusMessage({
+          kind: 'success',
+          text: res.liked
+            ? `${theme.name} 좋아요를 GitHub 온라인에 저장했어요.`
+            : `${theme.name} GitHub 온라인 좋아요를 취소했어요.`,
+        });
+      } catch (err) {
+        setStatusMessage({
+          kind: 'error',
+          text: err instanceof Error ? err.message : 'GitHub 온라인 좋아요 저장에 실패했어요.',
+        });
+      } finally {
+        setBusyKey(null);
+      }
+      return;
+    }
+
+    // Mode 2: Instant optimistic heart saved locally + 1-click prompt to save permanently on GitHub Issue
+    const next = new Set(localLikedSlugs);
+    const willLike = !next.has(theme.slug);
+    if (willLike) {
+      next.add(theme.slug);
+      setLikePromptSlug(theme.slug);
+    } else {
+      next.delete(theme.slug);
+      if (likePromptSlug === theme.slug) setLikePromptSlug(null);
+    }
+    setLocalLikedSlugs(next);
+    saveLocalLikedSlugs(next);
+  };
+
+  const handleConnectGithubToken = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = tokenDraft.trim();
+    if (!trimmed) return;
+    setConnectingGithub(true);
+    try {
+      const user = await fetchGitHubAuthUser(trimmed);
+      saveGitHubLikesToken(trimmed);
+      setGithubToken(trimmed);
+      setGithubUser(user);
+      setTokenDraft('');
+      await refreshLiveLikes(true, trimmed);
+      setStatusMessage({
+        kind: 'success',
+        text: `GitHub @${user.login} 연결 완료 — 이제 하트를 누르면 GitHub에 실시간 저장돼요.`,
+      });
+    } catch (err) {
+      setStatusMessage({
+        kind: 'error',
+        text: err instanceof Error ? err.message : 'GitHub 토큰 연결에 실패했어요.',
+      });
+    } finally {
+      setConnectingGithub(false);
+    }
+  };
+
+  const handleDisconnectGithubToken = () => {
+    clearGitHubLikesToken();
+    setGithubToken('');
+    setGithubUser(null);
+    setRemoteReactionIds({});
+    setStatusMessage({
+      kind: 'info',
+      text: 'GitHub 좋아요 직접 연결을 해제했어요.',
+    });
+  };
 
   const handleAddLocalTheme = (entry: LocalGalleryThemeEntry) => {
     setLocalThemes(saveLocalGalleryEntry(entry));
@@ -289,17 +545,22 @@ export function GalleryView() {
   const resetFilters = () => {
     setQuery('');
     setStyleFilter('all');
+    setSortBy('default');
     searchInput.current?.focus();
   };
-  const totalThemeCount = useMemo(() => {
-    const publicReposLower = new Set(publicThemes.map((t) => t.repo.toLowerCase()));
-    return publicThemes.length + localThemes.filter((lt) => !publicReposLower.has(lt.repo.toLowerCase())).length;
-  }, [localThemes, publicThemes]);
+  const totalThemeCount = allMergedThemes.length;
   const hasThemes = totalThemeCount > 0;
-  const hasActiveFilter = query.trim().length > 0 || styleFilter !== 'all';
+  const hasActiveFilter = query.trim().length > 0 || styleFilter !== 'all' || sortBy !== 'default';
   const activeFilterSummary = [
     query.trim() ? `‘${query.trim()}’` : null,
-    styleFilter === 'light' ? '라이트 모드' : styleFilter === 'dark' ? '다크 모드' : null,
+    styleFilter === 'light'
+      ? '라이트 모드'
+      : styleFilter === 'dark'
+        ? '다크 모드'
+        : styleFilter === 'liked'
+          ? '좋아요한 테마'
+          : null,
+    sortBy === 'popular' ? '인기순' : null,
   ]
     .filter(Boolean)
     .join(' · ');
@@ -340,9 +601,9 @@ export function GalleryView() {
               </button>
             )}
           </div>
-          <div role="group" aria-label="화면 모드 필터" className="gallery-filter">
+          <div role="group" aria-label="화면 모드 및 좋아요 필터" className="gallery-filter">
             {([
-              ['all', '전체'], ['light', '라이트'], ['dark', '다크'],
+              ['all', '전체'], ['light', '라이트'], ['dark', '다크'], ['liked', '좋아요'],
             ] as const).map(([id, label]) => (
               <button
                 key={id}
@@ -350,10 +611,23 @@ export function GalleryView() {
                 aria-pressed={styleFilter === id}
                 onClick={() => setStyleFilter(id)}
               >
-                {id === 'light' && <Sun />}{id === 'dark' && <Moon />}<span><RhythmText text={label} /></span>
+                {id === 'light' && <Sun />}
+                {id === 'dark' && <Moon />}
+                {id === 'liked' && <Heart className={likedThemeCount > 0 ? 'like-filter-icon' : undefined} />}
+                <span>
+                  <RhythmText text={id === 'liked' && likedThemeCount > 0 ? `${label} ${likedThemeCount}` : label} />
+                </span>
               </button>
             ))}
           </div>
+          <button
+            type="button"
+            className="gallery-btn gallery-sort-btn"
+            aria-pressed={sortBy === 'popular'}
+            onClick={() => setSortBy((prev) => (prev === 'popular' ? 'default' : 'popular'))}
+          >
+            <ArrowUpDown /><RhythmText text={sortBy === 'popular' ? '인기순' : '기본순'} />
+          </button>
           <button
             type="button"
             className="gallery-btn create-theme"
@@ -415,6 +689,8 @@ export function GalleryView() {
               const opening = busyKey === `${theme.slug}:studio`;
               const checking = busyKey === `${theme.slug}:validator`;
               const sharing = busyKey === `${theme.slug}:share`;
+              const togglingLike = busyKey === `${theme.slug}:like`;
+              const likeInfo = likesBySlug[theme.slug];
               const issues = validation.errors + validation.warnings;
               const paletteColors = [
                 palette.headerBg,
@@ -501,6 +777,20 @@ export function GalleryView() {
                         {issues ? <AlertCircle className="text-danger" /> : <CheckCircle2 className="text-success" />}
                         <RhythmText text={`통과 ${validation.passedChecks} · 오류 ${validation.errors} · 경고 ${validation.warnings}`} />
                       </p>
+                      {likeInfo && (
+                        <div className="theme-likes-detail">
+                          <span className="theme-likes-stats">
+                            <Heart className="like-stat-heart" />
+                            <RhythmText text={`GitHub 리액션 ${likeInfo.reactions}`} />
+                            <span aria-hidden="true">·</span>
+                            <Star />
+                            <RhythmText text={`Star ${likeInfo.stars}`} />
+                          </span>
+                          <a href={likeInfo.issueUrl} target="_blank" rel="noreferrer">
+                            <RhythmText text="GitHub에서 ❤️ 남기기" /><ExternalLink />
+                          </a>
+                        </div>
+                      )}
                       <button
                         type="button"
                         className="gallery-btn w-full"
@@ -528,6 +818,29 @@ export function GalleryView() {
                       </div>
                     </details>
                     <div className="theme-actions">
+                      {likeInfo && (
+                        <button
+                          type="button"
+                          className={`gallery-btn like-btn${likeInfo.liked ? ' is-liked' : ''}`}
+                          disabled={busy}
+                          aria-pressed={likeInfo.liked}
+                          aria-busy={togglingLike}
+                          aria-label={`${name} 좋아요 ${likeInfo.displayCount}개${likeInfo.liked ? ' (좋아요 취소)' : ''}`}
+                          title={
+                            likeInfo.syncedOnline
+                              ? `GitHub 온라인 좋아요 ${likeInfo.onlineCount}개 (리액션 ${likeInfo.reactions} · Star ${likeInfo.stars})`
+                              : `온라인 좋아요 ${likeInfo.onlineCount}개${likeInfo.liked ? ' + 내 기기 좋아요' : ''}`
+                          }
+                          onClick={() => void handleToggleLike(theme)}
+                        >
+                          {togglingLike ? (
+                            <Loader2 className="animate-spin" />
+                          ) : (
+                            <Heart className={likeInfo.liked ? 'fill-current' : undefined} />
+                          )}
+                          <span className="like-count">{likeInfo.displayCount}</span>
+                        </button>
+                      )}
                       <button
                         type="button"
                         className="gallery-btn"
@@ -549,6 +862,28 @@ export function GalleryView() {
                         <RhythmText text={sharing ? '준비 중' : canNativeShare ? '테마 공유' : '.ktheme 받기'} />
                       </button>
                     </div>
+                    {likeInfo && likePromptSlug === theme.slug && !likeInfo.syncedOnline && (
+                      <div className="like-online-nudge" role="status">
+                        <a
+                          href={likeInfo.issueUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="like-online-link"
+                        >
+                          <Heart className="fill-current" />
+                          <span><RhythmText text="GitHub에 ❤️ 온라인 저장" /></span>
+                          <ExternalLink />
+                        </a>
+                        <button
+                          type="button"
+                          className="like-nudge-close"
+                          aria-label="온라인 좋아요 안내 닫기"
+                          onClick={() => setLikePromptSlug(null)}
+                        >
+                          <X />
+                        </button>
+                      </div>
+                    )}
                     <div className="sr-only" role="status">
                       {opening ? `${name} 미리보기를 여는 중` : sharing || checking ? `${name} 파일을 불러오는 중` : ''}
                     </div>
@@ -573,7 +908,97 @@ export function GalleryView() {
             <button type="button" onClick={(e) => openSubmitModal(e.currentTarget)} className="gallery-btn">
               <Plus /><RhythmText text="테마 등록" />
             </button>
+            <button
+              ref={syncToggleRef}
+              type="button"
+              aria-expanded={syncOpen}
+              aria-controls={syncOpen ? 'gallery-likes-sync' : undefined}
+              onClick={() => setSyncOpen(!syncOpen)}
+              className="gallery-btn"
+            >
+              <Heart className={githubUser ? 'fill-current like-filter-icon' : undefined} />
+              <RhythmText text={githubUser ? `GitHub @${githubUser.login}` : 'GitHub 좋아요 동기화'} />
+            </button>
           </div>
+          {syncOpen && (
+            <section
+              id="gallery-likes-sync"
+              aria-label="GitHub 온라인 좋아요 동기화"
+              className="gallery-likes-panel"
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') {
+                  setSyncOpen(false);
+                  syncToggleRef.current?.focus();
+                }
+              }}
+            >
+              <div className="gallery-likes-panel-head">
+                <p>
+                  <RhythmText
+                    text={
+                      githubUser
+                        ? `GitHub @${githubUser.login} 계정이 연결되어 하트를 누르면 GitHub 이슈 리액션에 바로 저장됩니다.`
+                        : '온라인 좋아요는 GitHub 이슈 리액션(❤️·👍)과 테마 저장소 Star로 실시간 집계됩니다.'
+                    }
+                  />
+                </p>
+                <button
+                  type="button"
+                  className="gallery-btn"
+                  disabled={refreshingLikes}
+                  onClick={() => void refreshLiveLikes(true)}
+                >
+                  <RefreshCw className={refreshingLikes ? 'animate-spin' : undefined} />
+                  <RhythmText text={refreshingLikes ? '불러오는 중' : '실시간 집계 새로고침'} />
+                </button>
+              </div>
+              {githubUser ? (
+                <div className="gallery-likes-connected">
+                  <span>
+                    <CheckCircle2 className="text-success" />
+                    <RhythmText text={`@${githubUser.login} · 기기 간 온라인 좋아요 동기화 활성`} />
+                  </span>
+                  <button type="button" className="gallery-btn" onClick={handleDisconnectGithubToken}>
+                    <RhythmText text="연결 해제" />
+                  </button>
+                </div>
+              ) : (
+                <form className="gallery-likes-token-form" onSubmit={(e) => void handleConnectGithubToken(e)}>
+                  <input
+                    type="password"
+                    aria-label="GitHub Personal Access Token (선택)"
+                    placeholder="선택: GitHub 토큰 입력 시 페이지에서 바로 온라인 ❤️ 토글"
+                    autoCapitalize="none"
+                    autoComplete="off"
+                    spellCheck={false}
+                    value={tokenDraft}
+                    onChange={(e) => setTokenDraft(e.target.value)}
+                  />
+                  <button
+                    type="submit"
+                    disabled={!tokenDraft.trim() || connectingGithub}
+                    className="gallery-btn primary"
+                  >
+                    {connectingGithub && <Loader2 className="animate-spin" />}
+                    <RhythmText text="GitHub 연결" />
+                  </button>
+                  <a
+                    className="gallery-btn"
+                    href="https://github.com/settings/personal-access-tokens/new"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    <RhythmText text="토큰 발급" /><ExternalLink />
+                  </a>
+                </form>
+              )}
+              {liveLikes?.rateLimited && (
+                <p className="gallery-likes-hint">
+                  <RhythmText text="비로그인 GitHub API 호출 한도에 도달해 최신 빌드 스냅샷을 표시 중입니다." />
+                </p>
+              )}
+            </section>
+          )}
           {linkOpen && (
             <form
               id="gallery-link"

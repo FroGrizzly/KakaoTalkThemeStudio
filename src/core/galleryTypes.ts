@@ -18,6 +18,14 @@ export interface ThemeRepoManifest {
   creditsPath?: string;
 }
 
+export interface GalleryThemeLikes {
+  issueNumber?: number;
+  issueUrl?: string;
+  reactions: number;
+  stars: number;
+  total: number;
+}
+
 export interface GalleryThemeEntry {
   slug: string;
   repo: string; // "owner/repo"
@@ -61,6 +69,7 @@ export interface GalleryThemeEntry {
     passedChecks: number;
     kthemeBytes: number;
   };
+  likes?: GalleryThemeLikes;
   updatedAt?: string;
 }
 

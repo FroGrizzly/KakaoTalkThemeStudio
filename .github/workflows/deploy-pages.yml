@@ -10,6 +10,7 @@ on:
 
 permissions:
   contents: read
+  issues: write
   pages: write
   id-token: write
 
@@ -44,7 +45,10 @@ jobs:
       - name: Build static gallery index from registry/themes.json
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: pnpm run gallery:build
+        run: |
+          pnpm run gallery:build
+          node scripts/ensure-like-issues.mjs
+          pnpm run gallery:build
 
       - name: Build static site
         env:

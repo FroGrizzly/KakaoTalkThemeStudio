@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-14T10:10:21.764Z",
+  "generatedAt": "2026-12-14T12:09:35.770Z",
   "registryUrl": "https://github.com/FroGrizzly/KakaoTalkThemeStudio/blob/main/registry/themes.json",
   "themes": [
     {
@@ -54,6 +54,13 @@
         "infos": 3,
         "passedChecks": 118,
         "kthemeBytes": 7480957
+      },
+      "likes": {
+        "issueNumber": 1,
+        "issueUrl": "https://github.com/FroGrizzly/KakaoTalkThemeStudio/issues/1",
+        "reactions": 0,
+        "stars": 0,
+        "total": 0
       },
       "updatedAt": "2026-12-14T09:52:21Z"
     },
@@ -109,6 +116,13 @@
         "passedChecks": 118,
         "kthemeBytes": 6831586
       },
+      "likes": {
+        "issueNumber": 2,
+        "issueUrl": "https://github.com/FroGrizzly/KakaoTalkThemeStudio/issues/2",
+        "reactions": 0,
+        "stars": 0,
+        "total": 0
+      },
       "updatedAt": "2026-12-14T09:52:53Z"
     },
     {
@@ -162,6 +176,13 @@
         "infos": 3,
         "passedChecks": 118,
         "kthemeBytes": 7184509
+      },
+      "likes": {
+        "issueNumber": 3,
+        "issueUrl": "https://github.com/FroGrizzly/KakaoTalkThemeStudio/issues/3",
+        "reactions": 0,
+        "stars": 0,
+        "total": 0
       },
       "updatedAt": "2026-12-14T09:52:37Z"
     },
@@ -222,6 +243,13 @@
         "passedChecks": 118,
         "kthemeBytes": 7243448
       },
+      "likes": {
+        "issueNumber": 4,
+        "issueUrl": "https://github.com/FroGrizzly/KakaoTalkThemeStudio/issues/4",
+        "reactions": 0,
+        "stars": 0,
+        "total": 0
+      },
       "updatedAt": "2026-12-14T09:34:46Z"
     },
     {
@@ -271,7 +299,14 @@
         "passedChecks": 120,
         "kthemeBytes": 5508967
       },
-      "updatedAt": "2026-12-14T10:09:25Z"
+      "likes": {
+        "issueNumber": 5,
+        "issueUrl": "https://github.com/FroGrizzly/KakaoTalkThemeStudio/issues/5",
+        "reactions": 0,
+        "stars": 0,
+        "total": 0
+      },
+      "updatedAt": "2026-12-14T10:12:00Z"
     },
     {
       "slug": "frogrizzly-kakaotalktheme-rescene-litmet",
@@ -324,6 +359,13 @@
         "passedChecks": 116,
         "kthemeBytes": 2929362
       },
+      "likes": {
+        "issueNumber": 6,
+        "issueUrl": "https://github.com/FroGrizzly/KakaoTalkThemeStudio/issues/6",
+        "reactions": 0,
+        "stars": 0,
+        "total": 0
+      },
       "updatedAt": "2026-12-13T02:17:37Z"
     },
     {
@@ -375,6 +417,13 @@
         "passedChecks": 120,
         "kthemeBytes": 5727570
       },
+      "likes": {
+        "issueNumber": 7,
+        "issueUrl": "https://github.com/FroGrizzly/KakaoTalkThemeStudio/issues/7",
+        "reactions": 0,
+        "stars": 0,
+        "total": 0
+      },
       "updatedAt": "2026-12-13T02:17:41Z"
     },
     {
@@ -425,6 +474,13 @@
         "infos": 4,
         "passedChecks": 120,
         "kthemeBytes": 5797425
+      },
+      "likes": {
+        "issueNumber": 8,
+        "issueUrl": "https://github.com/FroGrizzly/KakaoTalkThemeStudio/issues/8",
+        "reactions": 0,
+        "stars": 0,
+        "total": 0
       },
       "updatedAt": "2026-12-13T02:17:44Z"
     },
@@ -480,6 +536,13 @@
         "passedChecks": 120,
         "kthemeBytes": 6005417
       },
+      "likes": {
+        "issueNumber": 9,
+        "issueUrl": "https://github.com/FroGrizzly/KakaoTalkThemeStudio/issues/9",
+        "reactions": 0,
+        "stars": 0,
+        "total": 0
+      },
       "updatedAt": "2026-12-14T08:41:33Z"
     },
     {
@@ -532,6 +595,13 @@
         "infos": 4,
         "passedChecks": 118,
         "kthemeBytes": 5464627
+      },
+      "likes": {
+        "issueNumber": 10,
+        "issueUrl": "https://github.com/FroGrizzly/KakaoTalkThemeStudio/issues/10",
+        "reactions": 0,
+        "stars": 0,
+        "total": 0
       },
       "updatedAt": "2026-12-13T05:01:53Z"
     },
@@ -587,6 +657,13 @@
         "infos": 3,
         "passedChecks": 118,
         "kthemeBytes": 2936806
+      },
+      "likes": {
+        "issueNumber": 11,
+        "issueUrl": "https://github.com/FroGrizzly/KakaoTalkThemeStudio/issues/11",
+        "reactions": 0,
+        "stars": 0,
+        "total": 0
       },
       "updatedAt": "2026-12-13T02:32:30Z"
     }
