@@ -23,6 +23,7 @@ export interface GalleryThemeLikes {
   issueUrl?: string;
   reactions: number;
   stars: number;
+  anon?: number;
   total: number;
 }
 

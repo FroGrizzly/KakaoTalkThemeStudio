@@ -94,6 +94,42 @@ try {
   console.log(`✓ registry/themes.json 문법·정렬·중복 검사 통과 (${listCheck.entries.length}개 리포)`);
 
   const STUDIO_REPO = process.env.LIKES_REPO || 'FroGrizzly/KakaoTalkThemeStudio';
+  const ANON_COUNTER_BASE = 'https://abacus.jasoncameron.dev';
+  const ANON_COUNTER_NAMESPACE = 'frogrizzly-kts-likes-v1';
+
+  const buildAnonKey = (slug, dir) => {
+    const clean = String(slug || '')
+      .toLowerCase()
+      .replace(/^frogrizzly-kakaotalktheme-/, '')
+      .replace(/[^a-z0-9-]+/g, '-')
+      .replace(/^-+|-+$/g, '');
+    return `${clean.slice(0, 50) || 'theme'}-${dir}`;
+  };
+
+  const fetchAnonNet = async (slug) => {
+    const readKey = async (key) => {
+      try {
+        const res = await fetch(
+          `${ANON_COUNTER_BASE}/get/${encodeURIComponent(ANON_COUNTER_NAMESPACE)}/${encodeURIComponent(key)}`,
+          { headers: { 'User-Agent': 'KakaoTalkThemeStudio-CI/1.0' } },
+        );
+        if (res.status === 404) return 0;
+        if (!res.ok) return null;
+        const d = await res.json();
+        const v = Number(d?.value ?? 0);
+        return Number.isFinite(v) && v > 0 ? Math.floor(v) : 0;
+      } catch {
+        return null;
+      }
+    };
+    const up = await readKey(buildAnonKey(slug, 'u'));
+    if (up === null) return null;
+    if (up === 0) return 0;
+    const down = await readKey(buildAnonKey(slug, 'd'));
+    if (down === null) return null;
+    return Math.max(0, up - down);
+  };
+
   const rawLikeIssues = await fetchJsonOrNull(
     `https://api.github.com/repos/${STUDIO_REPO}/issues?labels=theme-likes&state=open&per_page=100`,
     true,
@@ -107,10 +143,22 @@ try {
       const issueSlug = (bodyMatch?.[1] || titleMatch?.[1] || '').toLowerCase();
       if (!issueSlug || likeIssuesBySlug.has(issueSlug)) continue;
       const reactions = Number(issue?.reactions?.heart ?? 0) + Number(issue?.reactions?.['+1'] ?? 0);
+      let archivedAnon = 0;
+      const snapMatch = /<!--\s*theme-like-anon-snapshot:\s*(\{[^}]+\})\s*-->/i.exec(issue?.body || '');
+      if (snapMatch) {
+        try {
+          const parsed = JSON.parse(snapMatch[1]);
+          const n = Number(parsed?.net ?? 0);
+          if (Number.isFinite(n) && n > 0) archivedAnon = Math.floor(n);
+        } catch {
+          // ignore malformed marker
+        }
+      }
       likeIssuesBySlug.set(issueSlug, {
         issueNumber: issue.number,
         issueUrl: issue.html_url,
         reactions,
+        archivedAnon,
       });
     }
   }
@@ -228,12 +276,15 @@ try {
     const likeIssue = likeIssuesBySlug.get(slug);
     const stars = Number(repoMeta?.stargazers_count ?? 0);
     const reactions = Number(likeIssue?.reactions ?? 0);
+    const liveAnon = await fetchAnonNet(slug);
+    const anon = liveAnon !== null ? liveAnon : Number(likeIssue?.archivedAnon ?? 0);
     const likes = {
       ...(likeIssue?.issueNumber ? { issueNumber: likeIssue.issueNumber } : {}),
       ...(likeIssue?.issueUrl ? { issueUrl: likeIssue.issueUrl } : {}),
       reactions,
       stars,
-      total: reactions + stars,
+      anon,
+      total: reactions + stars + anon,
     };
 
     themes.push({

@@ -39,6 +39,7 @@ import {
   resolveThemeLikes,
   saveGitHubLikesToken,
   saveLocalLikedSlugs,
+  toggleAnonymousOnlineLike,
   toggleGitHubIssueHeart,
   type GitHubLikesAuthUser,
   type LiveGitHubLikesSnapshot,
@@ -95,13 +96,13 @@ export function GalleryView() {
   const [liveLikes, setLiveLikes] = useState<LiveGitHubLikesSnapshot | null>(null);
   const [refreshingLikes, setRefreshingLikes] = useState(false);
   const [localLikedSlugs, setLocalLikedSlugs] = useState<Set<string>>(() => loadLocalLikedSlugs());
+  const [offlinePendingDeltas, setOfflinePendingDeltas] = useState<Record<string, number>>({});
   const [githubToken, setGithubToken] = useState<string>(() => loadGitHubLikesToken());
   const [tokenDraft, setTokenDraft] = useState('');
   const [githubUser, setGithubUser] = useState<GitHubLikesAuthUser | null>(null);
   const [remoteReactionIds, setRemoteReactionIds] = useState<Record<string, number>>({});
   const [connectingGithub, setConnectingGithub] = useState(false);
   const [syncOpen, setSyncOpen] = useState(false);
-  const [likePromptSlug, setLikePromptSlug] = useState<string | null>(null);
   const syncToggleRef = useRef<HTMLButtonElement>(null);
 
   const [linkOpen, setLinkOpen] = useState(false);
@@ -161,6 +162,11 @@ export function GalleryView() {
     return [...owners];
   }, [publicThemes]);
 
+  const publicSlugs = useMemo(
+    () => publicThemes.map((t) => t.slug),
+    [publicThemes],
+  );
+
   const refreshLiveLikes = useCallback(
     async (force = false, tokenOverride?: string) => {
       const activeToken = tokenOverride !== undefined ? tokenOverride : githubToken;
@@ -170,6 +176,7 @@ export function GalleryView() {
           token: activeToken || undefined,
           force,
           owners: publicOwners,
+          slugs: publicSlugs,
         });
         setLiveLikes(snap);
         return snap;
@@ -177,7 +184,7 @@ export function GalleryView() {
         setRefreshingLikes(false);
       }
     },
-    [githubToken, publicOwners],
+    [githubToken, publicOwners, publicSlugs],
   );
 
   useEffect(() => {
@@ -255,12 +262,13 @@ export function GalleryView() {
         theme,
         liveSnapshot: liveLikes,
         localLiked: localLikedSlugs.has(theme.slug),
+        offlinePendingDelta: offlinePendingDeltas[theme.slug] ?? 0,
         githubConnected: connected,
         remoteReactionId: remoteReactionIds[theme.slug] ?? null,
       });
     }
     return map;
-  }, [allMergedThemes, liveLikes, localLikedSlugs, githubToken, githubUser, remoteReactionIds]);
+  }, [allMergedThemes, liveLikes, localLikedSlugs, offlinePendingDeltas, githubToken, githubUser, remoteReactionIds]);
 
   const likedThemeCount = useMemo(
     () => allMergedThemes.reduce((acc, t) => acc + (likesBySlug[t.slug]?.liked ? 1 : 0), 0),
@@ -325,6 +333,7 @@ export function GalleryView() {
                 issueNumber: info.issueNumber!,
                 issueUrl: info.issueUrl,
                 reactions: Math.max(0, (prevIssue?.reactions ?? info.reactions) + delta),
+                archivedAnon: prevIssue?.archivedAnon ?? info.anon,
               },
             },
           };
@@ -346,18 +355,56 @@ export function GalleryView() {
       return;
     }
 
-    // Mode 2: Instant optimistic heart saved locally + 1-click prompt to save permanently on GitHub Issue
+    // Mode 2: Real-time cross-user anonymous online PN-counter (archived daily into GitHub Issues)
     const next = new Set(localLikedSlugs);
     const willLike = !next.has(theme.slug);
-    if (willLike) {
-      next.add(theme.slug);
-      setLikePromptSlug(theme.slug);
-    } else {
-      next.delete(theme.slug);
-      if (likePromptSlug === theme.slug) setLikePromptSlug(null);
-    }
+    if (willLike) next.add(theme.slug);
+    else next.delete(theme.slug);
     setLocalLikedSlugs(next);
     saveLocalLikedSlugs(next);
+
+    setBusyKey(`${theme.slug}:like`);
+    try {
+      const updated = await toggleAnonymousOnlineLike({
+        slug: theme.slug,
+        willLike,
+        knownState: liveLikes?.anonBySlug[theme.slug] ?? null,
+      });
+      setOfflinePendingDeltas((prev) => {
+        if (!(theme.slug in prev)) return prev;
+        const copy = { ...prev };
+        delete copy[theme.slug];
+        return copy;
+      });
+      setLiveLikes((prev) => ({
+        issuesBySlug: prev?.issuesBySlug ?? {},
+        starsByRepo: prev?.starsByRepo ?? {},
+        anonBySlug: {
+          ...(prev?.anonBySlug ?? {}),
+          [theme.slug]: updated,
+        },
+        fetchedAt: Date.now(),
+        rateLimited: prev?.rateLimited ?? false,
+      }));
+      const nextTotal = info.reactions + info.stars + updated.net;
+      setStatusMessage({
+        kind: 'success',
+        text: willLike
+          ? `${theme.name} 좋아요가 온라인에 합산됐어요 (총 ${nextTotal}개).`
+          : `${theme.name} 좋아요를 취소했어요 (총 ${nextTotal}개).`,
+      });
+    } catch {
+      setOfflinePendingDeltas((prev) => ({
+        ...prev,
+        [theme.slug]: (prev[theme.slug] ?? 0) + (willLike ? 1 : -1),
+      }));
+      setStatusMessage({
+        kind: 'info',
+        text: '네트워크 연결이 원활하지 않아 이 기기에만 임시 반영됐어요.',
+      });
+    } finally {
+      setBusyKey(null);
+    }
   };
 
   const handleConnectGithubToken = async (e: React.FormEvent) => {
@@ -781,13 +828,13 @@ export function GalleryView() {
                         <div className="theme-likes-detail">
                           <span className="theme-likes-stats">
                             <Heart className="like-stat-heart" />
-                            <RhythmText text={`GitHub 리액션 ${likeInfo.reactions}`} />
+                            <RhythmText text={`웹 ${likeInfo.anon} · GitHub ${likeInfo.reactions}`} />
                             <span aria-hidden="true">·</span>
                             <Star />
                             <RhythmText text={`Star ${likeInfo.stars}`} />
                           </span>
                           <a href={likeInfo.issueUrl} target="_blank" rel="noreferrer">
-                            <RhythmText text="GitHub에서 ❤️ 남기기" /><ExternalLink />
+                            <RhythmText text="GitHub 이슈" /><ExternalLink />
                           </a>
                         </div>
                       )}
@@ -826,11 +873,7 @@ export function GalleryView() {
                           aria-pressed={likeInfo.liked}
                           aria-busy={togglingLike}
                           aria-label={`${name} 좋아요 ${likeInfo.displayCount}개${likeInfo.liked ? ' (좋아요 취소)' : ''}`}
-                          title={
-                            likeInfo.syncedOnline
-                              ? `GitHub 온라인 좋아요 ${likeInfo.onlineCount}개 (리액션 ${likeInfo.reactions} · Star ${likeInfo.stars})`
-                              : `온라인 좋아요 ${likeInfo.onlineCount}개${likeInfo.liked ? ' + 내 기기 좋아요' : ''}`
-                          }
+                          title={`전체 온라인 좋아요 ${likeInfo.displayCount}개 (웹 ${likeInfo.anon} · GitHub 리액션 ${likeInfo.reactions} · Star ${likeInfo.stars})`}
                           onClick={() => void handleToggleLike(theme)}
                         >
                           {togglingLike ? (
@@ -862,28 +905,6 @@ export function GalleryView() {
                         <RhythmText text={sharing ? '준비 중' : canNativeShare ? '테마 공유' : '.ktheme 받기'} />
                       </button>
                     </div>
-                    {likeInfo && likePromptSlug === theme.slug && !likeInfo.syncedOnline && (
-                      <div className="like-online-nudge" role="status">
-                        <a
-                          href={likeInfo.issueUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="like-online-link"
-                        >
-                          <Heart className="fill-current" />
-                          <span><RhythmText text="GitHub에 ❤️ 온라인 저장" /></span>
-                          <ExternalLink />
-                        </a>
-                        <button
-                          type="button"
-                          className="like-nudge-close"
-                          aria-label="온라인 좋아요 안내 닫기"
-                          onClick={() => setLikePromptSlug(null)}
-                        >
-                          <X />
-                        </button>
-                      </div>
-                    )}
                     <div className="sr-only" role="status">
                       {opening ? `${name} 미리보기를 여는 중` : sharing || checking ? `${name} 파일을 불러오는 중` : ''}
                     </div>
@@ -938,7 +959,7 @@ export function GalleryView() {
                     text={
                       githubUser
                         ? `GitHub @${githubUser.login} 계정이 연결되어 하트를 누르면 GitHub 이슈 리액션에 바로 저장됩니다.`
-                        : '온라인 좋아요는 GitHub 이슈 리액션(❤️·👍)과 테마 저장소 Star로 실시간 집계됩니다.'
+                        : '비로그인 웹 좋아요도 모든 유저에게 실시간 합산되며 GitHub 이슈 아카이브·리액션(❤️·👍)·저장소 Star와 통합 집계됩니다.'
                     }
                   />
                 </p>
