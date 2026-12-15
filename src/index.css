@@ -684,6 +684,19 @@ label:has(input.sr-only:focus-visible) {
   font-weight: 700;
   letter-spacing: .09em;
 }
+.theme-up-badge {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--dw-color-danger);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .04em;
+  line-height: 1.5;
+  vertical-align: 1px;
+}
 .theme-info:not([open]) .theme-series {
   overflow: hidden;
   text-overflow: ellipsis;

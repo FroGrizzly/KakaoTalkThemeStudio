@@ -72,6 +72,8 @@ export interface GalleryThemeEntry {
   };
   likes?: GalleryThemeLikes;
   updatedAt?: string;
+  /** Latest commit that changed the .ktheme or the Android theme folder. */
+  themeUpdatedAt?: string;
 }
 
 export interface GalleryIndex {

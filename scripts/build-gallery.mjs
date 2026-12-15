@@ -44,6 +44,21 @@ async function fetchJsonOrNull(url, useApiHeaders = false) {
   }
 }
 
+// Latest commit date touching the shipped theme files. README or manifest edits don't count,
+// so the gallery "UP" badge only lights up when the theme itself changed.
+async function themeFilesUpdatedAt(fullName, branch, paths) {
+  const dates = [];
+  for (const path of paths) {
+    const commits = await fetchJsonOrNull(
+      `https://api.github.com/repos/${fullName}/commits?sha=${encodeURIComponent(branch)}&path=${encodeURIComponent(path)}&per_page=1`,
+      true,
+    );
+    const date = Array.isArray(commits) ? commits[0]?.commit?.committer?.date : undefined;
+    if (date) dates.push(date);
+  }
+  return dates.sort().at(-1);
+}
+
 async function urlExists(url) {
   try {
     const res = await fetch(url, {
@@ -273,6 +288,11 @@ try {
       .replace(/[^a-z0-9-]+/g, '-')
       .replace(/^-+|-+$/g, '');
 
+    const themeUpdatedAt = await themeFilesUpdatedAt(fullName, rawRef, [
+      cleanKthemePath,
+      ...(hasAndroid ? [`${androidDir}/app/src/main/theme`] : []),
+    ]);
+
     const likeIssue = likeIssuesBySlug.get(slug);
     const stars = Number(repoMeta?.stargazers_count ?? 0);
     const reactions = Number(likeIssue?.reactions ?? 0);
@@ -331,6 +351,7 @@ try {
       },
       likes,
       updatedAt: repoMeta?.pushed_at || repoMeta?.updated_at || new Date().toISOString(),
+      ...(themeUpdatedAt ? { themeUpdatedAt } : {}),
     });
   }
 

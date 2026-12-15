@@ -74,6 +74,7 @@ import {
 } from '../core/remoteThemeLoader';
 import { runViewTransition } from '../core/viewTransition';
 import { useFlipGrid } from '../hooks/useFlipGrid';
+import { isRecentlyUpdated } from '../core/galleryBadges';
 import { useStudioStore } from '../store/useStudioStore';
 import { RhythmText } from './RhythmText';
 import { ThemeSubmitModal } from './ThemeSubmitModal';
@@ -1100,6 +1101,9 @@ export function GalleryView() {
                         {urls.iconPreview && <img className="theme-icon" src={urls.iconPreview} alt="" onError={(e) => { e.currentTarget.hidden = true; }} />}
                         <span className="min-w-0 flex-1">
                           <span className="theme-series">
+                            {theme.source !== 'local-device' && isRecentlyUpdated(theme) && (
+                              <span className="theme-up-badge" title="하루 안에 업데이트된 테마예요">UP</span>
+                            )}
                             <RhythmText text={`${series}${theme.source === 'local-device' ? ' · 내 기기' : ''}`} />
                           </span>
                           <span className="theme-title"><RhythmText text={title} /></span>

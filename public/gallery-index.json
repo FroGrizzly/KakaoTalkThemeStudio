@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-15T04:48:22.029Z",
+  "generatedAt": "2026-12-15T04:56:50.684Z",
   "registryUrl": "https://github.com/FroGrizzly/KakaoTalkThemeStudio/blob/main/registry/themes.json",
   "themes": [
     {
@@ -70,7 +70,8 @@
         "anon": 1,
         "total": 1
       },
-      "updatedAt": "2026-12-15T01:10:41Z"
+      "updatedAt": "2026-12-15T01:10:41Z",
+      "themeUpdatedAt": "2026-12-15T01:10:31Z"
     },
     {
       "slug": "frogrizzly-kakaotalktheme-rescene-grizzly-wolyeong",
@@ -127,7 +128,8 @@
         "anon": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-15T04:45:35Z"
+      "updatedAt": "2026-12-15T04:45:35Z",
+      "themeUpdatedAt": "2026-12-15T04:45:32Z"
     },
     {
       "slug": "frogrizzly-kakaotalktheme-rescene-litmet",
@@ -188,7 +190,8 @@
         "anon": 2,
         "total": 2
       },
-      "updatedAt": "2026-12-13T02:17:37Z"
+      "updatedAt": "2026-12-13T02:17:37Z",
+      "themeUpdatedAt": "2026-12-13T02:17:34Z"
     },
     {
       "slug": "frogrizzly-kakaotalktheme-rescene-liv",
@@ -247,7 +250,8 @@
         "anon": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-13T02:17:41Z"
+      "updatedAt": "2026-12-13T02:17:41Z",
+      "themeUpdatedAt": "2026-12-13T02:17:38Z"
     },
     {
       "slug": "frogrizzly-kakaotalktheme-rescene-may",
@@ -306,7 +310,8 @@
         "anon": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-13T02:17:44Z"
+      "updatedAt": "2026-12-13T02:17:44Z",
+      "themeUpdatedAt": "2026-12-13T02:17:41Z"
     },
     {
       "slug": "frogrizzly-kakaotalktheme-rescene-minami",
@@ -368,7 +373,8 @@
         "anon": 3,
         "total": 3
       },
-      "updatedAt": "2026-12-14T08:41:33Z"
+      "updatedAt": "2026-12-14T08:41:33Z",
+      "themeUpdatedAt": "2026-12-14T08:41:28Z"
     },
     {
       "slug": "frogrizzly-kakaotalktheme-rescene-woni",
@@ -429,7 +435,8 @@
         "anon": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-13T05:01:53Z"
+      "updatedAt": "2026-12-13T05:01:53Z",
+      "themeUpdatedAt": "2026-12-13T04:51:00Z"
     },
     {
       "slug": "frogrizzly-kakaotalktheme-rescene-zenatrot",
@@ -492,7 +499,8 @@
         "anon": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-13T02:32:30Z"
+      "updatedAt": "2026-12-13T02:32:30Z",
+      "themeUpdatedAt": "2026-12-13T02:32:27Z"
     }
   ]
 }
