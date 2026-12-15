@@ -24,6 +24,13 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
+  DEFAULT_GALLERY_SORT,
+  GALLERY_SORT_OPTIONS,
+  isGallerySortOption,
+  sortGalleryThemes,
+  type GallerySortOption,
+} from '../core/gallerySort';
+import {
   isPublicGalleryEntry,
   isTrustedThemeUrl,
   type GalleryIndex,
@@ -90,7 +97,7 @@ export function GalleryView() {
 
   const [query, setQuery] = useState('');
   const [styleFilter, setStyleFilter] = useState<'all' | 'dark' | 'light' | 'liked'>('all');
-  const [sortBy, setSortBy] = useState<'default' | 'popular'>('default');
+  const [sortBy, setSortBy] = useState<GallerySortOption>(DEFAULT_GALLERY_SORT);
   const [busyKey, setBusyKey] = useState<string | null>(null);
 
   const [liveLikes, setLiveLikes] = useState<LiveGitHubLikesSnapshot | null>(null);
@@ -292,13 +299,7 @@ export function GalleryView() {
         t.tags.some((tag) => tag.toLowerCase().includes(q))
       );
     });
-    if (sortBy === 'popular') {
-      return [...list].sort((a, b) => {
-        const diff = (likesBySlug[b.slug]?.displayCount ?? 0) - (likesBySlug[a.slug]?.displayCount ?? 0);
-        return diff !== 0 ? diff : a.name.localeCompare(b.name, 'ko');
-      });
-    }
-    return list;
+    return sortGalleryThemes(list, sortBy, (theme) => likesBySlug[theme.slug]?.displayCount ?? 0);
   }, [allMergedThemes, likesBySlug, query, styleFilter, sortBy]);
 
   const handleToggleLike = async (theme: GalleryThemeEntry) => {
@@ -592,12 +593,12 @@ export function GalleryView() {
   const resetFilters = () => {
     setQuery('');
     setStyleFilter('all');
-    setSortBy('default');
+    setSortBy(DEFAULT_GALLERY_SORT);
     searchInput.current?.focus();
   };
   const totalThemeCount = allMergedThemes.length;
   const hasThemes = totalThemeCount > 0;
-  const hasActiveFilter = query.trim().length > 0 || styleFilter !== 'all' || sortBy !== 'default';
+  const hasActiveFilter = query.trim().length > 0 || styleFilter !== 'all';
   const activeFilterSummary = [
     query.trim() ? `‘${query.trim()}’` : null,
     styleFilter === 'light'
@@ -607,7 +608,6 @@ export function GalleryView() {
         : styleFilter === 'liked'
           ? '좋아요한 테마'
           : null,
-    sortBy === 'popular' ? '인기순' : null,
   ]
     .filter(Boolean)
     .join(' · ');
@@ -667,14 +667,23 @@ export function GalleryView() {
               </button>
             ))}
           </div>
-          <button
-            type="button"
-            className="gallery-btn gallery-sort-btn"
-            aria-pressed={sortBy === 'popular'}
-            onClick={() => setSortBy((prev) => (prev === 'popular' ? 'default' : 'popular'))}
-          >
-            <ArrowUpDown /><RhythmText text={sortBy === 'popular' ? '인기순' : '기본순'} />
-          </button>
+          <label className="gallery-sort" data-custom-sort={sortBy !== DEFAULT_GALLERY_SORT ? 'true' : undefined}>
+            <ArrowUpDown className="gallery-sort-icon" aria-hidden="true" />
+            <select
+              aria-label="테마 정렬 기준"
+              value={sortBy}
+              onChange={(e) => {
+                if (isGallerySortOption(e.target.value)) setSortBy(e.target.value);
+              }}
+            >
+              {GALLERY_SORT_OPTIONS.map((option) => (
+                <option key={option.id} value={option.id}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+            <ChevronDown className="gallery-sort-chevron" aria-hidden="true" />
+          </label>
           <button
             type="button"
             className="gallery-btn create-theme"
