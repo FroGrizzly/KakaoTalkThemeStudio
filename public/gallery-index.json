@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-15T04:36:22.447Z",
+  "generatedAt": "2026-12-15T04:48:22.029Z",
   "registryUrl": "https://github.com/FroGrizzly/KakaoTalkThemeStudio/blob/main/registry/themes.json",
   "themes": [
     {
@@ -59,7 +59,7 @@
         "errors": 0,
         "warnings": 0,
         "infos": 4,
-        "passedChecks": 120,
+        "passedChecks": 119,
         "kthemeBytes": 5495103
       },
       "likes": {
@@ -82,7 +82,7 @@
       "summary": "《남주의 첫날밤을 가져버렸다》에서 영감을 받은 월영 그림자극. 달빛 아래 차선책과 이번을 붉은 실로 잇는 다크 테마입니다.",
       "author": "FroGrizzly (KakaoTalk Theme Studio)",
       "themeId": "com.kakao.talk.theme.moonlitbam",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "styleMode": "dark",
       "tags": [
         "밤밤밤",
@@ -104,20 +104,20 @@
         "android": true
       },
       "urls": {
-        "kthemeRaw": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Grizzly-Wolyeong/c04ba463ecda9d90fcc72d03f9daeef3ee1f7ff3/ios/grizzly-wolyeong.ktheme",
-        "androidSplashRaw": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Grizzly-Wolyeong/c04ba463ecda9d90fcc72d03f9daeef3ee1f7ff3/android/app/src/main/theme/drawable-xxhdpi/theme_splash_image.png",
+        "kthemeRaw": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Grizzly-Wolyeong/7875710108a1717af4e4b80d5f0158c269de7200/ios/grizzly-wolyeong.ktheme",
+        "androidSplashRaw": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Grizzly-Wolyeong/7875710108a1717af4e4b80d5f0158c269de7200/android/app/src/main/theme/drawable-xxhdpi/theme_splash_image.png",
         "creditsUrl": "https://github.com/FroGrizzly/KakaoTalkTheme-RESCENE-Grizzly-Wolyeong/blob/main/CREDITS.md",
-        "iconPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Grizzly-Wolyeong/c04ba463ecda9d90fcc72d03f9daeef3ee1f7ff3/previews/theme-icon.png",
-        "chatPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Grizzly-Wolyeong/c04ba463ecda9d90fcc72d03f9daeef3ee1f7ff3/previews/chat.jpg",
-        "passcodePreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Grizzly-Wolyeong/c04ba463ecda9d90fcc72d03f9daeef3ee1f7ff3/previews/passcode.jpg",
-        "splashPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Grizzly-Wolyeong/c04ba463ecda9d90fcc72d03f9daeef3ee1f7ff3/previews/splash.jpg"
+        "iconPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Grizzly-Wolyeong/7875710108a1717af4e4b80d5f0158c269de7200/previews/theme-icon.png",
+        "chatPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Grizzly-Wolyeong/7875710108a1717af4e4b80d5f0158c269de7200/previews/chat.jpg",
+        "passcodePreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Grizzly-Wolyeong/7875710108a1717af4e4b80d5f0158c269de7200/previews/passcode.jpg",
+        "splashPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Grizzly-Wolyeong/7875710108a1717af4e4b80d5f0158c269de7200/previews/splash.jpg"
       },
       "validation": {
         "errors": 0,
         "warnings": 0,
         "infos": 4,
-        "passedChecks": 120,
-        "kthemeBytes": 5508967
+        "passedChecks": 119,
+        "kthemeBytes": 5508975
       },
       "likes": {
         "issueNumber": 5,
@@ -127,7 +127,7 @@
         "anon": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-15T04:35:11Z"
+      "updatedAt": "2026-12-15T04:45:35Z"
     },
     {
       "slug": "frogrizzly-kakaotalktheme-rescene-litmet",
@@ -177,7 +177,7 @@
         "errors": 0,
         "warnings": 0,
         "infos": 3,
-        "passedChecks": 116,
+        "passedChecks": 115,
         "kthemeBytes": 2929362
       },
       "likes": {
@@ -236,7 +236,7 @@
         "errors": 0,
         "warnings": 0,
         "infos": 4,
-        "passedChecks": 120,
+        "passedChecks": 119,
         "kthemeBytes": 5727570
       },
       "likes": {
@@ -295,7 +295,7 @@
         "errors": 0,
         "warnings": 0,
         "infos": 4,
-        "passedChecks": 120,
+        "passedChecks": 119,
         "kthemeBytes": 5797425
       },
       "likes": {
@@ -357,7 +357,7 @@
         "errors": 0,
         "warnings": 0,
         "infos": 4,
-        "passedChecks": 120,
+        "passedChecks": 119,
         "kthemeBytes": 6005417
       },
       "likes": {
@@ -418,7 +418,7 @@
         "errors": 0,
         "warnings": 0,
         "infos": 4,
-        "passedChecks": 118,
+        "passedChecks": 117,
         "kthemeBytes": 5464627
       },
       "likes": {
@@ -481,7 +481,7 @@
         "errors": 0,
         "warnings": 0,
         "infos": 3,
-        "passedChecks": 118,
+        "passedChecks": 117,
         "kthemeBytes": 2936806
       },
       "likes": {
