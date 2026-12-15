@@ -45,7 +45,7 @@ export function checkInputContrast(colors: InputPalette, issues: ValidationIssue
       id, category: 'contrast', severity: 'warning', platform: index ? 'ios' : platform,
       title: `입력창 대비 부족: ${label}${index ? ' (반투명 배경 가정)' : ''} ${ratio.toFixed(2)}:1`,
       detail: [
-        key === 'inputAccent' && 'iOS에서 버튼색이 입력 글자에 사용될 경우를 검사합니다.',
+        key === 'inputAccent' && 'iOS 앱은 이 버튼색으로 입력 글자와 안내 문구(메시지 입력)를 그립니다.',
         index && '입력창 배경을 채팅방 배경색 위에 불투명도 50%로 합성한 예상값입니다.',
         `글자색 ${fg}과 배경색 ${backgrounds[index]}의 대비가 4.5:1 미만입니다.`,
         safe && `추천 글자색: ${suggestion}`,
@@ -55,10 +55,12 @@ export function checkInputContrast(colors: InputPalette, issues: ValidationIssue
     });
   }
 
-  check('contrast-input-text', '입력 글자와 입력란', colors.inputText, 'inputText',
-    source === 'studio' ? 'both' : source, fieldBg, source !== 'android');
+  // iOS never reads -ios-input-field-text-color: the input text uses -ios-button-text-color.
+  if (source !== 'ios') {
+    check('contrast-input-text', 'Android 입력 글자와 입력란', colors.inputText, 'inputText', 'android', fieldBg);
+  }
   if (source !== 'android') {
-    check('contrast-input-accent', 'iOS 버튼색과 입력란', colors.inputAccent, 'inputAccent', 'ios', fieldBg, true);
+    check('contrast-input-accent', 'iOS 입력 글자(버튼색)와 입력란', colors.inputAccent, 'inputAccent', 'ios', fieldBg, true);
   }
   if (source !== 'ios') {
     check('contrast-input-bar', 'Android 입력바 글자와 배경',

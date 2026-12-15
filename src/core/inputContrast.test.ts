@@ -24,8 +24,9 @@ it('warns about pale iOS input accents even when the declared text passes', asyn
 
 it('checks the translucent chat backdrop and the actual alpha of the input field', () => {
   const theme = cloneThemeProject(THEME_PRESETS[0].project);
-  Object.assign(theme.colors, { inputFieldBg: '#FFFFFF', chatBg: '#000000', inputText: '#666666' });
-  const warning = () => validateThemeProject(theme).issues.find(i => i.id === 'contrast-input-text');
+  // iOS draws the input text with -ios-button-text-color (inputAccent).
+  Object.assign(theme.colors, { inputFieldBg: '#FFFFFF', chatBg: '#000000', inputAccent: '#666666' });
+  const warning = () => validateThemeProject(theme).issues.find(i => i.id === 'contrast-input-accent');
   expect(warning()?.title).toContain('반투명');
   theme.colors.chatBg = '#FFFFFF';
   expect(warning()).toBeUndefined();

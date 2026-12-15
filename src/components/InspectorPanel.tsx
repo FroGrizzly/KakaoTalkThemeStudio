@@ -103,8 +103,13 @@ export const COLOR_GROUPS: Array<{ title: string; fields: ColorFieldDef[] }> = [
       },
       { key: 'inputBarBg', label: '입력바 배경' },
       { key: 'inputFieldBg', label: '입력창 배경' },
-      { key: 'inputText', label: '입력창 글자', contrastAgainst: 'inputFieldBg', minRatio: 4.5 },
-      { key: 'inputAccent', label: '입력바 아이콘' },
+      { key: 'inputText', label: 'Android 입력창 글자', contrastAgainst: 'inputBarBg', minRatio: 4.5 },
+      {
+        key: 'inputAccent',
+        label: 'iOS 입력 글자·안내 문구·아이콘',
+        contrastAgainst: 'inputFieldBg',
+        minRatio: 4.5,
+      },
     ],
   },
   {

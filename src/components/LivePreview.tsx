@@ -388,6 +388,8 @@ function PhoneMockup({
   const inputButtonBg = isLightColor(colors.inputBarBg)
     ? 'rgba(0, 0, 0, 0.06)'
     : 'rgba(255, 255, 255, 0.10)';
+  // iOS app reads -ios-button-text-color for the input text and placeholder (ChatInputBarView+Style).
+  const inputTextColor = os === 'ios' ? colors.inputAccent : colors.inputText;
 
   // Members show their own photo; everyone else falls back to the theme's default profile image.
   const renderAvatar = (name: string, sizeClass: string, radiusClass: string, alt: string) =>
@@ -1095,11 +1097,30 @@ function PhoneMockup({
               >
                 <Plus className="h-4 w-4" />
               </span>
+              {/* iOS draws the text inside an input field (-ios-input-field-background-color);
+                  Android puts it straight on the input bar. iOS colors the typed text and
+                  the placeholder with -ios-button-text-color (inputAccent) and never reads
+                  -ios-input-field-text-color. */}
               <span
-                className="min-w-0 flex-1 truncate text-xs"
-                style={{ color: colors.inputText, opacity: typed ? 1 : 0.55 }}
+                className={`flex min-w-0 flex-1 items-center gap-1 ${
+                  os === 'ios' ? 'h-7 rounded-full py-1 pr-0.5 pl-3' : ''
+                }`}
+                style={os === 'ios' ? { backgroundColor: colors.inputFieldBg } : undefined}
               >
-                {typed ? '카카오톡 테마' : '메시지 입력'}
+                <span
+                  className="min-w-0 flex-1 truncate text-xs"
+                  style={{ color: inputTextColor, opacity: typed ? 1 : 0.55 }}
+                >
+                  {typed ? '카카오톡 테마' : '메시지 입력'}
+                </span>
+                {!typed && os === 'ios' && (
+                  <span
+                    className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full"
+                    style={{ color: colors.inputAccent }}
+                  >
+                    <Smile className="h-4 w-4" />
+                  </span>
+                )}
               </span>
               {typed ? (
                 <span
@@ -1109,17 +1130,23 @@ function PhoneMockup({
                   <ArrowUp className="h-4 w-4" strokeWidth={2.6} />
                 </span>
               ) : (
-                <span
-                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full"
-                  style={{ backgroundColor: inputButtonBg, color: colors.inputAccent }}
-                >
-                  <Smile className="h-4 w-4" />
-                </span>
+                os !== 'ios' && (
+                  <span
+                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full"
+                    style={{ backgroundColor: inputButtonBg, color: colors.inputAccent }}
+                  >
+                    <Smile className="h-4 w-4" />
+                  </span>
+                )
               )}
             </button>
             {showContrast && (
               <div className="pointer-events-none absolute right-2 bottom-12">
-                <ContrastPill fg={colors.inputText} bg={colors.inputBarBg} label="입력 글자" />
+                <ContrastPill
+                  fg={inputTextColor}
+                  bg={os === 'ios' ? colors.inputFieldBg : colors.inputBarBg}
+                  label="입력 글자"
+                />
               </div>
             )}
           </div>
