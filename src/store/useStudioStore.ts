@@ -1,3 +1,4 @@
+import { bumpedMeta, recordExportBaseline } from '../core/versionBump';
 import { create } from 'zustand';
 import {
   deleteAssetFromIdb,
@@ -118,6 +119,8 @@ interface StudioState {
   setStatusMessage: (msg: StudioState['statusMessage']) => void;
 
   updateMeta: <K extends keyof ThemeMeta>(key: K, value: ThemeMeta[K]) => void;
+  /** Raises version (last number) and Android versionCode by one, as one undo step. */
+  bumpVersion: () => void;
   updateColor: <K extends keyof ThemeColors>(key: K, value: ThemeColors[K]) => void;
   updateBubbles: (patch: Partial<BubbleConfig>) => void;
   updateBubbleInset: (edge: keyof BubbleConfig['insets'], value: number) => void;
@@ -214,6 +217,12 @@ export const useStudioStore = create<StudioState>((set, get) => {
       pushHistory(next);
     },
 
+    bumpVersion: () => {
+      const next = cloneThemeProject(get().project);
+      Object.assign(next.meta, bumpedMeta(next.meta));
+      pushHistory(next);
+    },
+
     updateColor: (key, value) => {
       const next = cloneThemeProject(get().project);
       next.colors[key] = value;
@@ -281,6 +290,8 @@ export const useStudioStore = create<StudioState>((set, get) => {
     loadProject: (project, label) => {
       const next = cloneThemeProject(project);
       pushHistory(next);
+      // Freshly opened = nothing to bump yet; edits from here on make the next export bump.
+      recordExportBaseline(next);
       set({
         mode: 'studio',
         statusMessage: {

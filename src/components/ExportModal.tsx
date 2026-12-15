@@ -16,7 +16,9 @@ import {
   buildKthemeBlob,
   triggerBlobDownload,
 } from '../core/packagers';
+import type { ThemeProject } from '../core/types';
 import { validateThemeProject } from '../core/validator';
+import { bumpedMeta, changedSinceBaseline, recordExportBaseline } from '../core/versionBump';
 import { useStudioStore } from '../store/useStudioStore';
 import { useKnownGalleryThemes } from '../hooks/useKnownGalleryThemes';
 import { DistributionPolicyNotice } from './DistributionPolicyNotice';
@@ -26,6 +28,28 @@ export function ExportModal({ onClose }: { onClose: () => void }) {
   const [busy, setBusy] = useState<'ios' | 'android' | null>(null);
   const [includeWorkflow, setIncludeWorkflow] = useState(true);
   const [includeLegacyTabs, setIncludeLegacyTabs] = useState(true);
+  // Changed since it was opened or last exported → offer (and default to) a version bump.
+  const [changed, setChanged] = useState(() => changedSinceBaseline(project));
+  const [bumpOnExport, setBumpOnExport] = useState(true);
+  // Bumped already in this window (e.g. the share sheet was cancelled): don't bump twice.
+  const [bumped, setBumped] = useState(false);
+  const willBump = changed && bumpOnExport && !bumped;
+  const nextMeta = bumpedMeta(project.meta);
+
+  /** The project to export: bumped first when asked, so every file of this export shares one version. */
+  const projectForExport = (): { exported: ThemeProject; note: string } => {
+    const didBump = willBump;
+    if (didBump) {
+      useStudioStore.getState().bumpVersion();
+      setBumped(true);
+    }
+    const exported = useStudioStore.getState().project;
+    return { exported, note: didBump ? ` 버전을 v${exported.meta.version}로 올렸어요.` : '' };
+  };
+  const markExported = (exported: ThemeProject) => {
+    recordExportBaseline(exported);
+    setChanged(false);
+  };
 
   const knownThemes = useKnownGalleryThemes();
   const report = useMemo(
@@ -50,18 +74,20 @@ export function ExportModal({ onClose }: { onClose: () => void }) {
   const handleDownloadIos = async () => {
     setBusy('ios');
     try {
-      const blob = await buildKthemeBlob(project);
+      const { exported, note } = projectForExport();
+      const blob = await buildKthemeBlob(exported);
       const fileName = `${safeSlug}.ktheme`;
-      const outcome = await shareOrDownloadKtheme(blob, fileName, project.meta.name);
+      const outcome = await shareOrDownloadKtheme(blob, fileName, exported.meta.name);
+      if (outcome !== 'cancelled') markExported(exported);
       if (outcome === 'shared') {
         setStatusMessage({
           kind: 'success',
-          text: `${fileName} 공유 시트를 열었어요. 카카오톡 ‘나와의 채팅’으로 전송해 적용하세요.`,
+          text: `${fileName} 공유 시트를 열었어요. 카카오톡 ‘나와의 채팅’으로 전송해 적용하세요.${note}`,
         });
       } else if (outcome === 'downloaded') {
         setStatusMessage({
           kind: 'success',
-          text: `${fileName} (${(blob.size / 1024).toFixed(1)} KB)을 다운로드했어요.`,
+          text: `${fileName} (${(blob.size / 1024).toFixed(1)} KB)을 다운로드했어요.${note}`,
         });
       }
     } catch {
@@ -74,15 +100,17 @@ export function ExportModal({ onClose }: { onClose: () => void }) {
   const handleDownloadAndroid = async () => {
     setBusy('android');
     try {
-      const blob = await buildAndroidProjectBlob(project, {
+      const { exported, note } = projectForExport();
+      const blob = await buildAndroidProjectBlob(exported, {
         includeGithubWorkflow: includeWorkflow,
         includeLegacyTabAliases: includeLegacyTabs,
       });
       const fileName = `${safeSlug}-android-project.zip`;
       triggerBlobDownload(blob, fileName);
+      markExported(exported);
       setStatusMessage({
         kind: 'success',
-        text: `${fileName} (${(blob.size / 1024).toFixed(1)} KB)을 다운로드했어요.`,
+        text: `${fileName} (${(blob.size / 1024).toFixed(1)} KB)을 다운로드했어요.${note}`,
       });
     } catch {
       setStatusMessage({ kind: 'error', text: 'Android 프로젝트 ZIP 생성에 실패했어요.' });
@@ -92,12 +120,14 @@ export function ExportModal({ onClose }: { onClose: () => void }) {
   };
 
   const handleDownloadJson = () => {
-    const blob = new Blob([JSON.stringify(project, null, 2)], {
+    const { exported, note } = projectForExport();
+    const blob = new Blob([JSON.stringify(exported, null, 2)], {
       type: 'application/json;charset=utf-8',
     });
     const fileName = `${safeSlug}-studio.json`;
     triggerBlobDownload(blob, fileName);
-    setStatusMessage({ kind: 'success', text: `${fileName} 백업 파일을 저장했어요.` });
+    markExported(exported);
+    setStatusMessage({ kind: 'success', text: `${fileName} 백업 파일을 저장했어요.${note}` });
   };
 
   return (
@@ -158,6 +188,27 @@ export function ExportModal({ onClose }: { onClose: () => void }) {
               <strong>{report.summary.passedChecks}건</strong>
             </span>
           </div>
+
+          {changed && !bumped && (
+            <label className="flex cursor-pointer items-start gap-2.5 rounded-2xl border border-sky-200 bg-sky-50/60 p-3.5 text-xs text-text-primary">
+              <input
+                type="checkbox"
+                checked={bumpOnExport}
+                onChange={(e) => setBumpOnExport(e.target.checked)}
+                className="mt-0.5 h-4 w-4 shrink-0 rounded accent-accent"
+              />
+              <span>
+                <span className="font-bold">마지막으로 저장한 뒤 바뀐 내용이 있어요. 버전을 올려서 내보내기</span>
+                <span className="mt-0.5 block font-mono text-[11px] text-text-secondary">
+                  v{project.meta.version} → v{nextMeta.version} · Android versionCode {project.meta.versionCode} →{' '}
+                  {nextMeta.versionCode}
+                </span>
+                <span className="mt-0.5 block text-[11px] text-text-secondary">
+                  Android는 versionCode가 커야 기존 테마 위에 업데이트가 설치돼요.
+                </span>
+              </span>
+            </label>
+          )}
 
           {/* iOS Card */}
           <div className="rounded-2xl border border-border p-4">
