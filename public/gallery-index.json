@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-15T02:09:02.922Z",
+  "generatedAt": "2026-12-15T04:36:22.447Z",
   "registryUrl": "https://github.com/FroGrizzly/KakaoTalkThemeStudio/blob/main/registry/themes.json",
   "themes": [
     {
@@ -67,8 +67,8 @@
         "issueUrl": "https://github.com/FroGrizzly/KakaoTalkThemeStudio/issues/4",
         "reactions": 0,
         "stars": 0,
-        "anon": 0,
-        "total": 0
+        "anon": 1,
+        "total": 1
       },
       "updatedAt": "2026-12-15T01:10:41Z"
     },
@@ -78,7 +78,7 @@
       "repoUrl": "https://github.com/FroGrizzly/KakaoTalkTheme-RESCENE-Grizzly-Wolyeong",
       "branch": "main",
       "visibility": "public",
-      "name": "Grizzly 월영",
+      "name": "밤밤밤 월영",
       "summary": "《남주의 첫날밤을 가져버렸다》에서 영감을 받은 월영 그림자극. 달빛 아래 차선책과 이번을 붉은 실로 잇는 다크 테마입니다.",
       "author": "FroGrizzly (KakaoTalk Theme Studio)",
       "themeId": "com.kakao.talk.theme.moonlitbam",
@@ -104,13 +104,13 @@
         "android": true
       },
       "urls": {
-        "kthemeRaw": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Grizzly-Wolyeong/1277c019d68a8a1b464a31f9cfac6a0d43345a4d/ios/grizzly-wolyeong.ktheme",
-        "androidSplashRaw": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Grizzly-Wolyeong/1277c019d68a8a1b464a31f9cfac6a0d43345a4d/android/app/src/main/theme/drawable-xxhdpi/theme_splash_image.png",
+        "kthemeRaw": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Grizzly-Wolyeong/c04ba463ecda9d90fcc72d03f9daeef3ee1f7ff3/ios/grizzly-wolyeong.ktheme",
+        "androidSplashRaw": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Grizzly-Wolyeong/c04ba463ecda9d90fcc72d03f9daeef3ee1f7ff3/android/app/src/main/theme/drawable-xxhdpi/theme_splash_image.png",
         "creditsUrl": "https://github.com/FroGrizzly/KakaoTalkTheme-RESCENE-Grizzly-Wolyeong/blob/main/CREDITS.md",
-        "iconPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Grizzly-Wolyeong/1277c019d68a8a1b464a31f9cfac6a0d43345a4d/previews/theme-icon.png",
-        "chatPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Grizzly-Wolyeong/1277c019d68a8a1b464a31f9cfac6a0d43345a4d/previews/chat.jpg",
-        "passcodePreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Grizzly-Wolyeong/1277c019d68a8a1b464a31f9cfac6a0d43345a4d/previews/passcode.jpg",
-        "splashPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Grizzly-Wolyeong/1277c019d68a8a1b464a31f9cfac6a0d43345a4d/previews/splash.jpg"
+        "iconPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Grizzly-Wolyeong/c04ba463ecda9d90fcc72d03f9daeef3ee1f7ff3/previews/theme-icon.png",
+        "chatPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Grizzly-Wolyeong/c04ba463ecda9d90fcc72d03f9daeef3ee1f7ff3/previews/chat.jpg",
+        "passcodePreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Grizzly-Wolyeong/c04ba463ecda9d90fcc72d03f9daeef3ee1f7ff3/previews/passcode.jpg",
+        "splashPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Grizzly-Wolyeong/c04ba463ecda9d90fcc72d03f9daeef3ee1f7ff3/previews/splash.jpg"
       },
       "validation": {
         "errors": 0,
@@ -127,7 +127,7 @@
         "anon": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-14T10:12:00Z"
+      "updatedAt": "2026-12-15T04:35:11Z"
     },
     {
       "slug": "frogrizzly-kakaotalktheme-rescene-litmet",
@@ -185,8 +185,8 @@
         "issueUrl": "https://github.com/FroGrizzly/KakaoTalkThemeStudio/issues/6",
         "reactions": 0,
         "stars": 0,
-        "anon": 0,
-        "total": 0
+        "anon": 2,
+        "total": 2
       },
       "updatedAt": "2026-12-13T02:17:37Z"
     },
@@ -365,8 +365,8 @@
         "issueUrl": "https://github.com/FroGrizzly/KakaoTalkThemeStudio/issues/9",
         "reactions": 0,
         "stars": 0,
-        "anon": 2,
-        "total": 2
+        "anon": 3,
+        "total": 3
       },
       "updatedAt": "2026-12-14T08:41:33Z"
     },
