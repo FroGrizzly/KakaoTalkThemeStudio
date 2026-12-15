@@ -1,6 +1,5 @@
 import {
   AlertCircle,
-  ArrowUpDown,
   CheckCircle2,
   Download,
   ExternalLink,
@@ -17,16 +16,17 @@ import {
   Sun,
   X,
   Plus,
+  Radio,
   RefreshCw,
   Search,
   Share,
   Trash2,
+  WifiOff,
 } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   DEFAULT_GALLERY_SORT,
   GALLERY_SORT_OPTIONS,
-  isGallerySortOption,
   sortGalleryThemes,
   type GallerySortOption,
 } from '../core/gallerySort';
@@ -39,10 +39,16 @@ import {
 import {
   clearGitHubLikesToken,
   fetchGitHubAuthUser,
+  fetchLiveAnonLikes,
   fetchLiveGitHubLikes,
   fetchUserHeartReactionsBySlug,
   loadGitHubLikesToken,
+  LIVE_ANON_POLL_INTERVAL_MS,
+  LIVE_GITHUB_POLL_INTERVAL_MS,
+  LIVE_RESUME_MIN_GAP_MS,
   loadLocalLikedSlugs,
+  mergeLiveAnonSnapshot,
+  mergeLiveFullSnapshot,
   resolveThemeLikes,
   saveGitHubLikesToken,
   saveLocalLikedSlugs,
@@ -67,6 +73,7 @@ import {
   loadProjectFromGithubRepo,
 } from '../core/remoteThemeLoader';
 import { runViewTransition } from '../core/viewTransition';
+import { useFlipGrid } from '../hooks/useFlipGrid';
 import { useStudioStore } from '../store/useStudioStore';
 import { RhythmText } from './RhythmText';
 import { ThemeSubmitModal } from './ThemeSubmitModal';
@@ -74,6 +81,91 @@ import { ThemeSubmitModal } from './ThemeSubmitModal';
 function formatBytes(bytes: number): string {
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
   return `${(bytes / 1024 / 1024).toFixed(2)} MB`;
+}
+
+/** How long a like-count highlight stays mounted after a real-time increase. */
+const LIKE_BUMP_MS = 1_200;
+/** A user's own like/unlike within this window is never highlighted as a remote change. */
+const OWN_MUTATION_QUIET_MS = 2_000;
+
+type LiveSyncState = 'connecting' | 'live' | 'delayed' | 'offline';
+
+function formatLiveSyncAge(fetchedAt: number | undefined, now: number): string | null {
+  if (!fetchedAt) return null;
+  const seconds = Math.max(0, Math.round((now - fetchedAt) / 1000));
+  if (seconds < 10) return '방금 갱신';
+  if (seconds < 60) return `${seconds}초 전 갱신`;
+  return `${Math.floor(seconds / 60)}분 전 갱신`;
+}
+
+function readIsOnline(): boolean {
+  return typeof navigator === 'undefined' || navigator.onLine !== false;
+}
+
+function GallerySortControl({
+  value,
+  onChange,
+}: {
+  value: GallerySortOption;
+  onChange: (next: GallerySortOption) => void;
+}) {
+  const groupRef = useRef<HTMLDivElement>(null);
+  const lastValueRef = useRef(value);
+  const [pill, setPill] = useState<{ x: number; w: number; animate: boolean } | null>(null);
+
+  const measurePill = useCallback(
+    (animate: boolean) => {
+      const group = groupRef.current;
+      const active = group?.querySelector<HTMLButtonElement>(`button[data-sort-id="${value}"]`);
+      if (!active) return;
+      const next = { x: active.offsetLeft, w: active.offsetWidth, animate };
+      setPill((prev) =>
+        prev && prev.x === next.x && prev.w === next.w && prev.animate === next.animate ? prev : next,
+      );
+    },
+    [value],
+  );
+
+  // Selection changes slide the pill; the very first paint places it instantly.
+  useLayoutEffect(() => {
+    const animate = lastValueRef.current !== value;
+    lastValueRef.current = value;
+    measurePill(animate);
+  }, [measurePill, value]);
+
+  // Container / viewport / font-load resizes re-measure without transition so
+  // the pill tracks the active segment exactly instead of lagging behind.
+  useEffect(() => {
+    const group = groupRef.current;
+    if (!group || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(() => measurePill(false));
+    observer.observe(group);
+    group.querySelectorAll('button').forEach((button) => observer.observe(button));
+    return () => observer.disconnect();
+  }, [measurePill]);
+
+  return (
+    <div ref={groupRef} role="group" aria-label="테마 정렬 기준" className="gallery-sort">
+      <span
+        className="gallery-sort-indicator"
+        aria-hidden="true"
+        data-ready={pill ? 'true' : undefined}
+        data-instant={pill && !pill.animate ? 'true' : undefined}
+        style={pill ? { width: `${pill.w}px`, transform: `translate3d(${pill.x}px, 0, 0)` } : undefined}
+      />
+      {GALLERY_SORT_OPTIONS.map((option) => (
+        <button
+          key={option.id}
+          type="button"
+          data-sort-id={option.id}
+          aria-pressed={value === option.id}
+          onClick={() => onChange(option.id)}
+        >
+          {option.label}
+        </button>
+      ))}
+    </div>
+  );
 }
 
 export function GalleryView() {
@@ -102,6 +194,39 @@ export function GalleryView() {
 
   const [liveLikes, setLiveLikes] = useState<LiveGitHubLikesSnapshot | null>(null);
   const [refreshingLikes, setRefreshingLikes] = useState(false);
+  const [isOnline, setIsOnline] = useState(readIsOnline);
+  const [anonThrottled, setAnonThrottled] = useState(false);
+  const [liveClock, setLiveClock] = useState(() => Date.now());
+  const [likeBumps, setLikeBumps] = useState<Record<string, number>>({});
+
+  // Linearizability guard: every like/unlike bumps a monotonic epoch for its
+  // slug (on start AND on settle). A poll that captured an older epoch must
+  // not overwrite those slugs, nor any slug whose mutation is still in flight.
+  const mutationEpochRef = useRef(0);
+  const slugMutationEpochRef = useRef(new Map<string, number>());
+  const slugMutationAtRef = useRef(new Map<string, number>());
+  const inFlightLikeSlugsRef = useRef(new Set<string>());
+  const fullRefreshInFlightRef = useRef<Promise<LiveGitHubLikesSnapshot> | null>(null);
+  const lastFullRefreshAtRef = useRef(0);
+  const anonPollInFlightRef = useRef(false);
+  const anonBackoffUntilRef = useRef(0);
+  const liveBumpArmedRef = useRef(false);
+
+  const markLikeMutation = useCallback((slug: string, phase: 'start' | 'settle') => {
+    mutationEpochRef.current += 1;
+    slugMutationEpochRef.current.set(slug, mutationEpochRef.current);
+    slugMutationAtRef.current.set(slug, Date.now());
+    if (phase === 'start') inFlightLikeSlugsRef.current.add(slug);
+    else inFlightLikeSlugsRef.current.delete(slug);
+  }, []);
+
+  const collectProtectedSlugs = useCallback((startEpoch: number) => {
+    const guarded = new Set(inFlightLikeSlugsRef.current);
+    for (const [slug, epoch] of slugMutationEpochRef.current) {
+      if (epoch > startEpoch) guarded.add(slug);
+    }
+    return guarded;
+  }, []);
   const [localLikedSlugs, setLocalLikedSlugs] = useState<Set<string>>(() => loadLocalLikedSlugs());
   const [offlinePendingDeltas, setOfflinePendingDeltas] = useState<Record<string, number>>({});
   const [githubToken, setGithubToken] = useState<string>(() => loadGitHubLikesToken());
@@ -175,40 +300,134 @@ export function GalleryView() {
   );
 
   const refreshLiveLikes = useCallback(
-    async (force = false, tokenOverride?: string) => {
+    (force = false, tokenOverride?: string, silent = false): Promise<LiveGitHubLikesSnapshot> => {
+      // Background ticks share an in-flight full refresh instead of stacking requests.
+      if (silent && fullRefreshInFlightRef.current) return fullRefreshInFlightRef.current;
       const activeToken = tokenOverride !== undefined ? tokenOverride : githubToken;
-      setRefreshingLikes(true);
-      try {
-        const snap = await fetchLiveGitHubLikes({
-          token: activeToken || undefined,
-          force,
-          owners: publicOwners,
-          slugs: publicSlugs,
-        });
-        setLiveLikes(snap);
-        return snap;
-      } finally {
-        setRefreshingLikes(false);
-      }
+      const startEpoch = mutationEpochRef.current;
+      lastFullRefreshAtRef.current = Date.now();
+      if (!silent) setRefreshingLikes(true);
+      const run = (async () => {
+        try {
+          const snap = await fetchLiveGitHubLikes({
+            token: activeToken || undefined,
+            force,
+            owners: publicOwners,
+            slugs: publicSlugs,
+          });
+          const protectedSlugs = collectProtectedSlugs(startEpoch);
+          liveBumpArmedRef.current = true;
+          setLiveLikes((prev) => mergeLiveFullSnapshot(prev, snap, protectedSlugs));
+          setLiveClock(Date.now());
+          return snap;
+        } finally {
+          if (!silent) setRefreshingLikes(false);
+        }
+      })();
+      fullRefreshInFlightRef.current = run;
+      run
+        .finally(() => {
+          if (fullRefreshInFlightRef.current === run) fullRefreshInFlightRef.current = null;
+        })
+        .catch(() => {});
+      return run;
     },
-    [githubToken, publicOwners, publicSlugs],
+    [githubToken, publicOwners, publicSlugs, collectProtectedSlugs],
   );
 
   useEffect(() => {
     if (publicThemes.length === 0) return;
-    void refreshLiveLikes(false);
+    refreshLiveLikes(false).catch(() => {});
   }, [publicThemes.length, refreshLiveLikes]);
 
-  // Auto-refresh live GitHub counts when returning from GitHub after tapping ❤️
+  const publicSlugsRef = useRef(publicSlugs);
+  const refreshLiveLikesRef = useRef(refreshLiveLikes);
   useEffect(() => {
-    const handleVisibility = () => {
-      if (document.visibilityState === 'visible' && publicThemes.length > 0) {
-        void refreshLiveLikes(true);
+    publicSlugsRef.current = publicSlugs;
+    refreshLiveLikesRef.current = refreshLiveLikes;
+  }, [publicSlugs, refreshLiveLikes]);
+
+  // Real-time sync: cheap anonymous-counter polls every 15s, a gentle full
+  // GitHub refresh every 3min, plus throttled refreshes on resume events.
+  // Everything pauses while the tab is hidden or the device is offline.
+  useEffect(() => {
+    let disposed = false;
+    const canSync = () =>
+      document.visibilityState === 'visible' && readIsOnline() && publicSlugsRef.current.length > 0;
+
+    const pollAnon = async () => {
+      if (!canSync() || anonPollInFlightRef.current || fullRefreshInFlightRef.current) {
+        setLiveClock(Date.now());
+        return;
+      }
+      if (Date.now() < anonBackoffUntilRef.current) return;
+      anonPollInFlightRef.current = true;
+      const startEpoch = mutationEpochRef.current;
+      try {
+        const update = await fetchLiveAnonLikes({ slugs: publicSlugsRef.current });
+        if (disposed) return;
+        setAnonThrottled(update.rateLimited);
+        if (update.rateLimited) {
+          anonBackoffUntilRef.current = Date.now() + LIVE_ANON_POLL_INTERVAL_MS * 4;
+        }
+        if (Object.keys(update.anonBySlug).length === 0) return;
+        const protectedSlugs = collectProtectedSlugs(startEpoch);
+        liveBumpArmedRef.current = true;
+        setLiveLikes((prev) => mergeLiveAnonSnapshot(prev, update, protectedSlugs));
+      } catch {
+        // Network hiccup: keep the last known counts and try again next tick.
+      } finally {
+        anonPollInFlightRef.current = false;
+        if (!disposed) setLiveClock(Date.now());
       }
     };
+
+    const pollGitHub = () => {
+      if (!canSync()) return;
+      refreshLiveLikesRef.current(true, undefined, true).catch(() => {});
+    };
+
+    const resume = () => {
+      if (!canSync()) return;
+      if (Date.now() - lastFullRefreshAtRef.current < LIVE_RESUME_MIN_GAP_MS) return;
+      pollGitHub();
+    };
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') resume();
+    };
+    const handleOnline = () => {
+      setIsOnline(true);
+      resume();
+    };
+    const handleOffline = () => setIsOnline(false);
+
+    const anonTimer = window.setInterval(() => void pollAnon(), LIVE_ANON_POLL_INTERVAL_MS);
+    const githubTimer = window.setInterval(pollGitHub, LIVE_GITHUB_POLL_INTERVAL_MS);
     document.addEventListener('visibilitychange', handleVisibility);
-    return () => document.removeEventListener('visibilitychange', handleVisibility);
-  }, [publicThemes.length, refreshLiveLikes]);
+    window.addEventListener('focus', resume);
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+    return () => {
+      disposed = true;
+      window.clearInterval(anonTimer);
+      window.clearInterval(githubTimer);
+      document.removeEventListener('visibilitychange', handleVisibility);
+      window.removeEventListener('focus', resume);
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
+  }, [collectProtectedSlugs]);
+
+  // Issue numbers rarely change; key the reaction lookup on them (not on every
+  // live poll) so real-time ticks never re-query GitHub for the user's hearts.
+  const issueNumbersKey = useMemo(() => {
+    const issueNumbersBySlug: Record<string, number> = {};
+    for (const t of publicThemes) {
+      const num = liveLikes?.issuesBySlug[t.slug]?.issueNumber ?? t.likes?.issueNumber;
+      if (typeof num === 'number') issueNumbersBySlug[t.slug] = num;
+    }
+    return JSON.stringify(issueNumbersBySlug);
+  }, [publicThemes, liveLikes?.issuesBySlug]);
 
   // Resolve authenticated GitHub user & their existing ❤️ reactions across theme-likes issues
   useEffect(() => {
@@ -218,11 +437,7 @@ export function GalleryView() {
       setRemoteReactionIds({});
       return;
     }
-    const issueNumbersBySlug: Record<string, number> = {};
-    for (const t of publicThemes) {
-      const num = liveLikes?.issuesBySlug[t.slug]?.issueNumber ?? t.likes?.issueNumber;
-      if (typeof num === 'number') issueNumbersBySlug[t.slug] = num;
-    }
+    const issueNumbersBySlug = JSON.parse(issueNumbersKey) as Record<string, number>;
 
     setConnectingGithub(true);
     fetchGitHubAuthUser(githubToken)
@@ -250,7 +465,7 @@ export function GalleryView() {
     return () => {
       cancelled = true;
     };
-  }, [githubToken, publicThemes, liveLikes]);
+  }, [githubToken, issueNumbersKey]);
 
   const allMergedThemes = useMemo(() => {
     const publicReposLower = new Set(publicThemes.map((t) => t.repo.toLowerCase()));
@@ -302,6 +517,54 @@ export function GalleryView() {
     return sortGalleryThemes(list, sortBy, (theme) => likesBySlug[theme.slug]?.displayCount ?? 0);
   }, [allMergedThemes, likesBySlug, query, styleFilter, sortBy]);
 
+  const galleryGridRef = useRef<HTMLDivElement>(null);
+  const orderedSlugs = useMemo(() => filteredThemes.map((t) => t.slug), [filteredThemes]);
+  useFlipGrid(galleryGridRef, orderedSlugs);
+
+  // Highlight like counts that rose because of a real-time refresh (other
+  // users' likes) — never the very first snapshot, nor the user's own clicks.
+  const prevDisplayCountsRef = useRef<Record<string, number> | null>(null);
+  const hadLiveSnapshotRef = useRef(false);
+  useEffect(() => {
+    const counts: Record<string, number> = {};
+    for (const [slug, info] of Object.entries(likesBySlug)) counts[slug] = info.displayCount;
+    const prevCounts = prevDisplayCountsRef.current;
+    const wasLive = hadLiveSnapshotRef.current;
+    prevDisplayCountsRef.current = counts;
+    hadLiveSnapshotRef.current = liveLikes !== null;
+    const armed = liveBumpArmedRef.current;
+    liveBumpArmedRef.current = false;
+    if (!armed || !wasLive || !prevCounts) return;
+    const now = Date.now();
+    const bumped = Object.keys(counts).filter((slug) => {
+      const before = prevCounts[slug];
+      if (before === undefined || counts[slug] <= before) return false;
+      if (inFlightLikeSlugsRef.current.has(slug)) return false;
+      return now - (slugMutationAtRef.current.get(slug) ?? 0) > OWN_MUTATION_QUIET_MS;
+    });
+    if (bumped.length === 0) return;
+    setLikeBumps((cur) => {
+      const next = { ...cur };
+      for (const slug of bumped) next[slug] = now;
+      return next;
+    });
+  }, [likesBySlug, liveLikes]);
+
+  useEffect(() => {
+    const stamps = Object.values(likeBumps);
+    if (stamps.length === 0) return;
+    const wait = Math.max(0, Math.min(...stamps) + LIKE_BUMP_MS - Date.now());
+    const timer = window.setTimeout(() => {
+      const cutoff = Date.now() - LIKE_BUMP_MS + 16;
+      setLikeBumps((cur) => {
+        const next: Record<string, number> = {};
+        for (const [slug, stamp] of Object.entries(cur)) if (stamp > cutoff) next[slug] = stamp;
+        return next;
+      });
+    }, wait);
+    return () => window.clearTimeout(timer);
+  }, [likeBumps]);
+
   const handleToggleLike = async (theme: GalleryThemeEntry) => {
     const info = likesBySlug[theme.slug];
     if (!info) return;
@@ -309,6 +572,7 @@ export function GalleryView() {
     // Mode 1: Direct GitHub Issue Reaction API when GitHub token is connected
     if (githubToken && githubUser && typeof info.issueNumber === 'number') {
       setBusyKey(`${theme.slug}:like`);
+      markLikeMutation(theme.slug, 'start');
       try {
         const res = await toggleGitHubIssueHeart({
           issueNumber: info.issueNumber,
@@ -351,6 +615,7 @@ export function GalleryView() {
           text: err instanceof Error ? err.message : 'GitHub 온라인 좋아요 저장에 실패했어요.',
         });
       } finally {
+        markLikeMutation(theme.slug, 'settle');
         setBusyKey(null);
       }
       return;
@@ -365,6 +630,7 @@ export function GalleryView() {
     saveLocalLikedSlugs(next);
 
     setBusyKey(`${theme.slug}:like`);
+    markLikeMutation(theme.slug, 'start');
     try {
       const updated = await toggleAnonymousOnlineLike({
         slug: theme.slug,
@@ -404,6 +670,7 @@ export function GalleryView() {
         text: '네트워크 연결이 원활하지 않아 이 기기에만 임시 반영됐어요.',
       });
     } finally {
+      markLikeMutation(theme.slug, 'settle');
       setBusyKey(null);
     }
   };
@@ -596,6 +863,26 @@ export function GalleryView() {
     setSortBy(DEFAULT_GALLERY_SORT);
     searchInput.current?.focus();
   };
+  const liveSyncState: LiveSyncState = !isOnline
+    ? 'offline'
+    : !liveLikes
+      ? 'connecting'
+      : liveLikes.rateLimited || anonThrottled
+        ? 'delayed'
+        : 'live';
+  const liveSyncLabel = {
+    connecting: '연결 중',
+    live: '실시간',
+    delayed: '지연',
+    offline: '오프라인',
+  }[liveSyncState];
+  const liveSyncAge = formatLiveSyncAge(liveLikes?.fetchedAt, Math.max(liveClock, liveLikes?.fetchedAt ?? 0));
+  const liveSyncTitle =
+    liveSyncState === 'offline'
+      ? '오프라인이라 좋아요 집계를 잠시 멈췄어요.'
+      : liveSyncState === 'delayed'
+        ? '호출 한도에 걸려 좋아요 집계가 잠시 늦어지고 있어요.'
+        : '좋아요가 15초마다 자동으로 갱신돼요.';
   const totalThemeCount = allMergedThemes.length;
   const hasThemes = totalThemeCount > 0;
   const hasActiveFilter = query.trim().length > 0 || styleFilter !== 'all';
@@ -667,23 +954,6 @@ export function GalleryView() {
               </button>
             ))}
           </div>
-          <label className="gallery-sort" data-custom-sort={sortBy !== DEFAULT_GALLERY_SORT ? 'true' : undefined}>
-            <ArrowUpDown className="gallery-sort-icon" aria-hidden="true" />
-            <select
-              aria-label="테마 정렬 기준"
-              value={sortBy}
-              onChange={(e) => {
-                if (isGallerySortOption(e.target.value)) setSortBy(e.target.value);
-              }}
-            >
-              {GALLERY_SORT_OPTIONS.map((option) => (
-                <option key={option.id} value={option.id}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-            <ChevronDown className="gallery-sort-chevron" aria-hidden="true" />
-          </label>
           <button
             type="button"
             className="gallery-btn create-theme"
@@ -696,6 +966,42 @@ export function GalleryView() {
             <Plus /><RhythmText text="테마 만들기" />
           </button>
         </div>
+        {hasThemes && !loadingIndex && !loadError && (
+          <div className="gallery-results-bar">
+            <GallerySortControl value={sortBy} onChange={setSortBy} />
+            <div className="gallery-live" data-state={liveSyncState}>
+              <span className="gallery-live-status" title={liveSyncTitle}>
+                {liveSyncState === 'offline' ? (
+                  <WifiOff aria-hidden="true" />
+                ) : liveSyncState === 'delayed' ? (
+                  <AlertCircle aria-hidden="true" />
+                ) : (
+                  <Radio aria-hidden="true" />
+                )}
+                <span className="gallery-live-label">{liveSyncLabel}</span>
+                {liveSyncAge && <span className="gallery-live-age">{liveSyncAge}</span>}
+              </span>
+              <button
+                type="button"
+                className="gallery-btn gallery-live-refresh"
+                disabled={refreshingLikes || !isOnline}
+                aria-busy={refreshingLikes}
+                aria-label={`좋아요 집계 새로고침 (${liveSyncLabel}${liveSyncAge ? `, ${liveSyncAge}` : ''})`}
+                title={liveSyncTitle}
+                onClick={() => {
+                  refreshLiveLikes(true).catch(() => {});
+                }}
+              >
+                {isOnline ? (
+                  <RefreshCw aria-hidden="true" className={refreshingLikes ? 'animate-spin' : undefined} />
+                ) : (
+                  <WifiOff aria-hidden="true" />
+                )}
+                <span className="gallery-live-refresh-text">새로고침</span>
+              </button>
+            </div>
+          </div>
+        )}
         {hasActiveFilter && !loadingIndex && !loadError && filteredThemes.length > 0 && (
           <div className="gallery-active-filter">
             <span>
@@ -736,7 +1042,7 @@ export function GalleryView() {
             </button>
           </div>
         ) : (
-          <div className="gallery-grid">
+          <div ref={galleryGridRef} className="gallery-grid">
             {filteredThemes.map((theme) => {
               const { palette, urls, validation, name } = theme;
               const [series, title] = name.startsWith('RESCENE ')
@@ -890,7 +1196,13 @@ export function GalleryView() {
                           ) : (
                             <Heart className={likeInfo.liked ? 'fill-current' : undefined} />
                           )}
-                          <span className="like-count">{likeInfo.displayCount}</span>
+                          <span
+                            key={likeBumps[theme.slug] ?? 'steady'}
+                            className="like-count"
+                            data-live-bump={likeBumps[theme.slug] ? 'true' : undefined}
+                          >
+                            {likeInfo.displayCount}
+                          </span>
                         </button>
                       )}
                       <button
@@ -976,7 +1288,9 @@ export function GalleryView() {
                   type="button"
                   className="gallery-btn"
                   disabled={refreshingLikes}
-                  onClick={() => void refreshLiveLikes(true)}
+                  onClick={() => {
+                    refreshLiveLikes(true).catch(() => {});
+                  }}
                 >
                   <RefreshCw className={refreshingLikes ? 'animate-spin' : undefined} />
                   <RhythmText text={refreshingLikes ? '불러오는 중' : '실시간 집계 새로고침'} />

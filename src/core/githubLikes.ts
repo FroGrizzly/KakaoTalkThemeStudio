@@ -8,6 +8,14 @@ export const ANON_COUNTER_NAMESPACE = 'frogrizzly-kts-likes-v1';
 const LOCAL_LIKES_KEY = 'kakaotalk-theme-studio:liked-themes:v2';
 const GITHUB_TOKEN_KEY = 'kakaotalk-theme-studio:github-likes-token:v1';
 const CACHE_TTL_MS = 15_000;
+const ANON_BATCH_SIZE = 4;
+
+/** Anonymous PN-counter poll cadence (abacus only — never touches the GitHub REST API). */
+export const LIVE_ANON_POLL_INTERVAL_MS = 15_000;
+/** Full GitHub REST refresh cadence, kept gentle for the 60 req/hr unauthenticated limit. */
+export const LIVE_GITHUB_POLL_INTERVAL_MS = 180_000;
+/** Minimum gap between resume-triggered full refreshes (focus + visibilitychange + online). */
+export const LIVE_RESUME_MIN_GAP_MS = 10_000;
 
 export interface LiveIssueLikeInfo {
   slug: string;
@@ -29,6 +37,12 @@ export interface LiveGitHubLikesSnapshot {
   anonBySlug: Record<string, AnonCounterState>;
   fetchedAt: number;
   rateLimited: boolean;
+}
+
+export interface LiveAnonLikesUpdate {
+  anonBySlug: Record<string, AnonCounterState>;
+  rateLimited: boolean;
+  fetchedAt: number;
 }
 
 export interface GitHubLikesAuthUser {
@@ -307,6 +321,105 @@ export async function toggleAnonymousOnlineLike(params: {
   return nextState;
 }
 
+function normalizeSlugs(slugs: readonly string[]): string[] {
+  return Array.from(new Set(slugs.map((s) => s.trim().toLowerCase()).filter(Boolean)));
+}
+
+async function fetchAnonBySlugBatched(
+  rawSlugs: readonly string[],
+  fetchImpl: typeof fetch,
+): Promise<{ anonBySlug: Record<string, AnonCounterState>; rateLimited: boolean }> {
+  const slugs = normalizeSlugs(rawSlugs);
+  const anonBySlug: Record<string, AnonCounterState> = {};
+  let rateLimited = false;
+  for (let i = 0; i < slugs.length; i += ANON_BATCH_SIZE) {
+    const batch = slugs.slice(i, i + ANON_BATCH_SIZE);
+    const results = await Promise.all(
+      batch.map(async (slug) => ({ slug, res: await fetchAnonCounterForSlug(slug, fetchImpl) })),
+    );
+    for (const { slug, res } of results) {
+      if (res.rateLimited) rateLimited = true;
+      if (res.state) anonBySlug[slug] = res.state;
+    }
+    // Stop hammering a counter service that is already throttling us.
+    if (rateLimited) break;
+  }
+  return { anonBySlug, rateLimited };
+}
+
+/**
+ * Lightweight real-time poll: reads ONLY the anonymous abacus PN-counters
+ * (batched by 4) so a 15s cadence never spends GitHub REST API quota.
+ */
+export async function fetchLiveAnonLikes(params: {
+  slugs: readonly string[];
+  fetchImpl?: typeof fetch;
+}): Promise<LiveAnonLikesUpdate> {
+  const fetchedAt = Date.now();
+  const { anonBySlug, rateLimited } = await fetchAnonBySlugBatched(params.slugs, params.fetchImpl ?? fetch);
+  return { anonBySlug, rateLimited, fetchedAt };
+}
+
+function toProtectedSet(protectedSlugs?: Iterable<string>): ReadonlySet<string> {
+  if (!protectedSlugs) return new Set();
+  return protectedSlugs instanceof Set ? protectedSlugs : new Set(protectedSlugs);
+}
+
+function sameAnonState(a: AnonCounterState | undefined, b: AnonCounterState): boolean {
+  return Boolean(a) && a!.up === b.up && a!.down === b.down && a!.net === b.net;
+}
+
+/**
+ * Merges a fresh anonymous-counter poll into the live snapshot. GitHub issue
+ * reactions and stars are preserved untouched, and any slug in
+ * `protectedSlugs` (a like/unlike that is in flight or landed after this poll
+ * started) keeps its current value so a stale poll never clobbers a newer click.
+ */
+export function mergeLiveAnonSnapshot(
+  prev: LiveGitHubLikesSnapshot | null,
+  update: LiveAnonLikesUpdate,
+  protectedSlugs?: Iterable<string>,
+): LiveGitHubLikesSnapshot {
+  const guard = toProtectedSet(protectedSlugs);
+  const prevAnon = prev?.anonBySlug ?? {};
+  let anonBySlug = prevAnon;
+  for (const [slug, state] of Object.entries(update.anonBySlug)) {
+    if (guard.has(slug) || sameAnonState(prevAnon[slug], state)) continue;
+    if (anonBySlug === prevAnon) anonBySlug = { ...prevAnon };
+    anonBySlug[slug] = state;
+  }
+  return {
+    issuesBySlug: prev?.issuesBySlug ?? {},
+    starsByRepo: prev?.starsByRepo ?? {},
+    anonBySlug,
+    fetchedAt: Math.max(prev?.fetchedAt ?? 0, update.fetchedAt),
+    // `rateLimited` tracks the GitHub REST quota; abacus throttling is reported
+    // on the update itself so callers can back off without a misleading hint.
+    rateLimited: prev?.rateLimited ?? false,
+  };
+}
+
+/**
+ * Applies a full GitHub + anonymous refresh while keeping the current issue
+ * reaction and anonymous counter for every protected slug (same reentrancy
+ * guard as `mergeLiveAnonSnapshot`).
+ */
+export function mergeLiveFullSnapshot(
+  prev: LiveGitHubLikesSnapshot | null,
+  next: LiveGitHubLikesSnapshot,
+  protectedSlugs?: Iterable<string>,
+): LiveGitHubLikesSnapshot {
+  const guard = toProtectedSet(protectedSlugs);
+  if (!prev || guard.size === 0) return next;
+  const issuesBySlug = { ...next.issuesBySlug };
+  const anonBySlug = { ...next.anonBySlug };
+  for (const slug of guard) {
+    if (prev.issuesBySlug[slug]) issuesBySlug[slug] = prev.issuesBySlug[slug];
+    if (prev.anonBySlug[slug]) anonBySlug[slug] = prev.anonBySlug[slug];
+  }
+  return { ...next, issuesBySlug, anonBySlug };
+}
+
 export async function fetchLiveGitHubLikes(options?: {
   token?: string | null;
   force?: boolean;
@@ -328,7 +441,6 @@ export async function fetchLiveGitHubLikes(options?: {
   let rateLimited = false;
   let issuesBySlug: Record<string, LiveIssueLikeInfo> = {};
   const starsByRepo: Record<string, number> = {};
-  const anonBySlug: Record<string, AnonCounterState> = {};
 
   const issuesUrl = `https://api.github.com/repos/${LIKES_STUDIO_REPO}/issues?labels=${encodeURIComponent(LIKES_LABEL)}&state=open&per_page=100`;
   const issuesRes = await doFetch(issuesUrl, { headers }).catch(() => null);
@@ -358,22 +470,12 @@ export async function fetchLiveGitHubLikes(options?: {
   );
 
   // Fetch live anonymous PN-counter totals in gentle batches of 4 to stay well below rate limits
-  const slugs = Array.from(
-    new Set([
-      ...(options?.slugs ?? []),
-      ...Object.keys(issuesBySlug),
-    ].map((s) => s.trim().toLowerCase()).filter(Boolean)),
+  const anon = await fetchAnonBySlugBatched(
+    [...(options?.slugs ?? []), ...Object.keys(issuesBySlug)],
+    doFetch,
   );
-  for (let i = 0; i < slugs.length; i += 4) {
-    const batch = slugs.slice(i, i + 4);
-    const results = await Promise.all(
-      batch.map(async (slug) => ({ slug, res: await fetchAnonCounterForSlug(slug, doFetch) })),
-    );
-    for (const { slug, res } of results) {
-      if (res.rateLimited) rateLimited = true;
-      if (res.state) anonBySlug[slug] = res.state;
-    }
-  }
+  if (anon.rateLimited) rateLimited = true;
+  const anonBySlug = anon.anonBySlug;
 
   const snapshot: LiveGitHubLikesSnapshot = {
     issuesBySlug,

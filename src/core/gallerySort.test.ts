@@ -65,32 +65,49 @@ describe('gallerySort', () => {
     gamma: 2,
   };
 
-  it('defaults to likes sort and exposes all four sort options', () => {
+  it('defaults to likes sort and exposes exactly three spaced Korean options', () => {
     expect(DEFAULT_GALLERY_SORT).toBe('likes');
-    expect(GALLERY_SORT_OPTIONS.map((o) => o.id)).toEqual(['likes', 'latest', 'name', 'size']);
+    expect(GALLERY_SORT_OPTIONS.length).toBe(3);
+    expect(GALLERY_SORT_OPTIONS).toEqual([
+      { id: 'likes', label: '좋아요 순' },
+      { id: 'name', label: '이름 순' },
+      { id: 'released', label: '배포 순' },
+    ]);
     expect(isGallerySortOption('likes')).toBe(true);
+    expect(isGallerySortOption('released')).toBe(true);
+    expect(isGallerySortOption('size')).toBe(false);
+    expect(isGallerySortOption('latest')).toBe(false);
     expect(isGallerySortOption('unknown')).toBe(false);
   });
 
-  it('sorts by likes descending with newest updatedAt as tie-breaker', () => {
-    const sorted = sortGalleryThemes([gamma, beta, alpha], 'likes', (t) => likes[t.slug] ?? 0);
+  it('sorts by likes descending with newest updatedAt then Korean name as tie-breakers', () => {
+    const input = [gamma, beta, alpha];
+    expect(input.length).toBeGreaterThan(0);
+    const sorted = sortGalleryThemes(input, 'likes', (t) => likes[t.slug] ?? 0);
     expect(sorted.map((t) => t.slug)).toEqual(['alpha', 'beta', 'gamma']);
+
+    const twinA = makeTheme({ slug: 'twin-a', name: '하늘', updatedAt: '2026-12-01T00:00:00Z' });
+    const twinB = makeTheme({ slug: 'twin-b', name: '가람', updatedAt: '2026-12-01T00:00:00Z' });
+    const tied = sortGalleryThemes([twinA, twinB], 'likes', () => 3);
+    expect(tied.map((t) => t.slug)).toEqual(['twin-b', 'twin-a']);
   });
 
-  it('sorts by latest updatedAt descending', () => {
-    const sorted = sortGalleryThemes([alpha, gamma, beta], 'latest', (t) => likes[t.slug] ?? 0);
+  it('sorts by released (updatedAt) descending with likes then name as tie-breakers', () => {
+    const sorted = sortGalleryThemes([alpha, gamma, beta], 'released', (t) => likes[t.slug] ?? 0);
     expect(sorted.map((t) => t.slug)).toEqual(['beta', 'gamma', 'alpha']);
+
+    const sameDayLow = makeTheme({ slug: 'low', name: '가', updatedAt: '2026-12-10T00:00:00Z' });
+    const sameDayHigh = makeTheme({ slug: 'high', name: '하', updatedAt: '2026-12-10T00:00:00Z' });
+    const undated = makeTheme({ slug: 'undated', name: '나' });
+    const tieLikes: Record<string, number> = { low: 1, high: 9, undated: 99 };
+    const tied = sortGalleryThemes([undated, sameDayLow, sameDayHigh], 'released', (t) => tieLikes[t.slug] ?? 0);
+    expect(tied.map((t) => t.slug)).toEqual(['high', 'low', 'undated']);
   });
 
-  it('sorts by Korean name ascending', () => {
-    const sorted = sortGalleryThemes([beta, gamma, alpha], 'name', (t) => likes[t.slug] ?? 0);
+  it('sorts by Korean name ascending without mutating input', () => {
+    const input = [beta, gamma, alpha];
+    const sorted = sortGalleryThemes(input, 'name', (t) => likes[t.slug] ?? 0);
     expect(sorted.map((t) => t.slug)).toEqual(['alpha', 'gamma', 'beta']);
-  });
-
-  it('sorts by smallest .ktheme byte size ascending without mutating input', () => {
-    const input = [alpha, gamma, beta];
-    const sorted = sortGalleryThemes(input, 'size', (t) => likes[t.slug] ?? 0);
-    expect(sorted.map((t) => t.slug)).toEqual(['beta', 'gamma', 'alpha']);
-    expect(input.map((t) => t.slug)).toEqual(['alpha', 'gamma', 'beta']);
+    expect(input.map((t) => t.slug)).toEqual(['beta', 'gamma', 'alpha']);
   });
 });
