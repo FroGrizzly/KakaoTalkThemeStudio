@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-15T04:56:50.684Z",
+  "generatedAt": "2026-12-15T05:24:31.245Z",
   "registryUrl": "https://github.com/FroGrizzly/KakaoTalkThemeStudio/blob/main/registry/themes.json",
   "themes": [
     {
@@ -71,6 +71,7 @@
         "total": 1
       },
       "updatedAt": "2026-12-15T01:10:41Z",
+      "themeCreatedAt": "2026-12-14T06:10:39Z",
       "themeUpdatedAt": "2026-12-15T01:10:31Z"
     },
     {
@@ -129,6 +130,7 @@
         "total": 0
       },
       "updatedAt": "2026-12-15T04:45:35Z",
+      "themeCreatedAt": "2026-12-14T10:09:13Z",
       "themeUpdatedAt": "2026-12-15T04:45:32Z"
     },
     {
@@ -191,6 +193,7 @@
         "total": 2
       },
       "updatedAt": "2026-12-13T02:17:37Z",
+      "themeCreatedAt": "2026-12-11T16:20:59Z",
       "themeUpdatedAt": "2026-12-13T02:17:34Z"
     },
     {
@@ -251,6 +254,7 @@
         "total": 0
       },
       "updatedAt": "2026-12-13T02:17:41Z",
+      "themeCreatedAt": "2026-12-09T05:05:42Z",
       "themeUpdatedAt": "2026-12-13T02:17:38Z"
     },
     {
@@ -311,6 +315,7 @@
         "total": 0
       },
       "updatedAt": "2026-12-13T02:17:44Z",
+      "themeCreatedAt": "2026-12-09T07:55:33Z",
       "themeUpdatedAt": "2026-12-13T02:17:41Z"
     },
     {
@@ -374,6 +379,7 @@
         "total": 3
       },
       "updatedAt": "2026-12-14T08:41:33Z",
+      "themeCreatedAt": "2026-12-14T07:36:17Z",
       "themeUpdatedAt": "2026-12-14T08:41:28Z"
     },
     {
@@ -436,6 +442,7 @@
         "total": 0
       },
       "updatedAt": "2026-12-13T05:01:53Z",
+      "themeCreatedAt": "2026-12-13T04:50:19Z",
       "themeUpdatedAt": "2026-12-13T04:51:00Z"
     },
     {
@@ -500,6 +507,7 @@
         "total": 0
       },
       "updatedAt": "2026-12-13T02:32:30Z",
+      "themeCreatedAt": "2026-12-12T14:42:04Z",
       "themeUpdatedAt": "2026-12-13T02:32:27Z"
     }
   ]

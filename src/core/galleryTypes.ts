@@ -72,6 +72,8 @@ export interface GalleryThemeEntry {
   };
   likes?: GalleryThemeLikes;
   updatedAt?: string;
+  /** When the theme repository was created, used as the first release time. */
+  themeCreatedAt?: string;
   /** Latest commit that changed the .ktheme or the Android theme folder. */
   themeUpdatedAt?: string;
 }

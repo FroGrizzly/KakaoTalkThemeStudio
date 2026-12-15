@@ -351,6 +351,7 @@ try {
       },
       likes,
       updatedAt: repoMeta?.pushed_at || repoMeta?.updated_at || new Date().toISOString(),
+      ...(repoMeta?.created_at ? { themeCreatedAt: repoMeta.created_at } : {}),
       ...(themeUpdatedAt ? { themeUpdatedAt } : {}),
     });
   }
