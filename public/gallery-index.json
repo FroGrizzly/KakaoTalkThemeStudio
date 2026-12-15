@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-14T15:49:15.147Z",
+  "generatedAt": "2026-12-15T01:12:30.796Z",
   "registryUrl": "https://github.com/FroGrizzly/KakaoTalkThemeStudio/blob/main/registry/themes.json",
   "themes": [
     {
@@ -193,20 +193,22 @@
       "branch": "main",
       "visibility": "public",
       "name": "RESCENE 밤밤밤 (BamBamBam)",
-      "summary": "쪽빛 수묵 산수와 자개 나룻배·청사초롱·두 마리 학의 밤 세계에 리센느 5인의 뒷모습 실루엣과 5가지 빛 상징(등불·달빛 나방·연꽃·별빛·초승달), 《남주의 첫날밤을 가져버렸다》 서사(펼쳐진 고서·한옥 누각 첫날밤)를 결합한 다크 카카오톡 테마입니다.",
+      "summary": "정통 한국 나전칠기(칠흑 옻칠 · 주칠 · 전복 자개 줄음질/끊음질)로 리센느 〈밤밤밤 (BamBamBam)〉을 재해석한 v4.0.0 다크 테마입니다. 사공 없는 5인 한복 자개 나룻배, 유성과 3송이 자개 꽃불(밤·밤·밤), 리센느 5인 상징색 기반 전복 자개 발색, 가사 4단계 자개 암호와 공식 RS 모노그램 상감을 21개 전체 슬롯에 담았습니다.",
       "author": "FroGrizzly (KakaoTalk Theme Studio)",
       "themeId": "com.kakao.talk.theme.rescenebambambam",
-      "version": "3.0.0",
+      "version": "4.0.0",
       "styleMode": "dark",
       "tags": [
         "RESCENE",
         "리센느",
         "밤밤밤",
         "BamBamBam",
-        "수묵",
         "나전칠기",
+        "자개",
+        "옻칠",
+        "주칠",
+        "끊음질",
         "청사초롱",
-        "실루엣",
         "원이",
         "리브",
         "미나미",
@@ -215,33 +217,33 @@
         "다크"
       ],
       "palette": {
-        "headerBg": "#0E1422",
-        "mainBg": "#0A0E18",
-        "chatBg": "#0B101B",
-        "sendBubbleBg": "#A62C2B",
-        "receiveBubbleBg": "#223149",
-        "accent": "#FFD996"
+        "headerBg": "#090B12",
+        "mainBg": "#07080C",
+        "chatBg": "#07080C",
+        "sendBubbleBg": "#922226",
+        "receiveBubbleBg": "#1D2F45",
+        "accent": "#7EE2CE"
       },
       "platforms": {
         "ios": true,
         "android": true
       },
       "urls": {
-        "kthemeRaw": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-BamBamBam/d03e83130a0340638a5e41b6ca8bb0e6be338863/ios/rescene-bambambam.ktheme",
-        "androidSplashRaw": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-BamBamBam/d03e83130a0340638a5e41b6ca8bb0e6be338863/android/app/src/main/theme/drawable-xxhdpi/theme_splash_image.png",
+        "kthemeRaw": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-BamBamBam/11645f70fa67da525b883f5f9568b60be6d5e02c/ios/rescene-bambambam.ktheme",
+        "androidSplashRaw": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-BamBamBam/11645f70fa67da525b883f5f9568b60be6d5e02c/android/app/src/main/theme/drawable-xxhdpi/theme_splash_image.png",
         "creditsUrl": "https://github.com/FroGrizzly/KakaoTalkTheme-RESCENE-BamBamBam/blob/main/CREDITS.md",
-        "iconPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-BamBamBam/d03e83130a0340638a5e41b6ca8bb0e6be338863/previews/theme-icon.png",
-        "profilePreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-BamBamBam/d03e83130a0340638a5e41b6ca8bb0e6be338863/previews/default-profile.png",
-        "chatPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-BamBamBam/d03e83130a0340638a5e41b6ca8bb0e6be338863/previews/chat-bg.jpg",
-        "passcodePreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-BamBamBam/d03e83130a0340638a5e41b6ca8bb0e6be338863/previews/passcode-bg.jpg",
-        "splashPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-BamBamBam/d03e83130a0340638a5e41b6ca8bb0e6be338863/previews/splash-android.jpg"
+        "iconPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-BamBamBam/11645f70fa67da525b883f5f9568b60be6d5e02c/previews/theme-icon.png",
+        "profilePreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-BamBamBam/11645f70fa67da525b883f5f9568b60be6d5e02c/previews/default-profile.png",
+        "chatPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-BamBamBam/11645f70fa67da525b883f5f9568b60be6d5e02c/previews/chat-bg.jpg",
+        "passcodePreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-BamBamBam/11645f70fa67da525b883f5f9568b60be6d5e02c/previews/passcode-bg.jpg",
+        "splashPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-BamBamBam/11645f70fa67da525b883f5f9568b60be6d5e02c/previews/splash-android.jpg"
       },
       "validation": {
         "errors": 0,
         "warnings": 0,
-        "infos": 3,
-        "passedChecks": 118,
-        "kthemeBytes": 7243448
+        "infos": 4,
+        "passedChecks": 120,
+        "kthemeBytes": 5495103
       },
       "likes": {
         "issueNumber": 4,
@@ -250,7 +252,7 @@
         "stars": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-14T09:34:46Z"
+      "updatedAt": "2026-12-15T01:10:41Z"
     },
     {
       "slug": "frogrizzly-kakaotalktheme-rescene-grizzly-wolyeong",
