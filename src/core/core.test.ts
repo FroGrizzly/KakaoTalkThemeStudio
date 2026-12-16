@@ -1,6 +1,6 @@
 import JSZip from 'jszip';
 import { describe, expect, it } from 'vitest';
-import { generateAndroidColorsXml, generateAndroidManifestXml } from './androidParsers';
+import { generateAndroidColorsXml, generateAndroidManifestXml, parseBinaryAxml } from './androidParsers';
 import { renderBubblePng } from './assetRenderer';
 import { buildColorEntries, buildImageEntries, buildVersionEntries, searchGuideEntries } from './guideReference';
 import { compatNotesFor } from './kakaoVersionCompat';
@@ -226,9 +226,14 @@ MessageCellStyle-Send {
   it('validates a synthetic APK with binary AXML string pool and signing block detection', async () => {
     // Construct minimal valid RES_XML_TYPE (0x0003) + RES_STRING_POOL_TYPE (0x0001) UTF-8
     const strings = [
-      'com.kakao.talk.theme.demoapk',
+      'com.kakao.talk.theme.action.MAIN',
       'com.kakao.talk.theme.intent.action.THEME_BUNDLE',
       'exported',
+      'manifest',
+      'package',
+      'com.kakao.talk.theme.other',
+      'com.kakao.talk.theme.demoapk',
+      'org.example.notatheme',
     ];
     const encodedStrings = strings.map((s) => {
       const b = new TextEncoder().encode(s);
@@ -243,8 +248,9 @@ MessageCellStyle-Send {
     const poolHeaderSize = 28;
     const offsetsSize = strings.length * 4;
     const stringsStart = poolHeaderSize + offsetsSize;
-    const poolSize = stringsStart + totalStrBytes;
-    const totalAxmlSize = 8 + poolSize;
+    const poolSize = Math.ceil((stringsStart + totalStrBytes) / 4) * 4;
+    const root = 8 + poolSize;
+    const totalAxmlSize = root + 56;
 
     const axml = new Uint8Array(totalAxmlSize);
     const view = new DataView(axml.buffer);
@@ -267,6 +273,24 @@ MessageCellStyle-Send {
       axml.set(encodedStrings[i], 8 + stringsStart + cursor);
       cursor += encodedStrings[i].length;
     }
+
+    // RES_XML_START_ELEMENT_TYPE, one unqualified attribute with a typed string value.
+    view.setUint16(root, 0x0102, true);
+    view.setUint16(root + 2, 16, true);
+    view.setUint32(root + 4, 56, true);
+    view.setUint32(root + 16, 0xffffffff, true);
+    view.setUint32(root + 20, strings.indexOf('manifest'), true);
+    view.setUint16(root + 24, 20, true);
+    view.setUint16(root + 26, 20, true);
+    view.setUint16(root + 28, 1, true);
+    view.setUint32(root + 36, 0xffffffff, true);
+    view.setUint32(root + 40, strings.indexOf('package'), true);
+    view.setUint32(root + 44, 0xffffffff, true);
+    view.setUint16(root + 48, 8, true);
+    view.setUint8(root + 51, 3);
+    view.setUint32(root + 52, strings.indexOf('org.example.notatheme'), true);
+    expect(parseBinaryAxml(axml).packageName).toBe('org.example.notatheme');
+    view.setUint32(root + 52, strings.indexOf('com.kakao.talk.theme.demoapk'), true);
 
     const zip = new JSZip();
     zip.file('AndroidManifest.xml', axml);

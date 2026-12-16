@@ -276,15 +276,17 @@ export function parseBinaryAxml(bytes: Uint8Array): ParsedBinaryManifest {
   }
 
   const strings: string[] = [];
+  let packageName: string | undefined;
   let offset = view.getUint16(2, true); // headerSize
 
-  // Walk top-level chunks to find RES_STRING_POOL_TYPE (0x0001)
+  // Read the string pool and then the root element. Intent names and activity
+  // classes can share the theme prefix and precede the package in the pool.
   while (offset + 8 <= bytes.length) {
     const chunkType = view.getUint16(offset, true);
     const chunkSize = view.getUint32(offset + 4, true);
     if (chunkSize < 8 || offset + chunkSize > bytes.length) break;
 
-    if (chunkType === 0x0001 && offset + 28 <= bytes.length) {
+    if (chunkType === 0x0001 && chunkSize >= 28) {
       const stringCount = view.getUint32(offset + 8, true);
       const flags = view.getUint32(offset + 16, true);
       const stringsStart = view.getUint32(offset + 20, true);
@@ -292,10 +294,12 @@ export function parseBinaryAxml(bytes: Uint8Array): ParsedBinaryManifest {
       const offsetsStart = offset + 28;
       const poolStart = offset + stringsStart;
 
-      for (let i = 0; i < stringCount && offsetsStart + i * 4 + 4 <= bytes.length; i += 1) {
+      const end = offset + chunkSize;
+      for (let i = 0; i < stringCount && offsetsStart + i * 4 + 4 <= end; i += 1) {
+        strings[i] = ''; // Preserve attribute indexes even for an invalid entry.
         const strOff = view.getUint32(offsetsStart + i * 4, true);
         let p = poolStart + strOff;
-        if (p >= bytes.length) continue;
+        if (p >= end) continue;
 
         if (isUtf8) {
           // UTF-8 length encoding: charLen (1 or 2 bytes), then byteLen (1 or 2 bytes)
@@ -305,33 +309,47 @@ export function parseBinaryAxml(bytes: Uint8Array): ParsedBinaryManifest {
           if (byteLen & 0x80) {
             byteLen = ((byteLen & 0x7f) << 8) | bytes[p++];
           }
-          if (p + byteLen <= bytes.length) {
+          if (p + byteLen <= end) {
             const slice = bytes.subarray(p, p + byteLen);
-            strings.push(new TextDecoder('utf-8').decode(slice));
+            strings[i] = new TextDecoder('utf-8').decode(slice);
           }
         } else {
-          if (p + 2 > bytes.length) continue;
+          if (p + 2 > end) continue;
           let charLen = view.getUint16(p, true);
           p += 2;
           if (charLen & 0x8000) {
+            if (p + 2 > end) continue;
             charLen = ((charLen & 0x7fff) << 16) | view.getUint16(p, true);
             p += 2;
           }
           const byteLen = charLen * 2;
-          if (p + byteLen <= bytes.length) {
+          if (p + byteLen <= end) {
             const slice = bytes.subarray(p, p + byteLen);
-            strings.push(new TextDecoder('utf-16le').decode(slice));
+            strings[i] = new TextDecoder('utf-16le').decode(slice);
           }
         }
+      }
+    } else if (chunkType === 0x0102) { // RES_XML_START_ELEMENT_TYPE
+      const header = view.getUint16(offset + 2, true);
+      const ext = offset + header;
+      const end = offset + chunkSize;
+      if (header < 16 || ext + 20 > end || strings[view.getUint32(ext + 4, true)] !== 'manifest') break;
+      const start = view.getUint16(ext + 8, true);
+      const size = view.getUint16(ext + 10, true);
+      const count = view.getUint16(ext + 12, true);
+      if (start < 20 || size < 20 || ext + start + size * count > end) break;
+      for (let i = 0; i < count; i++) {
+        const attr = ext + start + i * size;
+        if (view.getUint32(attr, true) !== 0xffffffff || strings[view.getUint32(attr + 4, true)] !== 'package') continue;
+        const typedString = view.getUint8(attr + 15) === 0x03;
+        packageName = strings[view.getUint32(attr + (typedString ? 16 : 8), true)];
+        break;
       }
       break;
     }
 
     offset += chunkSize;
   }
-
-  const packageName = strings.find((s) => /^com\.kakao\.talk\.theme\.[a-zA-Z0-9_.]+$/.test(s))
-    ?? strings.find((s) => /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*){2,}$/.test(s) && !s.startsWith('android.'));
 
   const hasThemeAction = strings.some(
     (s) =>
