@@ -115,9 +115,9 @@ export const VERSION_COMPAT_NOTES: VersionCompatNote[] = [
     platform: 'ios',
     since: '26.8.4',
     approx: true,
-    area: '대화방 상단',
-    summary: 'iOS 26 리퀴드 글라스로 상단이 흐려짐',
-    detail: 'iOS 26 이상에서는 대화방 상단(이름 영역)에 시스템 블러가 깔려 일러스트가 흐리게 보입니다. 테마로 끌 수 없습니다.',
+    area: '대화방 상단과 입력창',
+    summary: 'iOS 26 리퀴드 글래스와 입력 글자 대비',
+    detail: '상단과 입력창 뒤의 그림이 흐려지고, 입력창에는 테마에 지정한 배경색 대신 대화방 배경이 비칠 수 있습니다. 스튜디오에서 iOS 26 리퀴드 글래스를 켜고 끄면서 입력 전후의 글자색을 확인하세요.',
     source: 'observed',
   },
   {

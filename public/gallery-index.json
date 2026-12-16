@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-16T08:20:59.553Z",
+  "generatedAt": "2026-12-16T10:32:15.860Z",
   "registryUrl": "https://github.com/FroGrizzly/KakaoTalkThemeStudio/blob/main/registry/themes.json",
   "themes": [
     {
@@ -392,7 +392,7 @@
       "summary": "리센느 〈With〉의 군무를 다섯 깃털과 리본으로 그린 아르누보 테마입니다. 달과 별이 감싼 W 위에서 날개 모양 암호 표시가 한 칸씩 채워집니다.",
       "author": "FroGrizzly (KakaoTalk Theme Studio)",
       "themeId": "com.kakao.talk.theme.rescenewith",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "styleMode": "light",
       "tags": [
         "RESCENE",
@@ -413,38 +413,40 @@
         "chatBg": "#D5DFE5",
         "sendBubbleBg": "#364C58",
         "receiveBubbleBg": "#FFFFFF",
-        "accent": "#FFFFFF"
+        "accent": "#DCE5EB"
       },
       "platforms": {
         "ios": true,
         "android": true
       },
       "urls": {
-        "kthemeRaw": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-With/14fc72a2170f3cdd9b9fc1ceec3008dfd2981ca5/ios/rescene-with.ktheme",
-        "androidSplashRaw": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-With/14fc72a2170f3cdd9b9fc1ceec3008dfd2981ca5/android/app/src/main/theme/drawable-xxhdpi/theme_splash_image.png",
+        "kthemeRaw": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-With/7dd0696971c23a2c753d694fa294cdff31bfba4f/ios/rescene-with.ktheme",
+        "androidSplashRaw": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-With/7dd0696971c23a2c753d694fa294cdff31bfba4f/android/app/src/main/theme/drawable-xxhdpi/theme_splash_image.png",
         "creditsUrl": "https://github.com/FroGrizzly/KakaoTalkTheme-RESCENE-With/blob/main/CREDITS.md",
-        "iconPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-With/14fc72a2170f3cdd9b9fc1ceec3008dfd2981ca5/previews/theme-icon.png",
-        "profilePreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-With/14fc72a2170f3cdd9b9fc1ceec3008dfd2981ca5/previews/default-profile.png",
-        "chatPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-With/14fc72a2170f3cdd9b9fc1ceec3008dfd2981ca5/previews/chat-bg.jpg",
-        "passcodePreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-With/14fc72a2170f3cdd9b9fc1ceec3008dfd2981ca5/previews/passcode-bg.jpg",
-        "splashPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-With/14fc72a2170f3cdd9b9fc1ceec3008dfd2981ca5/previews/splash-android.jpg"
+        "iconPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-With/7dd0696971c23a2c753d694fa294cdff31bfba4f/previews/theme-icon.png",
+        "profilePreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-With/7dd0696971c23a2c753d694fa294cdff31bfba4f/previews/default-profile.png",
+        "chatPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-With/7dd0696971c23a2c753d694fa294cdff31bfba4f/previews/chat-bg.jpg",
+        "passcodePreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-With/7dd0696971c23a2c753d694fa294cdff31bfba4f/previews/passcode-bg.jpg",
+        "splashPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-With/7dd0696971c23a2c753d694fa294cdff31bfba4f/previews/splash-android.jpg"
       },
       "validation": {
         "errors": 0,
         "warnings": 0,
         "infos": 4,
         "passedChecks": 119,
-        "kthemeBytes": 2222751
+        "kthemeBytes": 2222750
       },
       "likes": {
+        "issueNumber": 17,
+        "issueUrl": "https://github.com/FroGrizzly/KakaoTalkThemeStudio/issues/17",
         "reactions": 0,
         "stars": 0,
         "anon": 0,
         "total": 0
       },
-      "updatedAt": "2026-12-16T08:19:54Z",
+      "updatedAt": "2026-12-16T10:31:35Z",
       "themeCreatedAt": "2026-12-16T08:19:45Z",
-      "themeUpdatedAt": "2026-12-16T08:19:28Z"
+      "themeUpdatedAt": "2026-12-16T10:31:12Z"
     },
     {
       "slug": "frogrizzly-kakaotalktheme-rescene-woni",

@@ -689,7 +689,7 @@ label:has(input.sr-only:focus-visible) {
   margin-right: 6px;
   padding: 1px 6px;
   border-radius: 999px;
-  color: #fff;
+  color: var(--dw-color-surface);
   font-size: 10px;
   font-weight: 800;
   letter-spacing: .04em;

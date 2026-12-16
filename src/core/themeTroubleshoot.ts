@@ -104,7 +104,7 @@ export const THEME_SYMPTOMS: ThemeSymptom[] = [
     label: '글자가 안 보이거나 색이 다르게 나와요',
     hint: '글자가 배경에 묻히거나, 정한 색과 다른 색으로 보일 때',
     matchers: [/^contrast-/, /^ios-contrast-/, /^ios-bad-hex-/, /^android-bad-color-/, /^android-alpha-order-/, /^color-hex-/],
-    compatNoteIds: ['both-input-bar-2650'],
+    compatNoteIds: ['both-input-bar-2650', 'ios-liquid-glass'],
     whenFileIsFine:
       '글자색과 배경색은 서로 잘 구분되게 되어 있어요. Android에서 말풍선 글자색이 이상하면 theme_chatroom_bubble_me_color / _you_color가 말풍선 배경이 아니라 “글자색” 키라는 점을 확인하세요.',
   },

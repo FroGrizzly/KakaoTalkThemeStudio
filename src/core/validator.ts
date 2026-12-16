@@ -722,7 +722,7 @@ export function validateThemeProject(
   }
 
   // 5. Contrast checks (WCAG 2.1)
-  passedChecks += checkInputContrast(theme.colors, issues, 'studio');
+  passedChecks += checkInputContrast(theme.colors, issues, 'studio', theme.meta.styleMode);
   passedChecks += checkHeaderChipAndPushContrast(
     {
       styleMode: theme.meta.styleMode,
@@ -1434,6 +1434,8 @@ export async function validateArchiveBytes(
         .find((b) => b.selector === sel)
         ?.declarations.find((d) => d.property === prop)?.value;
 
+    const manifestStyle = parsedCss.manifest['-kakaotalk-theme-style'];
+    const iosStyleMode = manifestStyle === 'dark' || manifestStyle === 'light' ? manifestStyle : undefined;
     const input = (prop: string) => getBlockHex('InputBarStyle-Chat', prop);
     passedChecks += checkInputContrast({
       inputText: input('-ios-input-field-text-color'),
@@ -1441,10 +1443,8 @@ export async function validateArchiveBytes(
       inputFieldBg: input('-ios-input-field-background-color'),
       inputBarBg: input('background-color'),
       chatBg: getBlockHex('BackgroundStyle-ChatRoom', 'background-color'),
-    }, issues, 'ios');
+    }, issues, 'ios', iosStyleMode);
 
-    const manifestStyle = parsedCss.manifest['-kakaotalk-theme-style'];
-    const iosStyleMode = manifestStyle === 'dark' || manifestStyle === 'light' ? manifestStyle : undefined;
     passedChecks += checkHeaderChipAndPushContrast(
       {
         styleMode: iosStyleMode,

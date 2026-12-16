@@ -18,6 +18,7 @@ import {
 } from '../core/androidParsers';
 import { loadOriginalSourceFromIdb } from '../core/assetStorage';
 import { getContrastRatio } from '../core/colorUtils';
+import { lowestInputContrast, resolveInputSurfaces } from '../core/inputContrast';
 import { generateIosCss } from '../core/iosCssParser';
 import { THEME_PRESETS } from '../core/presets';
 import {
@@ -107,7 +108,6 @@ export const COLOR_GROUPS: Array<{ title: string; fields: ColorFieldDef[] }> = [
       {
         key: 'inputAccent',
         label: 'iOS 입력 글자·안내 문구·아이콘',
-        contrastAgainst: 'inputFieldBg',
         minRatio: 4.5,
       },
     ],
@@ -165,6 +165,10 @@ export function InspectorPanel() {
   const [codeFile, setCodeFile] = useState<CodePreviewFile>('ios-css');
   const [copied, setCopied] = useState(false);
   const [cropSession, setCropSession] = useState<ActiveCropSession | null>(null);
+  const iosInput = lowestInputContrast(
+    project.colors.inputAccent,
+    resolveInputSurfaces(project.colors, project.meta.styleMode).ios,
+  );
 
   const getCodeContent = (): string => {
     switch (codeFile) {
@@ -452,7 +456,7 @@ export function InspectorPanel() {
                     const highlighted = highlightedColorKey === field.key;
                     const ratio = field.contrastAgainst
                       ? getContrastRatio(value, project.colors[field.contrastAgainst])
-                      : null;
+                      : field.key === 'inputAccent' ? iosInput?.ratio ?? null : null;
                     const minRatio = field.minRatio ?? 4.5;
                     const lowContrast = ratio !== null && ratio < minRatio;
 
@@ -478,6 +482,7 @@ export function InspectorPanel() {
                               }`}
                             >
                               {lowContrast ? '⚠ 대비 부족' : '✓ 통과'} {ratio.toFixed(1)}:1
+                              {field.key === 'inputAccent' && iosInput?.label && ` · ${iosInput.label}`}
                             </div>
                           )}
                         </div>

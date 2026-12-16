@@ -3,7 +3,47 @@ import { expect, it } from 'vitest';
 import { extractThemeFromIosCss, generateIosCss } from './iosCssParser';
 import { cloneThemeProject, THEME_PRESETS } from './presets';
 import { validateAndroidColorsXml, validateArchiveBytes, validateThemeProject } from './validator';
-import { buildAndroidProjectUint8Array } from './packagers';
+import { buildAndroidProjectUint8Array, buildKthemeUint8Array, importKthemeFromBytes } from './packagers';
+
+it('catches white input on light iOS glass even when the declared field and 50% blend pass', async () => {
+  const theme = cloneThemeProject(THEME_PRESETS[0].project);
+  Object.assign(theme.colors, {
+    chatBg: '#D5DFE5', inputBarBg: '#293C46', inputFieldBg: '#020B12',
+    inputText: '#FBFDFE', inputAccent: '#FFFFFF',
+  });
+  const ios = await buildKthemeUint8Array(theme);
+  for (const report of [
+    await validateArchiveBytes('light.ktheme', ios),
+    validateThemeProject(await importKthemeFromBytes(ios)),
+  ]) {
+    const issue = report.issues.find(i => i.id === 'contrast-input-accent');
+    expect(issue).toMatchObject({ platform: 'ios', severity: 'warning', focusColorKey: 'inputAccent' });
+    expect(issue?.title).toContain('리퀴드 글래스');
+    expect(issue?.autoFix).toBeUndefined();
+  }
+  const android = await validateArchiveBytes('light.zip', await buildAndroidProjectUint8Array(theme));
+  expect(android.issues.some(i => i.id.startsWith('contrast-input'))).toBe(false);
+
+  Object.assign(theme.colors, {
+    inputBarBg: '#DCE5EB', inputFieldBg: '#FBFDFE', inputText: '#10212B', inputAccent: '#10212B',
+  });
+  const fixed = await validateArchiveBytes('fixed.ktheme', await buildKthemeUint8Array(theme));
+  expect(fixed.issues.some(i => i.id.startsWith('contrast-input'))).toBe(false);
+});
+
+it('keeps dark glass dark and checks the iOS glass surface even without a field declaration', async () => {
+  const theme = cloneThemeProject(THEME_PRESETS[1].project);
+  theme.colors.inputAccent = '#FFFFFF';
+  const check = async () => {
+    const css = generateIosCss(theme).replace(/-ios-input-field-background-color:[^;]+;/, '');
+    const zip = new JSZip().file('KakaoTalkTheme.css', css);
+    const report = await validateArchiveBytes('glass.ktheme', await zip.generateAsync({ type: 'uint8array' }));
+    return report.issues.find(i => i.id === 'contrast-input-accent');
+  };
+  expect(await check()).toBeUndefined();
+  theme.colors.inputAccent = '#111111';
+  expect((await check())?.title).toContain('리퀴드 글래스');
+});
 
 it('warns about pale iOS input accents even when the declared text passes', async () => {
   const theme = cloneThemeProject(THEME_PRESETS[0].project);
@@ -33,6 +73,14 @@ it('checks the translucent chat backdrop and the actual alpha of the input field
   theme.colors.inputFieldBg = '#FFFFFF20';
   theme.colors.inputBarBg = '#000000';
   expect(warning()?.severity).toBe('warning');
+});
+
+it('still checks the half-transparent field when both opaque and glass backgrounds pass', () => {
+  const theme = cloneThemeProject(THEME_PRESETS[0].project);
+  Object.assign(theme.colors, { inputFieldBg: '#000000', chatBg: '#FFFFFF', inputAccent: '#767676' });
+  const issue = validateThemeProject(theme).issues.find(i => i.id === 'contrast-input-accent');
+  expect(issue?.detail).toContain('50%');
+  expect(issue?.autoFix).toBeUndefined();
 });
 
 it('checks Android input bar text separately from field text', async () => {

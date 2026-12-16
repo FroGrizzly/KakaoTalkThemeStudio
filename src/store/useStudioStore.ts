@@ -166,7 +166,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
     showNinePatchOverlay: false,
     showContrastOverlay: false,
     showUnsupportedOverlay: false,
-    showLiquidGlass: false,
+    showLiquidGlass: true,
     showInAppPush: false,
     highlightedColorKey: null,
     highlightedMetaField: null,

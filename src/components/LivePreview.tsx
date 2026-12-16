@@ -12,9 +12,11 @@ import {
   Heart,
   Lock,
   Maximize2,
+  Menu,
   MessageCircle,
   MoreHorizontal,
   Navigation,
+  Phone,
   Plus,
   Search,
   Settings,
@@ -29,6 +31,7 @@ import {
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { getContrastRatio, getRelativeLuminance, parseCssHex } from '../core/colorUtils';
 import { resolveChipPillBg } from '../core/headerPushContrast';
+import { resolveInputSurfaces } from '../core/inputContrast';
 import { bubbleBorderImageLayout, type BubbleSlot } from '../core/bubbleImage';
 import { computePreviewFitScale } from '../core/previewFit';
 import { runViewTransition } from '../core/viewTransition';
@@ -384,7 +387,17 @@ function PhoneMockup({
     </div>
   );
 
-  // Guide 26.5.0 input bar: menu/emoticon buttons default to Gray070A (#000 6% on light, #FFF 10% on dark).
+  const inputSurfaces = resolveInputSurfaces(colors, meta.styleMode);
+  const glass = liquidGlass && os === 'ios' ? inputSurfaces.glass : null;
+  const inputBackground = os === 'ios'
+    ? glass?.bg ?? inputSurfaces.field ?? colors.inputFieldBg
+    : inputSurfaces.bar ?? colors.inputBarBg;
+  const glassStyle: CSSProperties | undefined = glass ? {
+    backgroundColor: glass.overlay,
+    backdropFilter: 'blur(10px) saturate(1.25)',
+    WebkitBackdropFilter: 'blur(10px) saturate(1.25)',
+    boxShadow: 'inset 0 1px 1px rgba(255,255,255,.7), inset 0 -1px 1px rgba(0,0,0,.12), 0 1px 5px rgba(0,0,0,.1)',
+  } : undefined;
   const inputButtonBg = isLightColor(colors.inputBarBg)
     ? 'rgba(0, 0, 0, 0.06)'
     : 'rgba(255, 255, 255, 0.10)';
@@ -1054,61 +1067,54 @@ function PhoneMockup({
               backgroundImage: assets.chatBgImage ? `url(${assets.chatBgImage.dataUrl})` : undefined,
             }}
           >
-            {/* Chat header — iOS 26 liquid glass blurs whatever is drawn under it */}
             <div
-              className="relative z-10 flex h-11 shrink-0 items-center justify-between px-3"
-              style={
-                liquidGlass && os === 'ios'
-                  ? {
-                      backgroundColor: tint(colors.chatBg, 45),
-                      backdropFilter: 'blur(10px) saturate(1.6)',
-                      WebkitBackdropFilter: 'blur(10px) saturate(1.6)',
-                      boxShadow: 'inset 0 -1px 0 rgba(255,255,255,0.35)',
-                    }
-                  : undefined
-              }
+              className={`relative z-10 flex h-11 shrink-0 items-center ${glass ? 'gap-1 px-2' : 'gap-1.5 px-3'}`}
+              style={{
+                color: colors.dateText,
+                backgroundColor: glass ? tint(colors.chatBg, 45) : undefined,
+                backdropFilter: glass ? 'blur(10px)' : undefined,
+                WebkitBackdropFilter: glass ? 'blur(10px)' : undefined,
+              }}
             >
-              <div className="flex items-center gap-1.5" style={{ color: colors.dateText }}>
+              <div className={glass ? 'flex h-8 w-8 items-center justify-center rounded-full' : ''} style={glassStyle}>
                 <ChevronLeft className="h-5 w-5" />
-                <span className="text-sm font-bold">
-                  리센느 숙소 <span className="font-medium opacity-60">6</span>
-                </span>
               </div>
-              <div className="flex items-center gap-3" style={{ color: colors.dateText }}>
+              <span className={`min-w-0 flex-1 truncate text-sm font-bold ${glass ? 'pl-12 text-center' : ''}`}>
+                리센느 숙소 <span className="font-medium opacity-60">6</span>
+              </span>
+              <div className={glass ? 'flex h-8 items-center gap-2 rounded-full px-2' : 'flex items-center gap-3'} style={glassStyle}>
                 <Search className="h-4 w-4" />
-                <Bell className="h-4 w-4" />
+                {glass ? <><Phone className="h-4 w-4" /><Menu className="h-4 w-4" /></> : <Bell className="h-4 w-4" />}
               </div>
             </div>
 
             {/* Messages */}
             {renderChatMessages()}
 
-            {/* Input bar (guide 26.5.0): no input field. Click it to switch before/after typing. */}
+            {/* Glass replaces both the bar and the inner field with one floating surface. */}
             <button
               type="button"
               onClick={() => setTyped((t) => !t)}
-              className="flex shrink-0 cursor-pointer items-center gap-2 px-2.5 py-2 text-left"
-              style={{ backgroundColor: colors.inputBarBg }}
+              className={`flex min-h-11 shrink-0 cursor-pointer items-center gap-2 text-left ${
+                glass ? 'mx-2 my-1 rounded-full px-1.5' : 'px-2.5 py-2'
+              }`}
+              style={glassStyle ?? { backgroundColor: colors.inputBarBg }}
               title="클릭해 메시지 입력 전/후 상태를 바꿔 보세요"
             >
               <span
                 className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full"
-                style={{ backgroundColor: inputButtonBg, color: colors.inputAccent }}
+                style={{ backgroundColor: glass ? undefined : inputButtonBg, color: glass ? colors.dateText : colors.inputAccent }}
               >
                 <Plus className="h-4 w-4" />
               </span>
-              {/* iOS draws the text inside an input field (-ios-input-field-background-color);
-                  Android puts it straight on the input bar. iOS colors the typed text and
-                  the placeholder with -ios-button-text-color (inputAccent) and never reads
-                  -ios-input-field-text-color. */}
               <span
                 className={`flex min-w-0 flex-1 items-center gap-1 ${
-                  os === 'ios' ? 'h-7 rounded-full py-1 pr-0.5 pl-3' : ''
+                  os === 'ios' && !glass ? 'h-7 rounded-full py-1 pr-0.5 pl-3' : ''
                 }`}
-                style={os === 'ios' ? { backgroundColor: colors.inputFieldBg } : undefined}
+                style={os === 'ios' && !glass ? { backgroundColor: colors.inputFieldBg } : undefined}
               >
                 <span
-                  className="min-w-0 flex-1 truncate text-xs"
+                  className={`min-w-0 flex-1 truncate ${glass ? 'text-sm' : 'text-xs'}`}
                   style={{ color: inputTextColor, opacity: typed ? 1 : 0.55 }}
                 >
                   {typed ? '카카오톡 테마' : '메시지 입력'}
@@ -1141,11 +1147,11 @@ function PhoneMockup({
               )}
             </button>
             {showContrast && (
-              <div className="pointer-events-none absolute right-2 bottom-12">
+              <div className="pointer-events-none absolute right-2 bottom-14">
                 <ContrastPill
                   fg={inputTextColor}
-                  bg={os === 'ios' ? colors.inputFieldBg : colors.inputBarBg}
-                  label="입력 글자"
+                  bg={inputBackground}
+                  label={glass ? '입력 글자 예상' : '입력 글자'}
                 />
               </div>
             )}
@@ -1732,7 +1738,7 @@ function PhoneMockup({
           style={{
             backgroundColor:
               isChatScreen
-                ? colors.inputBarBg
+                ? (glass ? colors.chatBg : colors.inputBarBg)
                 : screen === 'passcode'
                   ? colors.passcodeKeypadBg
                   : screen === 'themes'
@@ -2012,15 +2018,15 @@ export function LivePreview() {
             type="button"
             aria-pressed={showLiquidGlass}
             onClick={toggleLiquidGlass}
-            title="iOS 26 이상은 대화방 상단에 시스템 흐림(리퀴드 글라스)이 깔립니다"
-            className={`inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-xl border px-2.5 py-1 text-xs font-medium transition-colors sm:min-h-0 sm:rounded-lg sm:px-2 ${
+            title="iOS 26 대화방 상단과 입력창의 리퀴드 글래스 효과를 미리 봅니다. 배경에 따라 실제 색이 달라질 수 있어요."
+            className={`inline-flex min-h-11 shrink-0 items-center gap-1 rounded-xl border px-2.5 py-1 text-xs font-medium transition-colors sm:rounded-lg sm:px-2 ${
               showLiquidGlass
                 ? 'border-sky-600 bg-sky-50 text-sky-900'
                 : 'border-border bg-surface text-text-secondary hover:bg-canvas'
             }`}
           >
             <Droplets className="h-3.5 w-3.5" />
-            <span><RhythmText text="iOS 26 흐림" /></span>
+            <span><RhythmText text="iOS 26 리퀴드 글래스" /></span>
           </button>
         </div>
       </div>
