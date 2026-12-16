@@ -29,6 +29,7 @@ import {
   type NormalizedFaceBox,
 } from '../core/cropMath';
 import { renderCroppedCustomAsset } from '../core/cropRenderer';
+import { prepareGlassBackdrop } from '../core/glassBackdrop';
 import { detectFacesInImage, estimateSubjectCenter } from '../core/faceDetector';
 import { THEME_IMAGE_SPECS } from '../core/themeImageSpecs';
 import type {
@@ -715,6 +716,7 @@ export function ImageCropModal({
         hasOriginalInIdb: savedOriginal,
       });
 
+      if (slot === 'chatBgImage') await prepareGlassBackdrop(asset);
       onApply(asset);
     } finally {
       setApplying(false);

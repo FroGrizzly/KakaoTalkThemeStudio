@@ -19,6 +19,7 @@ import {
 import { loadOriginalSourceFromIdb } from '../core/assetStorage';
 import { getContrastRatio } from '../core/colorUtils';
 import { lowestInputContrast, resolveInputSurfaces } from '../core/inputContrast';
+import { glassSamples } from '../core/glassBackdrop';
 import { generateIosCss } from '../core/iosCssParser';
 import { THEME_PRESETS } from '../core/presets';
 import {
@@ -167,7 +168,7 @@ export function InspectorPanel() {
   const [cropSession, setCropSession] = useState<ActiveCropSession | null>(null);
   const iosInput = lowestInputContrast(
     project.colors.inputAccent,
-    resolveInputSurfaces(project.colors, project.meta.styleMode).ios,
+    resolveInputSurfaces(project.colors, project.meta.styleMode, glassSamples(project.assets.chatBgImage)).ios,
   );
 
   const getCodeContent = (): string => {

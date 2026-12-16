@@ -1,5 +1,6 @@
 import { blendOver, getContrastRatio, parseCssHex, suggestAccessibleForeground, type RgbaColor } from './colorUtils';
-import type { ThemeColors, ThemeStyleMode, ValidationIssue } from './types';
+import type { GlassSample } from './glassBackdrop';
+import type { ThemeColors, ThemeStyleMode, ValidationIssue, ValidationReport } from './types';
 
 type InputPalette = Partial<Pick<ThemeColors, 'chatBg' | 'inputBarBg' | 'inputFieldBg' | 'inputText' | 'inputAccent'>> & {
   barText?: string;
@@ -9,9 +10,10 @@ function hex(color: RgbaColor) {
   return '#' + [color.r, color.g, color.b].map(v => v.toString(16).padStart(2, '0')).join('');
 }
 
-type Surface = { bg: string; label?: string; detail?: string };
+type Ratios = NonNullable<ValidationReport['iosInputContrast']>;
+type Surface = { bg: string; mode?: keyof Ratios; label?: string; detail?: string };
 
-export function resolveInputSurfaces(colors: InputPalette, styleMode: ThemeStyleMode = 'light') {
+export function resolveInputSurfaces(colors: InputPalette, styleMode: ThemeStyleMode = 'light', samples: GlassSample[] = []) {
   const chat = parseCssHex(colors.chatBg ?? '');
   const bar = parseCssHex(colors.inputBarBg ?? '');
   const field = parseCssHex(colors.inputFieldBg ?? '');
@@ -20,10 +22,10 @@ export function resolveInputSurfaces(colors: InputPalette, styleMode: ThemeStyle
   const underField = barBg ?? backdrop;
   const fieldBg = field && underField ? blendOver(field, underField) : field;
   const ios: Surface[] = [];
-  if (fieldBg) ios.push({ bg: hex(fieldBg) });
+  if (fieldBg) ios.push({ bg: hex(fieldBg), mode: 'off' });
   if (fieldBg && backdrop) {
     ios.push({
-      bg: hex(blendOver({ ...fieldBg, a: .5 }, backdrop)),
+      bg: hex(blendOver({ ...fieldBg, a: .5 }, backdrop)), mode: 'blend',
       label: '반투명 배경 가정',
       detail: '입력창 배경을 대화방 배경색 위에 불투명도 50%로 합성한 예상값입니다.',
     });
@@ -39,32 +41,44 @@ export function resolveInputSurfaces(colors: InputPalette, styleMode: ThemeStyle
   };
   if (glass) {
     ios.push({
-      bg: glass.bg,
+      bg: glass.bg, mode: 'glass',
       label: '리퀴드 글래스 반투명 배경 예상',
       detail: `대화방 배경색에 ${styleMode === 'dark' ? '검은색' : '흰색'}을 불투명도 45%로 합성한 예상값입니다. 배경 이미지와 기기 설정에 따라 달라질 수 있습니다.`,
+    });
+  }
+  for (const { color, keyboard, image } of samples) {
+    const underGlass = blendOver(color, backdrop ?? { r: 255, g: 255, b: 255, a: 1 });
+    ios.push({
+      bg: hex(blendOver(tint, underGlass)),
+      mode: keyboard ? 'keyboard' : 'bottom',
+      label: `리퀴드 글래스 · 키보드 ${keyboard ? '열림' : '닫힘'}`,
+      detail: `${image} 입력 영역의 구역별 평균색에 45% 틴트를 적용한 예상값입니다. 기기와 화면 비율에 따라 달라질 수 있습니다.`,
     });
   }
   return { bar: barBg && hex(barBg), field: fieldBg && hex(fieldBg), ios, glass };
 }
 
-export function lowestInputContrast(fg: string, surfaces: Surface[]) {
+export function lowestInputContrast(fg: string, surfaces: Surface[], ratios?: Ratios) {
   let lowest: (Surface & { ratio: number }) | undefined;
   for (const surface of surfaces) {
     const ratio = getContrastRatio(fg, surface.bg);
+    if (ratios && surface.mode && ratio !== null) {
+      ratios[surface.mode] = Math.min(ratio, ratios[surface.mode] ?? Infinity);
+    }
     if (ratio !== null && (!lowest || ratio < lowest.ratio)) lowest = { ...surface, ratio };
   }
   return lowest;
 }
 
 export function checkInputContrast(colors: InputPalette, issues: ValidationIssue[], source: 'studio' | 'ios' | 'android',
-  styleMode?: ThemeStyleMode) {
-  const { bar, field, ios } = resolveInputSurfaces(colors, styleMode);
+  styleMode?: ThemeStyleMode, samples: GlassSample[] = [], ratios?: Ratios) {
+  const { bar, field, ios } = resolveInputSurfaces(colors, styleMode, samples);
   let passed = 0;
 
   function check(id: string, label: string, fg: string | undefined, key: 'inputText' | 'inputAccent',
     platform: ValidationIssue['platform'], surfaces: Surface[]) {
     if (!fg) return;
-    const worst = lowestInputContrast(fg, surfaces);
+    const worst = lowestInputContrast(fg, surfaces, ratios);
     if (!worst) return;
     if (worst.ratio >= 4.5) {
       passed++;

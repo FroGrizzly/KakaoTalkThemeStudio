@@ -259,12 +259,12 @@ export function parseKakaoCss(input: string): ParsedKakaoCss {
       }
 
       // Detect referenced PNG image names
-      const imgRegex = /['"(\s]([A-Za-z0-9_@.-]+\.png)['")\s]/g;
+      const imgRegex = /['"]([^'"\r\n]+\.png)['"]|[(\s]([^'"\s()]+\.png)(?=[)\s])/gi;
       const padded = ` ${cleanedValue} `;
       let match: RegExpExecArray | null;
       while ((match = imgRegex.exec(padded)) !== null) {
         referencedImages.push({
-          fileName: match[1],
+          fileName: match[1] ?? match[2],
           selector,
           line: declLine,
         });
@@ -288,6 +288,19 @@ export function parseKakaoCss(input: string): ParsedKakaoCss {
   }
 
   return { blocks, errors, manifest, referencedImages };
+}
+
+export function iosImageBase(name: string): string {
+  return name.replace(/(@[23]x)?\.png$/i, '');
+}
+
+/** Use the declared wallpaper even if the archive also contains unused default artwork. */
+export function chatBackgroundImage(css: ParsedKakaoCss) {
+  const decl = css.blocks.find(b => b.selector === 'BackgroundStyle-ChatRoom')
+    ?.declarations.find(d => d.property === '-ios-background-image');
+  if (!decl || /^none$/i.test(decl.value)) return;
+  const name = unquote(decl.value.replace(/^url\((.*)\)$/i, '$1'));
+  return { base: iosImageBase(name), line: decl.line };
 }
 
 function escapeCssSingleQuote(text: string): string {
@@ -542,8 +555,8 @@ BottomBannerStyle-${meta.styleMode === 'dark' ? 'Dark' : 'Light'} {
 /**
  * Best-effort reverse importer: maps a parsed KakaoTalkTheme.css back to a ThemeProject.
  */
-export function extractThemeFromIosCss(cssText: string): ThemeProject {
-  const parsed = parseKakaoCss(cssText);
+export function extractThemeFromIosCss(input: string | ParsedKakaoCss): ThemeProject {
+  const parsed = typeof input === 'string' ? parseKakaoCss(input) : input;
   const m = parsed.manifest;
   const isDark = m['-kakaotalk-theme-style'] === 'dark';
   const project = cloneThemeProject(

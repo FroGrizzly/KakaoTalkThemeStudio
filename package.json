@@ -11,6 +11,7 @@
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit",
     "gallery:validate": "node scripts/build-gallery.mjs --validate-only",
+    "lint:glass": "node scripts/lint-glass.mjs",
     "gallery:build": "node scripts/build-gallery.mjs --strict",
     "wasm:build": "bash scripts/build-wasm.sh"
   },

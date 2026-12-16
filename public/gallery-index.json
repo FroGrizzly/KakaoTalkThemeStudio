@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-16T10:32:15.860Z",
+  "generatedAt": "2026-12-16T11:02:52.403Z",
   "registryUrl": "https://github.com/FroGrizzly/KakaoTalkThemeStudio/blob/main/registry/themes.json",
   "themes": [
     {
@@ -328,7 +328,7 @@
       "summary": "한지 위 먹 붓글씨와 다홍 꽃, 서예·묵향을 담은 리센느 미나미 테마입니다. 대화방과 Android 시작 화면에는 「百花繚亂」 수묵화가, 잠금 화면에는 옅은 연보라·살구색 꽃 담채가 나옵니다.",
       "author": "FroGrizzly (KakaoTalk Theme Studio)",
       "themeId": "com.kakao.talk.theme.resceneminami",
-      "version": "1.0.22",
+      "version": "1.0.23",
       "styleMode": "light",
       "tags": [
         "RESCENE",
@@ -348,20 +348,20 @@
         "chatBg": "#ECE7DD",
         "sendBubbleBg": "#B8342C",
         "receiveBubbleBg": "#D2C7B4",
-        "accent": "#B8342C"
+        "accent": "#1E1C1A"
       },
       "platforms": {
         "ios": true,
         "android": true
       },
       "urls": {
-        "kthemeRaw": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Minami/93abfa35f301a927f4e2acab9f6be5fe97963d43/ios/rescene-minami.ktheme",
-        "androidSplashRaw": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Minami/93abfa35f301a927f4e2acab9f6be5fe97963d43/android/app/src/main/theme/drawable-xxhdpi/theme_splash_image.png",
+        "kthemeRaw": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Minami/5b65f7b1e07c5eecc0c90c3536ad1acd55f0a6ae/ios/rescene-minami.ktheme",
+        "androidSplashRaw": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Minami/5b65f7b1e07c5eecc0c90c3536ad1acd55f0a6ae/android/app/src/main/theme/drawable-xxhdpi/theme_splash_image.png",
         "creditsUrl": "https://github.com/FroGrizzly/KakaoTalkTheme-RESCENE-Minami/blob/main/CREDITS.md",
-        "iconPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Minami/93abfa35f301a927f4e2acab9f6be5fe97963d43/previews/theme-icon.png",
-        "chatPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Minami/93abfa35f301a927f4e2acab9f6be5fe97963d43/previews/chat-bg.jpg",
-        "passcodePreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Minami/93abfa35f301a927f4e2acab9f6be5fe97963d43/previews/passcode-bg.jpg",
-        "splashPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Minami/93abfa35f301a927f4e2acab9f6be5fe97963d43/previews/splash-android.jpg"
+        "iconPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Minami/5b65f7b1e07c5eecc0c90c3536ad1acd55f0a6ae/previews/theme-icon.png",
+        "chatPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Minami/5b65f7b1e07c5eecc0c90c3536ad1acd55f0a6ae/previews/chat-bg.jpg",
+        "passcodePreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Minami/5b65f7b1e07c5eecc0c90c3536ad1acd55f0a6ae/previews/passcode-bg.jpg",
+        "splashPreview": "https://raw.githubusercontent.com/FroGrizzly/KakaoTalkTheme-RESCENE-Minami/5b65f7b1e07c5eecc0c90c3536ad1acd55f0a6ae/previews/splash-android.jpg"
       },
       "validation": {
         "errors": 0,
@@ -378,9 +378,9 @@
         "anon": 3,
         "total": 3
       },
-      "updatedAt": "2026-12-14T08:41:33Z",
+      "updatedAt": "2026-12-16T11:02:19Z",
       "themeCreatedAt": "2026-12-14T07:36:17Z",
-      "themeUpdatedAt": "2026-12-14T08:41:28Z"
+      "themeUpdatedAt": "2026-12-16T11:02:02Z"
     },
     {
       "slug": "frogrizzly-kakaotalktheme-rescene-with",

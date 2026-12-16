@@ -6,6 +6,7 @@ import {
   saveCroppedAssetToIdb,
 } from '../core/assetStorage';
 import { cloneThemeProject, THEME_PRESETS } from '../core/presets';
+import { prepareGlassBackdrop } from '../core/glassBackdrop';
 import type {
   AssetSlotId,
   AutoFixAction,
@@ -22,7 +23,16 @@ export type AppMode = 'studio' | 'gallery' | 'validator' | 'guide';
 export type InspectorTab = 'meta' | 'colors' | 'assets' | 'code';
 
 const STORAGE_KEY = 'kakaotalk-theme-studio:v1:project';
+const GLASS_KEY = 'kts:preview:liquid-glass';
 const MAX_HISTORY = 30;
+
+function loadGlassPreference(): boolean {
+  try {
+    return localStorage.getItem(GLASS_KEY) !== 'off';
+  } catch {
+    return true;
+  }
+}
 
 function loadInitialProject(): ThemeProject {
   try {
@@ -80,7 +90,7 @@ interface StudioState {
   showContrastOverlay: boolean;
   /** Marks areas a user theme cannot change (status bar, Android tab bar image, web tabs…). */
   showUnsupportedOverlay: boolean;
-  /** iOS 26 liquid glass: the system blurs the chatroom header over the background. */
+  /** Preview only. The theme and its contrast checks cover both display modes. */
   showLiquidGlass: boolean;
   /** Shows the KakaoTalk in-app message push banner overlay at the top of the preview. */
   showInAppPush: boolean;
@@ -166,7 +176,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
     showNinePatchOverlay: false,
     showContrastOverlay: false,
     showUnsupportedOverlay: false,
-    showLiquidGlass: true,
+    showLiquidGlass: loadGlassPreference(),
     showInAppPush: false,
     highlightedColorKey: null,
     highlightedMetaField: null,
@@ -196,7 +206,15 @@ export const useStudioStore = create<StudioState>((set, get) => {
     toggleNinePatchOverlay: () => set((s) => ({ showNinePatchOverlay: !s.showNinePatchOverlay })),
     toggleContrastOverlay: () => set((s) => ({ showContrastOverlay: !s.showContrastOverlay })),
     toggleUnsupportedOverlay: () => set((s) => ({ showUnsupportedOverlay: !s.showUnsupportedOverlay })),
-    toggleLiquidGlass: () => set((s) => ({ showLiquidGlass: !s.showLiquidGlass })),
+    toggleLiquidGlass: () => {
+      const showLiquidGlass = !get().showLiquidGlass;
+      try {
+        localStorage.setItem(GLASS_KEY, showLiquidGlass ? 'on' : 'off');
+      } catch {
+        // Preview still works when storage is unavailable.
+      }
+      set({ showLiquidGlass });
+    },
     toggleInAppPush: () => set((s) => ({ showInAppPush: !s.showInAppPush })),
 
     focusIssueTarget: ({ screen, colorKey, metaField }) => {
@@ -260,7 +278,9 @@ export const useStudioStore = create<StudioState>((set, get) => {
     hydrateAssetsFromIdb: async () => {
       const stored = await loadAllCroppedAssetsFromIdb();
       const entries = Object.entries(stored) as Array<[AssetSlotId, CustomAsset]>;
-      if (entries.length === 0) return;
+      const chatImage = get().project.assets.chatBgImage ?? stored.chatBgImage;
+      if (entries.length === 0 && !chatImage) return;
+      await prepareGlassBackdrop(chatImage);
       set((s) => {
         const merged = { ...s.project.assets };
         for (const [slot, asset] of entries) {

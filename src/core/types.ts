@@ -202,6 +202,8 @@ export interface InspectedAssetEntry {
 }
 
 export interface ValidationReport {
+  /** Minimum iOS typed-text ratio per surface, before rounding. */
+  iosInputContrast?: Partial<Record<'off' | 'blend' | 'glass' | 'keyboard' | 'bottom', number>>;
   kind: DetectedArchiveKind;
   sourceName: string;
   checkedAt: string;

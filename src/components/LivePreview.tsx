@@ -4,7 +4,6 @@ import {
   Bell,
   Check,
   ChevronLeft,
-  Droplets,
   Eye,
   EyeOff,
   Gift,
@@ -31,7 +30,8 @@ import {
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { getContrastRatio, getRelativeLuminance, parseCssHex } from '../core/colorUtils';
 import { resolveChipPillBg } from '../core/headerPushContrast';
-import { resolveInputSurfaces } from '../core/inputContrast';
+import { lowestInputContrast, resolveInputSurfaces } from '../core/inputContrast';
+import { glassSamples } from '../core/glassBackdrop';
 import { bubbleBorderImageLayout, type BubbleSlot } from '../core/bubbleImage';
 import { computePreviewFitScale } from '../core/previewFit';
 import { runViewTransition } from '../core/viewTransition';
@@ -387,10 +387,13 @@ function PhoneMockup({
     </div>
   );
 
-  const inputSurfaces = resolveInputSurfaces(colors, meta.styleMode);
+  const inputSurfaces = resolveInputSurfaces(colors, meta.styleMode, glassSamples(assets.chatBgImage));
   const glass = liquidGlass && os === 'ios' ? inputSurfaces.glass : null;
+  const glassContrast = glass && showContrast
+    ? lowestInputContrast(colors.inputAccent, inputSurfaces.ios.filter(s => s.mode === 'bottom'))
+    : undefined;
   const inputBackground = os === 'ios'
-    ? glass?.bg ?? inputSurfaces.field ?? colors.inputFieldBg
+    ? glassContrast?.bg ?? glass?.bg ?? inputSurfaces.field ?? colors.inputFieldBg
     : inputSurfaces.bar ?? colors.inputBarBg;
   const glassStyle: CSSProperties | undefined = glass ? {
     backgroundColor: glass.overlay,
@@ -1755,6 +1758,35 @@ function PhoneMockup({
   );
 }
 
+function GlassSwitch({ fullscreen = false }: { fullscreen?: boolean }) {
+  const enabled = useStudioStore(s => s.showLiquidGlass);
+  const toggle = useStudioStore(s => s.toggleLiquidGlass);
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-label="iOS 26 리퀴드 글래스 미리보기"
+      aria-checked={enabled}
+      title="대화방 상단과 입력창의 미리보기만 바뀝니다. 테마 파일과 대비 검사는 그대로 유지됩니다."
+      onClick={toggle}
+      className={`inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl px-2 text-xs font-semibold whitespace-nowrap max-[360px]:flex-col max-[360px]:gap-0.5 max-[360px]:px-1 ${
+        fullscreen ? 'bg-white/10 text-white hover:bg-white/20' : 'border border-border bg-surface text-text-primary hover:bg-canvas'
+      }`}
+    >
+      리퀴드 글래스
+      <span
+        aria-hidden="true"
+        className={`inline-flex h-6 w-12 items-center justify-between rounded-full px-1 text-[10px] font-bold ${
+          enabled ? 'bg-accent text-accent-foreground' : 'flex-row-reverse bg-canvas text-text-secondary ring-1 ring-inset ring-border-strong'
+        }`}
+      >
+        {enabled ? '켬' : '끔'}
+        <span className="size-4 rounded-full bg-current" />
+      </span>
+    </button>
+  );
+}
+
 export function LivePreview() {
   const {
     project,
@@ -1774,7 +1806,6 @@ export function LivePreview() {
     toggleNinePatchOverlay,
     toggleContrastOverlay,
     toggleUnsupportedOverlay,
-    toggleLiquidGlass,
     toggleInAppPush,
   } = useStudioStore();
 
@@ -1840,6 +1871,7 @@ export function LivePreview() {
   }, [fullscreenOpen, previewScreen, setPreviewScreen]);
 
   const showBothInFullscreen = previewPlatform === 'both';
+  const canPreviewGlass = previewScreen === 'chatroom' && previewPlatform !== 'android';
   const [frameW, frameH] = [294, 584];
   const fsContentW = showBothInFullscreen ? frameW * 2 + 24 : frameW;
   const fsContentH = showBothInFullscreen ? frameH + 32 : frameH;
@@ -1862,9 +1894,9 @@ export function LivePreview() {
       className="flex min-h-0 flex-1 flex-col overflow-hidden"
     >
       {/* Preview control strip — compact 2-row swipeable rails on phone & tablet, wrapping on wide desktop */}
-      <div className="preview-controls flex flex-col gap-1.5 border-b border-border bg-surface px-3 py-2 sm:px-4 xl:flex-row xl:flex-wrap xl:items-center xl:justify-between xl:gap-2 xl:py-2.5">
+      <div inert={fullscreenOpen} className="preview-controls grid grid-cols-[auto_minmax(0,1fr)] items-start gap-1.5 border-b border-border bg-surface px-3 py-2 sm:px-4 xl:gap-2 xl:py-2.5">
         {/* Back to Gallery (pinned) + Screen tabs */}
-        <div className="flex min-w-0 items-center gap-1.5">
+        <div className="col-span-2 flex min-w-0 items-center gap-1.5">
           {lastGallerySlug && (
             <button
               type="button"
@@ -1903,7 +1935,8 @@ export function LivePreview() {
         </div>
 
         {/* Fullscreen CTA + Platform & visual overlays */}
-        <div className="no-scrollbar flex flex-nowrap items-center gap-1.5 overflow-x-auto xl:flex-wrap xl:gap-2">
+        {canPreviewGlass && <GlassSwitch />}
+        <div className={`no-scrollbar flex min-w-0 flex-nowrap items-center gap-1.5 overflow-x-auto xl:flex-wrap xl:gap-2 ${canPreviewGlass ? '' : 'col-span-2'}`}>
           <button
             ref={openTriggerRef}
             type="button"
@@ -1916,7 +1949,7 @@ export function LivePreview() {
             className="inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-xl bg-accent px-3 py-1.5 text-xs font-bold text-accent-foreground shadow-xs hover:bg-black sm:min-h-0 sm:rounded-lg sm:px-2.5"
           >
             <Maximize2 className="h-3.5 w-3.5" />
-            <span><RhythmText text="전체보기" /></span>
+            <span className={canPreviewGlass ? 'hidden sm:inline' : undefined}><RhythmText text="전체보기" /></span>
           </button>
 
           <div
@@ -1932,7 +1965,7 @@ export function LivePreview() {
                   type="button"
                   aria-pressed={active}
                   onClick={() => setPreviewPlatform(p.id)}
-                  className={`min-h-[34px] shrink-0 rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors sm:min-h-0 sm:rounded-md sm:px-2 ${
+                  className={`min-h-[34px] shrink-0 rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors max-[360px]:px-1 sm:min-h-0 sm:rounded-md sm:px-2 ${
                     active ? 'bg-surface text-text-primary shadow-xs' : 'text-text-secondary hover:text-text-primary'
                   }`}
                 >
@@ -2012,21 +2045,6 @@ export function LivePreview() {
           >
             <Ban className="h-3.5 w-3.5" />
             <span><RhythmText text="미지원 영역" /></span>
-          </button>
-
-          <button
-            type="button"
-            aria-pressed={showLiquidGlass}
-            onClick={toggleLiquidGlass}
-            title="iOS 26 대화방 상단과 입력창의 리퀴드 글래스 효과를 미리 봅니다. 배경에 따라 실제 색이 달라질 수 있어요."
-            className={`inline-flex min-h-11 shrink-0 items-center gap-1 rounded-xl border px-2.5 py-1 text-xs font-medium transition-colors sm:rounded-lg sm:px-2 ${
-              showLiquidGlass
-                ? 'border-sky-600 bg-sky-50 text-sky-900'
-                : 'border-border bg-surface text-text-secondary hover:bg-canvas'
-            }`}
-          >
-            <Droplets className="h-3.5 w-3.5" />
-            <span><RhythmText text="iOS 26 리퀴드 글래스" /></span>
           </button>
         </div>
       </div>
@@ -2184,11 +2202,11 @@ export function LivePreview() {
           {/* Compact Bottom Floating Control Pill (hidden in immersive mode) */}
           {!immersiveHudHidden && (
             <div className="safe-bottom shrink-0 px-3 pt-1 pb-2">
-              <div className="mx-auto flex max-w-2xl flex-col gap-1.5 rounded-2xl border border-white/15 bg-white/10 p-2 backdrop-blur-md sm:flex-row sm:items-center sm:justify-between">
+              <div className="mx-auto grid max-w-3xl grid-cols-[auto_minmax(0,1fr)] items-center gap-1.5 rounded-2xl border border-white/15 bg-white/10 p-2 backdrop-blur-md sm:flex sm:justify-between">
                 <div
                   role="tablist"
                   aria-label="전체보기 화면 전환"
-                  className="no-scrollbar flex flex-nowrap gap-1 overflow-x-auto"
+                  className="no-scrollbar col-span-2 flex flex-nowrap gap-1 overflow-x-auto"
                 >
                   {SCREEN_TABS.map((tab) => {
                     const selected = previewScreen === tab.id;
@@ -2212,7 +2230,8 @@ export function LivePreview() {
                   })}
                 </div>
 
-                <div className="no-scrollbar flex flex-nowrap items-center gap-1.5 overflow-x-auto">
+                {canPreviewGlass && <GlassSwitch fullscreen />}
+                <div className={`no-scrollbar flex min-w-0 flex-nowrap items-center gap-1.5 overflow-x-auto ${canPreviewGlass ? '' : 'col-span-2'}`}>
                   <div
                     role="group"
                     aria-label="전체보기 플랫폼 선택"
@@ -2226,7 +2245,7 @@ export function LivePreview() {
                           type="button"
                           aria-pressed={active}
                           onClick={() => setPreviewPlatform(p.id)}
-                          className={`min-h-[34px] shrink-0 rounded-lg px-2.5 text-xs font-semibold transition-colors ${
+                          className={`min-h-11 min-w-11 shrink-0 rounded-lg px-2.5 text-xs font-semibold transition-colors max-[360px]:px-1 ${
                             active ? 'bg-white text-slate-950' : 'text-white/80 hover:text-white'
                           }`}
                         >

@@ -1,5 +1,6 @@
 import { checkHeaderChipAndPushContrast } from './headerPushContrast';
 import { checkInputContrast } from './inputContrast';
+import { glassSamples, hasCompleteGlassSamples, sampleGlassBackdrop, type GlassSample } from './glassBackdrop';
 import JSZip from 'jszip';
 import {
   ANDROID_THEME_ACTION,
@@ -20,7 +21,7 @@ import {
   suggestDistinctState,
   type RgbaColor,
 } from './colorUtils';
-import { parseKakaoCss } from './iosCssParser';
+import { chatBackgroundImage, iosImageBase, parseKakaoCss } from './iosCssParser';
 import { THEME_PRESETS } from './presets';
 import { BUBBLE_SLOTS, isBubbleStretchSeamless } from './bubbleImage';
 import { bytesToDataUrl, decodePngRgba, inspectNinePatchRgba, inspectPngBytes, samplePngCenterHex } from './pngUtils';
@@ -679,6 +680,14 @@ export function validateThemeProject(
   }
 
   if (theme.assets.chatBgImage) {
+    if (!hasCompleteGlassSamples(theme.assets.chatBgImage)) {
+      issues.push({
+        id: 'ios-glass-missing-background', severity: 'warning', category: 'assets', platform: 'ios',
+        title: '리퀴드 글래스 입력창의 배경 표본이 부족합니다',
+        detail: '일부 배율에서 글자 대비를 확인할 수 없습니다. 대화방 배경을 8비트 비인터레이스 PNG로 다시 불러오세요.',
+        focusScreen: 'chatroom',
+      });
+    }
     issues.push({
       id: 'precedence-chat-bg-image',
       severity: 'info',
@@ -722,7 +731,8 @@ export function validateThemeProject(
   }
 
   // 5. Contrast checks (WCAG 2.1)
-  passedChecks += checkInputContrast(theme.colors, issues, 'studio', theme.meta.styleMode);
+  const iosInputContrast = {};
+  passedChecks += checkInputContrast(theme.colors, issues, 'studio', theme.meta.styleMode, glassSamples(theme.assets.chatBgImage), iosInputContrast);
   passedChecks += checkHeaderChipAndPushContrast(
     {
       styleMode: theme.meta.styleMode,
@@ -764,6 +774,7 @@ export function validateThemeProject(
 
   return {
     kind: 'studio-project',
+    iosInputContrast,
     sourceName: theme.meta.name || '현재 스튜디오 테마',
     checkedAt: new Date().toISOString(),
     summary: buildSummary(issues, passedChecks),
@@ -906,6 +917,7 @@ export async function validateArchiveBytes(
 
   const assets: InspectedAssetEntry[] = [];
   const detectedMeta: ValidationReport['detectedMeta'] = {};
+  const iosInputContrast = kind === 'ios-ktheme' ? {} : undefined;
 
   if (kind === 'unknown') {
     issues.push({
@@ -1211,6 +1223,8 @@ export async function validateArchiveBytes(
     // Inspect PNG assets & @2x/@3x pairing
     const fileMap = new Map<string, InspectedAssetEntry>();
     const bubbleRawMap = new Map<string, Uint8Array>();
+    const chatImage = chatBackgroundImage(parsedCss);
+    const glassBackdrop: GlassSample[] = [];
     const retinaGroups = new Map<string, { x2?: InspectedAssetEntry; x3?: InspectedAssetEntry }>();
 
     for (const imgPath of imagePaths) {
@@ -1231,6 +1245,18 @@ export async function validateArchiveBytes(
       assets.push(entry);
       fileMap.set(relName, entry);
       if (/^chatroomBubble/i.test(relName) && pngInfo.isPng) bubbleRawMap.set(relName, raw);
+      if (chatImage && pngInfo.isPng && iosImageBase(relName) === chatImage.base) {
+        const samples = await sampleGlassBackdrop(raw, relName);
+        glassBackdrop.push(...samples);
+        if (!samples.length) {
+          issues.push({
+            id: `ios-glass-unreadable-${relName}`, severity: 'warning', category: 'assets', platform: 'ios',
+            title: '리퀴드 글래스 입력창 배경을 검사할 수 없습니다',
+            detail: `${relName}을 8비트 비인터레이스 PNG로 내보낸 뒤 다시 검사하세요.`,
+            location: imgPath, focusScreen: 'chatroom',
+          });
+        }
+      }
 
       if (relName.toLowerCase().endsWith('.png') && !pngInfo.isPng) {
         issues.push({
@@ -1407,15 +1433,19 @@ export async function validateArchiveBytes(
       }
     }
 
+    if (chatImage && !glassBackdrop.length && !issues.some(i => i.id.startsWith('ios-glass-unreadable-'))) {
+      issues.push({
+        id: 'ios-glass-missing-background', severity: 'warning', category: 'assets', platform: 'ios',
+        title: '리퀴드 글래스 입력창의 배경 표본이 없습니다',
+        detail: '대화방의 -ios-background-image에 지정한 PNG 파일을 Images 폴더에서 확인하세요.',
+        location: `${cssPath}:${chatImage.line}`, focusScreen: 'chatroom',
+      });
+    }
+
     // Check CSS dangling image references
+    const pngBases = new Set([...fileMap.keys()].filter(name => /\.png$/i.test(name)).map(iosImageBase));
     for (const ref of parsedCss.referencedImages) {
-      const base = ref.fileName.replace(/(@2x|@3x)?\.png$/i, '');
-      const exists =
-        fileMap.has(ref.fileName) ||
-        fileMap.has(`${base}@2x.png`) ||
-        fileMap.has(`${base}@3x.png`) ||
-        fileMap.has(`${base}.png`);
-      if (!exists) {
+      if (!pngBases.has(iosImageBase(ref.fileName))) {
         issues.push({
           id: `ios-dangling-ref-${ref.fileName}-${ref.line}`,
           severity: 'error',
@@ -1443,7 +1473,7 @@ export async function validateArchiveBytes(
       inputFieldBg: input('-ios-input-field-background-color'),
       inputBarBg: input('background-color'),
       chatBg: getBlockHex('BackgroundStyle-ChatRoom', 'background-color'),
-    }, issues, 'ios', iosStyleMode);
+    }, issues, 'ios', iosStyleMode, glassBackdrop, iosInputContrast);
 
     passedChecks += checkHeaderChipAndPushContrast(
       {
@@ -1975,6 +2005,7 @@ export async function validateArchiveBytes(
     checkedAt: new Date().toISOString(),
     summary: buildSummary(issues, passedChecks),
     detectedMeta,
+    iosInputContrast,
     fileCount: cleanPaths.length,
     totalBytes: bytes.byteLength,
     assets,

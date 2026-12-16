@@ -1,4 +1,5 @@
 import JSZip from 'jszip';
+import { prepareGlassBackdrop } from './glassBackdrop';
 import {
   generateAndroidBuildWorkflowYaml,
   generateAndroidColorsXml,
@@ -21,7 +22,7 @@ import {
   wrapBubbleAsNinePatch,
   type BubbleSlot,
 } from './bubbleImage';
-import { extractIosBubbleImageMetrics, extractThemeFromIosCss, generateIosCss } from './iosCssParser';
+import { chatBackgroundImage, extractIosBubbleImageMetrics, extractThemeFromIosCss, generateIosCss, parseKakaoCss } from './iosCssParser';
 import {
   bytesToDataUrl,
   dataUrlToBytes,
@@ -583,14 +584,15 @@ export async function importKthemeFromBytes(bytes: Uint8Array): Promise<ThemePro
   }
 
   const cssText = await zip.files[cssPath].async('string');
-  const project = extractThemeFromIosCss(cssText);
+  const parsed = parseKakaoCss(cssText);
+  const project = extractThemeFromIosCss(parsed);
 
   const tryLoadAsset = async (
     slot: AssetSlotId,
     masterPatterns: RegExp[],
     x2Patterns?: RegExp[],
   ) => {
-    const matchPath = paths.find((p) => masterPatterns.some((re) => re.test(p)));
+    const matchPath = masterPatterns.map(re => paths.find(p => re.test(p))).find(Boolean);
     if (!matchPath) return;
     const raw = await zip.files[matchPath].async('uint8array');
     const info = inspectPngBytes(raw);
@@ -641,11 +643,13 @@ export async function importKthemeFromBytes(bytes: Uint8Array): Promise<ThemePro
     [/Images\/maintabBgImage@3x\.png$/i, /Images\/maintabBgImage\.png$/i],
     [/Images\/maintabBgImage@2x\.png$/i],
   );
-  await tryLoadAsset(
-    'chatBgImage',
-    [/Images\/chatroomBgImage@3x\.png$/i, /Images\/chatroomBgImage\.png$/i],
-    [/Images\/chatroomBgImage@2x\.png$/i],
-  );
+  const wallpaper = chatBackgroundImage(parsed);
+  if (wallpaper) {
+    const base = wallpaper.base.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const pattern = (scale: string) => new RegExp(`(?:^|/)Images/${base}${scale}\\.png$`, 'i');
+    await tryLoadAsset('chatBgImage', [pattern('@3x'), pattern(''), pattern('@2x')], [pattern('@2x')]);
+    await prepareGlassBackdrop(project.assets.chatBgImage);
+  }
   await tryLoadAsset(
     'passcodeBgImage',
     [/Images\/passcodeBgImage@3x\.png$/i, /Images\/passcodeBgImage\.png$/i],

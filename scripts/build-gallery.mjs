@@ -236,6 +236,15 @@ try {
       importKthemeFromBytes(kthemeBytes),
     ]);
     const liveReport = validateThemeProject(parsedProject);
+    const ratios = report.iosInputContrast ?? {};
+    const required = ['off', 'blend', 'glass'];
+    if (parsedProject.assets.chatBgImage || ratios.keyboard != null) required.push('keyboard', 'bottom');
+    if (required.some(key => !Number.isFinite(ratios[key]) || !Number.isFinite(liveReport.iosInputContrast?.[key]))) {
+      console.error(`  ❌ ${fullName} 입력창 대비 검사에 필요한 색상 또는 배경 표본이 없습니다.`);
+      fatalErrors++;
+      continue;
+    }
+    console.log('  iOS 입력창 예상 대비', required.map(key => `${key} ${ratios[key].toFixed(2)}:1`).join(' · '));
     // Check Android project & splash presence
     const androidDir = (manifest?.androidDir || 'android').replace(/^\/+|\/+$/g, '');
     const hasAndroid = await urlExists(`${rawBase}/${androidDir}/app/src/main/AndroidManifest.xml`);

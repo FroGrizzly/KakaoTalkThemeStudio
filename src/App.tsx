@@ -24,6 +24,7 @@ import { LivePreview } from './components/LivePreview';
 import { LiveValidatorPanel } from './components/LiveValidatorPanel';
 import { RhythmText } from './components/RhythmText';
 import { supportsNativeFileShare } from './core/iosShare';
+import { prepareGlassBackdrop } from './core/glassBackdrop';
 import { importKthemeFromBytes } from './core/packagers';
 import { THEME_PRESETS } from './core/presets';
 import {
@@ -174,6 +175,7 @@ export function App() {
         if (!parsed?.meta || !parsed?.colors) {
           throw new Error('올바른 스튜디오 JSON 파일이 아닙니다.');
         }
+        await prepareGlassBackdrop(parsed.assets?.chatBgImage);
         loadProject(parsed, file.name);
       } else {
         const buf = await file.arrayBuffer();
